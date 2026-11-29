@@ -15,7 +15,7 @@ Le projet est partagé pour être étudié, copié, modifié et réutilisé **à
 
 - Vous pouvez construire la machine pour vous, la modifier, partager vos versions, à condition de **citer Cédric Boboch** et de **ne pas en tirer de revenu**.
 - Les œuvres dérivées de la documentation et des cartes doivent garder la même licence (CC BY-NC-SA 4.0).
-- Pour un usage commercial (vente de machines, de cartes, de kits, de firmwares), contactez l'auteur via le [groupe Facebook Smash-Makers](https://www.facebook.com/groups/1484894498495619).
+- Pour un usage commercial (vente de machines, de cartes, de kits, de firmwares), contactez l'auteur par e-mail : **contact@cedric-informatique.com**.
 
 ## Exceptions
 
