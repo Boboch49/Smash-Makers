@@ -29,7 +29,8 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 ## 📂 Contenu du dossier
 
 - [`plan/Table_Smash_Makers_plan.html`](plan/Table_Smash_Makers_plan.html) : plan coté complet. Il contient les vues, les niveaux, le contrôle de collisions, la liste de débit, la quincaillerie et l'ordre de montage. À ouvrir dans un navigateur.
-- [`freecad/Table_Smash_Makers.FCMacro`](freecad/Table_Smash_Makers.FCMacro) : macro FreeCAD qui construit le meuble dans le repère du STEP de la mécanique. Elle importe le STEP s'il se trouve dans le même dossier, contrôle les collisions, puis enregistre `Table_Smash_Makers.FCStd`. Pour l'utiliser : **Fichier > Ouvrir**, puis **Ctrl+F6**.
+- [`freecad/Table_Smash_Makers.FCMacro`](freecad/Table_Smash_Makers.FCMacro) : macro FreeCAD qui construit le meuble dans le repère du STEP de la mécanique. Elle importe le STEP s'il se trouve dans le même dossier, contrôle les collisions, puis enregistre `Table_Smash_Makers.FCStd` et le STEP exact du meuble seul (`Table_Smash_Makers_meuble.step`, avec tous les perçages). Pour l'utiliser : **Fichier > Ouvrir**, puis **Ctrl+F6**.
+- [`step/Table_Smash_Makers_meuble.step`](step/Table_Smash_Makers_meuble.step) : STEP du meuble seul, **sans la mécanique**. C'est un assemblage de 71 pièces nommées et colorées, dans le même repère que le STEP de la mécanique, pour pouvoir les superposer. Les perçages ronds (boutons, vis, trous de câbles) n'y sont pas : ils sont dans les DXF, et la macro FreeCAD exporte un STEP qui les contient.
 - [`cnc/`](cnc/) : un DXF R12 par panneau, avec un calque par opération (contours, ouvertures, gravure de position des tasseaux, avant-trous, poches de charnières). Le dossier contient aussi deux DXF d'imbrication et le fichier [`LISEZMOI.txt`](cnc/LISEZMOI.txt).
 
 ## 🪚 Imbrication

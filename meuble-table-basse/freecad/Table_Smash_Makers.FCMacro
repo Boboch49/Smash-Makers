@@ -355,6 +355,19 @@ if CHECK_COLLISIONS and mech:
 
 # ------------------------- ENREGISTREMENT -----------------------------
 doc.recompute()
+# STEP du meuble seul (sans la mecanique), geometrie exacte avec tous les percages
+step_out = os.path.join(folder, FCSTD_NAME.replace(".FCStd", "_meuble.step"))
+try:
+    if App.GuiUp:
+        import ImportGui
+        ImportGui.export(FURN, step_out)
+    else:
+        import Import
+        Import.export(FURN, step_out)
+    App.Console.PrintMessage("STEP du meuble exporte : %s\n" % step_out)
+    report.append("STEP du meuble : " + step_out)
+except Exception as ex:
+    App.Console.PrintError("Export STEP du meuble impossible : %s\n" % ex)
 out = os.path.join(folder, FCSTD_NAME)
 try:
     doc.saveAs(out)
