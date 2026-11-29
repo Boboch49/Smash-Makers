@@ -1,0 +1,15 @@
+﻿Designators;Quantite;Description;Fabricant;Ref fabricant;LCSC;Verification;Montage
+R3,R4,R5,R6;4;Resistance 100 ohm 1/4 W 1% axiale traversante;au choix (film metal);;;Entraxe 7.62 mm (pas 10 mm de corps max 6.3 mm);Traversant, a la main
+R1,R2;2;Resistance 47 ohm 1/4 W 1% axiale traversante;au choix (film metal);;;Entraxe 7.62 mm;Traversant, a la main
+J1;1;Embase a boitier (box header) 2x5 vertical, detrompeur;Wurth Elektronik;61201021621;;Verifiee (element14 / RS);Traversant, a la main
+J3,J4;2;Barrette males 1x3 2.54 mm;Wurth Elektronik;61300311121;;Verifiee;Traversant, a la main
+JP1,JP2;2;Barrette males 1x2 2.54 mm;Wurth Elektronik;61300211121;;A controler (meme serie, non confirmee);Traversant, a la main
+-;2;Cavalier 2.54 mm;Wurth Elektronik;60900213421;;A controler;A la main
+-;4;Vis M3 + entretoise;-;-;;Hors commande PCB;H1,H3,H4,H5
+J7;1;Bornier a vis 2 points pas 5.00 mm, cable 2.5 mm2 (5V ENCOD / GND);Deja en stock (utilisateur);;;"Entraxe 5.00 mm ; percage 1.5 mm a controler sur le bornier";Traversant, a la main
+C1,C2,C3,C4;4;Condensateur ceramique disque 2.2 nF 50V (filtre encodeurs, entre signal et GND);au choix;;;Entraxe 5.08 mm, garder 1 a 4.7 nF max (pull-up internes SKR);Traversant, a la main
+C5;1;Condensateur electrolytique radial 100 uF 16V (decouplage 5V ENCOD);au choix;;;"Entraxe 2.5 mm, diametre 6.3 mm max ; + sur pastille carree (5V)";Traversant, a la main
+C6;1;Condensateur ceramique 100 nF 50V;au choix;;;Entraxe 2.5 mm;Traversant, a la main
+SW1;1;Bouton poussoir RESET deporte (2 fils) ou a souder sur 2 pastilles entraxe 6.5 mm;E44 DTS31N (bouton tactile 2 pattes 3.5x6 mm, h 4.3 mm, entraxe 6.5 mm, THT) ou equivalent;;;Entre pastille RESET et GND ; percage 1.0 mm a controler sur la fiche;A la main
+R7;1;Resistance 1 kohm 1/4 W 1% axiale traversante (LED 5V ENCOD);au choix;;;Montee verticale, entraxe 7.62 mm;Traversant, a la main
+D1;1;LED 3 mm (verte ou rouge) temoin 5V ENCOD;au choix;;;Cathode (carre) cote GND;Traversant, a la main
