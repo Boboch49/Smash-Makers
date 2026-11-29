@@ -78,6 +78,7 @@ Une table basse en MDF accueille la mécanique, à la manière des tables de jeu
 - **Waveshare ESP32-S3 RGB Matrix** pour les animations et l'audio.
 - Communication entre les deux cartes par liaison série **UART**.
 - **Carte fille EXP1 R5 CMS**, avec documentation du choix d'alimentation JP1 et de la correction D2.
+- **Carte fille EXP1 V12 THT** : version une couche à composants traversants (28 novembre 2026), commandée et pas encore testée.
 
 ![Carte fille EXP1 R5](media/images/carte_fille_exp1_r5.png)
 
@@ -91,11 +92,20 @@ Une table basse en MDF accueille la mécanique, à la manière des tables de jeu
 
 Les **trois GIF de démonstration**, la vidéo de l'horloge, les aperçus électroniques et les fichiers de fabrication de la carte fille R5 sont accessibles ici. Les plans de la version mécanique actuelle restent à remettre en ligne après vérification des fichiers.
 
-## 📐 Fichiers de la carte fille R5
+## 📐 Fichiers des cartes filles
+
+### Carte fille R5 (CMS)
 
 Les premiers fichiers de fabrication sont maintenant en ligne :
 - [Dossier de la carte EXP1 R5](electronique/carte-fille-exp1-r5/)
 - [Archive KiCad/Gerber CMS](electronique/carte-fille-exp1-r5/CARTE_EXP1_R5_KICAD_GERBER_CMS.zip)
+
+### Carte fille V12 (traversante, 1 couche — 28/11/2026)
+
+Commandée chez JLCPCB, **pas encore montée ni testée** ; vérifiée géométriquement mais pas avec le DRC officiel de KiCad.
+- [Dossier de la carte EXP1 V12 THT](electronique/carte-fille-exp1-v12-tht/)
+- [Archive Gerber V12](electronique/carte-fille-exp1-v12-tht/CARTE_EXP1_V12_THT_GERBER.zip)
+- [Fichier KiCad V12](electronique/carte-fille-exp1-v12-tht/CARTE_EXP1_V12_THT.kicad_pcb)
 
 Les autres médias et les fichiers STEP/STL de la version mécanique actuelle ne sont pas tous publiés. **Exception à la confidentialité du code : le dossier ESP32-S3 est public ; tout le programme SKR reste exclu.**
 
