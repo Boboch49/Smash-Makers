@@ -1,6 +1,6 @@
 # 🪑 Smash-Makers — meuble table basse
 
-Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le principe des tables de jeu de salon. Comme sur la table de jeu UNIS, le verre est à fleur du dessus et les pupitres sont en creux aux deux bouts. Quand on ne joue pas, des caches ferment les pupitres à fleur et la table redevient une simple table basse plate.
+Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le principe des tables de jeu de salon. Comme sur la table de jeu UNIS d'origine, le verre est à fleur du dessus et les pupitres sont en creux aux deux bouts. Quand on ne joue pas, des caches ferment les pupitres à fleur et la table redevient une simple table basse plate.
 
 **Conception : Cédric Boboch** · *Prototype en préparation : ces plans n'ont pas encore été fabriqués ni validés physiquement.*
 
@@ -10,11 +10,12 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 
 | | |
 |---|---|
-| Encombrement | **1320 × 940 × 480 mm**, dessus plat : verre et caches à fleur |
-| Intérieur de la caisse | 1284 × 904 mm |
-| Mécanique RD17 | 780 × 860 × 168,6 mm, à 12 mm du flanc gauche |
-| Fenêtre de jeu | 700 × 760 mm, sous un verre trempé de 840 × 800 × 6 mm |
-| Écran | 2 matrices LED P2.5 160 × 80 collées (320 × 80 mm, 128 × 32 px), sous le verre le long du grand côté droit, tenues par leurs 4 vis centrales sur un support MDF |
+| Encombrement | **1320 × 1040 × 480 mm**, dessus plat : verre et caches à fleur |
+| Intérieur de la caisse | 1284 × 1004 mm |
+| Mécanique RD17 | 780 × 860 × 168,6 mm, centrée avec 112 mm de chaque côté |
+| Fenêtre de jeu | 700 × 760 mm, sous un verre trempé de 940 × 800 × 6 mm |
+| Écran | 2 matrices LED P2.5 160 × 80 collées (320 × 80 mm, 128 × 32 px), sous le verre le long du grand côté droit, tenues par leurs 4 vis centrales sur un support MDF. Côté gauche : une bande noire identique, pour un dessus symétrique |
+| Terrain du firmware SKR | balle 663,7 × 550 mm, raquettes 550 mm (80 pas/mm) : il tient dans la fenêtre de jeu |
 | Pupitres | sur toute la largeur aux deux bouts, 100 mm sous le dessus : molette, 2 boutons orange, 1P et 2P |
 | Caches | couvercles de 100 mm à fleur, sur 2 charnières dégondables côté extérieur : on les bascule puis on les retire pour jouer |
 
@@ -29,7 +30,7 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 ![Imbrication sur 2 plaques](images/imbrication.png)
 
 - `PLAQUE_1_MDF18_2800x2070.dxf` : les 12 pièces en MDF 18. Le cadre des caches est en pin raboté 18 × 94, hors plaque.
-- `PLAQUE_2_MDF6_2440x1220.dxf` : le plateau supérieur du bloc vitré, les dessus de cache, les platines de pupitre et le support d'écran.
+- `PLAQUE_2_MDF6_2440x1220.dxf` : le plateau supérieur du bloc vitré, les dessus de cache, les platines de pupitre et les supports W et les bandes noires Z.
 - Un écart de 10 mm sépare les pièces. Des traits de scie sont prévus pour débiter la plaque si le plateau de la CNC est plus petit.
 
 ## ⚠️ À vérifier avant fabrication

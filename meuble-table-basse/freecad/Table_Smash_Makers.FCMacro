@@ -25,8 +25,8 @@ CHECK_COLLISIONS = True     # controle statique (position du STEP)
 FCSTD_NAME = "Table_Smash_Makers.FCStd"
 
 E = 18.0                    # MDF
-IW, IL = 904.0, 1284.0      # interieur largeur (X) x longueur (Y) : +100 pour l'ecran
-OX, OY, OZ = 52.0, 397.0, 370.0   # interieur -> repere STEP (Z = hauteur - 370) ; mecanique a 12 mm du flanc gauche
+IW, IL = 1004.0, 1284.0     # interieur largeur (X) x longueur (Y) : +2 x 100 (ecran a droite, bande identique a gauche)
+OX, OY, OZ = 152.0, 397.0, 370.0  # interieur -> repere STEP (Z = hauteur - 370) ; mecanique centree (112 mm de chaque cote)
 H = 480.0                   # dessus : flancs, joues, plateau, verre et caches A FLEUR
 ARCH_H, LEG = 254.0, 240.0
 PUP_H = 380.0               # dessus des pupitres : 100 mm sous le dessus (comme l'origine)
@@ -97,23 +97,23 @@ for nm, x0 in (("A_flanc_gauche", -E), ("A_flanc_droit", IW)):
     s = cut(s, box(x0 - 1, x0 + E + 1, LEG - E, IL + E - LEG, -1, ARCH_H))
     add(nm, "A " + nm[2:].replace("_", " "), s, C_MDF, CAISSE)
 
-# B - joues 904 x 380 (le cache-couvercle passe par-dessus), degagement 724 x 20
+# B - joues 1004 x 380 (le cache-couvercle passe par-dessus), degagement 924 x 20
 for nm, y0 in (("B_joue_A", -E), ("B_joue_B_demontable", IL)):
     s = box(0, IW, y0, y0 + E, 0, PUP_H)
     s = cut(s, box(40, IW - 40, y0 - 1, y0 + E + 1, -1, 20))
     add(nm, nm.replace("_", " "), s, C_MDF, CAISSE)
 
-# C - fond 1284 x 904 (dessus a 299 = Z -71 du STEP : la mecanique pose dessus)
+# C - fond 1284 x 1004 (dessus a 299 = Z -71 du STEP : la mecanique pose dessus)
 add("C_fond", "C fond", box(0, IW, 0, IL, 281, 299), C_MDF, CAISSE)
 
-# D - cloisons de pied 904 x 281, encoches 27 x 27
+# D - cloisons de pied 1004 x 281, encoches 27 x 27
 for nm, y0 in (("D_cloison_A", LEG - 2 * E), ("D_cloison_B", IL - LEG + E)):
     s = box(0, IW, y0, y0 + E, 0, 281)
     s = cut(s, box(-1, 27, y0 - 1, y0 + E + 1, 254, 282),
             box(IW - 27, IW + 1, y0 - 1, y0 + E + 1, 254, 282))
     add(nm, nm.replace("_", " "), s, C_MDF, CAISSE)
 
-# S - fonds de caisson 904 x 204, a 20 mm du sol, grille de ventilation
+# S - fonds de caisson 1004 x 204, a 20 mm du sol, grille de ventilation
 for nm, y0 in (("S_fond_caisson_A", 0.0), ("S_fond_caisson_B", IL - 204.0)):
     s = box(0, IW, y0, y0 + 204, 20, 38)
     vent = [cyl(5.0, 302 + 25 * i, y0 + 62 + 40 * j, 19, 39) for i in range(13) for j in range(3)]
@@ -140,13 +140,13 @@ for nm, x0, x1, y0, y1, h0, h1 in T:
 # largeur, 100 mm plus bas (380). Un cache-couvercle de 100 mm le recouvre
 # (molette et boutons dessous) : caches poses, la table est plate.
 CMDS = [   # cote joueur A (bout Y=0) ; le cote B est tourne de 180 deg.
-    (452.0, 122.0, 5.0, 19.0, "molette_codeur"),   # LPD3806 sur palier, axe -> percage 10
-    (287.0, 122.0, 14.0, 16.0, "bouton_orange_g"),  # arcade 28 -> percage 28
-    (617.0, 122.0, 14.0, 16.0, "bouton_orange_d"),
-    (740.0, 150.0, 12.0, 14.0, "bouton_blanc_1P"),  # 24 -> percage 24 (cote verre)
-    (740.0, 90.0, 12.0, 14.0, "bouton_blanc_2P"),   # cote joueur
+    (502.0, 122.0, 5.0, 19.0, "molette_codeur"),   # LPD3806 sur palier, axe -> percage 10
+    (337.0, 122.0, 14.0, 16.0, "bouton_orange_g"),  # arcade 28 -> percage 28
+    (667.0, 122.0, 14.0, 16.0, "bouton_orange_d"),
+    (790.0, 150.0, 12.0, 14.0, "bouton_blanc_1P"),  # 24 -> percage 24 (cote verre)
+    (790.0, 90.0, 12.0, 14.0, "bouton_blanc_2P"),   # cote joueur
 ]
-HINGES_X = (150.0, 754.0)   # charnieres du cache, sur la face exterieure (joue + cadre)
+HINGES_X = (150.0, 854.0)   # charnieres du cache, sur la face exterieure (joue + cadre)
 
 
 def side(x, y, s):
@@ -162,44 +162,49 @@ def xbox(x0, x1, s):
 
 
 # ecran : 2 matrices P2.5 160 x 80 collees (320 x 80), face sous le verre, le long du grand cote droit
-SCR_X0, SCR_X1, SCR_Y0, SCR_Y1 = 772.0, 852.0, 482.0, 802.0
+SCR_X0, SCR_X1, SCR_Y0, SCR_Y1 = 872.0, 952.0, 482.0, 802.0
+BAND_X0, BAND_X1 = IW - SCR_X1, IW - SCR_X0   # bande gauche identique (symetrique) : 52 .. 132
 SCR_T = 14.0                # epaisseur d'une matrice (hors connecteurs) : A VERIFIER
 g = box(1, IW - 1, 202, 1082, 443, 447)
 g = cut(g, box(SCR_X0 - 4, SCR_X1 + 4, SCR_Y0 - 4, SCR_Y1 + 4, 442, 448))
-add("G_plaque_jeu", "G plaque de jeu 880x902x4", g, C_PLQ, PLAT)
+add("G_plaque_jeu", "G plaque de jeu 880x1002x4", g, C_PLQ, PLAT)
 # I - cadre de lattes 9 mm sur la plaque : porte le bloc vitre et ferme le dessous de sa paroi
 I_ = [("I_latte_g", 1, 41, 202, 1082), ("I_latte_d", IW - 41, IW - 1, 202, 1082),
       ("I_latte_A", 41, IW - 41, 202, 240), ("I_latte_B", 41, IW - 41, 1044, 1082)]
 for nm, x0, x1, y0, y1 in I_:
     add(nm, nm.replace("_", " ") + " 9 mm", box(x0, x1, y0, y1, 447, 456), C_TAS, PLAT)
 
-# V - facades du bloc vitre 904 x 76 (MDF 18), entre les flancs, de 380 a 456 :
+# V - facades du bloc vitre 1004 x 76 (MDF 18), entre les flancs, de 380 a 456 :
 #     paroi visible cote joueur (charnieres) ; L est vissee derriere et porte la plaque
 add("V_facade_A", "V facade du bloc vitre A", box(0, IW, Z_BLOC, Z_BLOC + E, PUP_H, 456), C_MDF, CAISSE)
 add("V_facade_B", "V facade du bloc vitre B", box(0, IW, IL - Z_BLOC - E, IL - Z_BLOC, PUP_H, 456), C_MDF, CAISSE)
 
-# E - plateau inferieur du bloc vitre 916 x 902 x 18, fenetre 760 x 700 + ouverture d ecran 84 x 324
+# E - plateau inferieur du bloc vitre 916 x 1002 x 18, fenetre 760 x 700 centree + 2 ouvertures 84 x 324 (ecran a droite, bande a gauche)
 e = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 456, 474)
-e = cut(e, box(52, 752, 262, 1022, 455, 475), box(SCR_X0 - 2, SCR_X1 + 2, SCR_Y0 - 2, SCR_Y1 + 2, 455, 475))
+e = cut(e, box(152, 852, 262, 1022, 455, 475), box(SCR_X0 - 2, SCR_X1 + 2, SCR_Y0 - 2, SCR_Y1 + 2, 455, 475),
+        box(BAND_X0 - 2, BAND_X1 + 2, SCR_Y0 - 2, SCR_Y1 + 2, 455, 475))
 add("E_plateau_inf", "E plateau inferieur MDF 18", e, C_MDF, PLAT)
-# F - plateau superieur 916 x 902 x 6, ouverture du verre 844 x 804
+# F - plateau superieur 916 x 1002 x 6, ouverture du verre 944 x 804
 f = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 474, 480)
-f = cut(f, box(30, 874, 240, 1044, 473, 481))
+f = cut(f, box(30, IW - 30, 240, 1044, 473, 481))
 add("F_plateau_sup", "F plateau superieur MDF 6", f, C_MDF, PLAT)
-add("H_verre", "H verre trempe 840x800x6", box(32, 872, 242, 1042, 474, 480), C_VER, PLAT, 70)
+add("H_verre", "H verre trempe 940x800x6", box(32, IW - 32, 242, 1042, 474, 480), C_VER, PLAT, 70)
 # W - support d'ecran MDF 6 (100 x 360) visse sous E, lumiere pour les cables HUB75
 w = box(SCR_X0 - 10, SCR_X1 + 10, SCR_Y0 - 20, SCR_Y1 + 20, 450, 456)
 w = cut(w, box(SCR_X0 + 20, SCR_X1 - 20, SCR_Y0 + 100, SCR_Y1 - 100, 449, 457))
 add("W_support_ecran", "W support d'ecran MDF 6", w, C_TAS, PLAT)
+# W2 - support de la bande gauche (meme piece que W) + Z bande noire 80 x 320 x 12 (2 x MDF 6)
+add("W2_support_bande", "W2 support de bande MDF 6", box(BAND_X0 - 10, BAND_X1 + 10, SCR_Y0 - 20, SCR_Y1 + 20, 450, 456), C_TAS, PLAT)
+add("Z_bande_noire", "Z bande noire 80 x 320 (2 x MDF 6 colles, a caler sur la face de l'ecran)", box(BAND_X0, BAND_X1, SCR_Y0, SCR_Y1, 456, 468), (0.05, 0.05, 0.05), PLAT)
 add("X_ecran_P25", "Ecran 2 x P2.5 64x32 (320 x 80)", box(SCR_X0, SCR_X1, SCR_Y0, SCR_Y1, 456, 456 + SCR_T), (0.1, 0.1, 0.12), PLAT)
 
 for s in ("A", "B"):
-    # P - platine de pupitre 902 x 182 x 6 vissee sur N, M et U ; dessus a 380
+    # P - platine de pupitre 1002 x 182 x 6 vissee sur N, M et U ; dessus a 380
     y0, y1 = ybox(1, Z_BLOC - 1, s)
     p = box(1, IW - 1, y0, y1, PUP_H - 6, PUP_H)
     p = cut(p, *[cyl(r_, *side(x, y, s), PUP_H - 7, PUP_H + 1) for x, y, r_, _, _ in CMDS])
     add("P_platine_" + s, "P platine de pupitre " + s, p, C_PLQ, PLAT)
-    # Q - cache-couvercle 902 x 201 x 100 : dessus 6 + cadre MDF 18 x 94
+    # Q - cache-couvercle 1002 x 201 x 100 : dessus 6 + cadre MDF 18 x 94
     qy0, qy1 = ybox(-E, Z_BLOC - 1, s)
     q = box(1, IW - 1, qy0, qy1, PUP_H, H)
     q = cut(q, box(19, IW - 19, qy0 + 18, qy1 - 18, PUP_H - 1, H - 6))
