@@ -111,12 +111,6 @@ Prix relevés le 29/11/2026, susceptibles de changer.
 
 **Meuble :** la table basse en MDF est usinée à la CNC. Plan coté, macro FreeCAD, fichiers DXF, imbrication et vues éclatées sont dans [`meuble-table-basse/`](meuble-table-basse/) (pas encore fabriquée ; points à confirmer listés dans le dossier).
 
-![Vue éclatée du meuble table basse](meuble-table-basse/images/vue_eclatee_bois.png)
-
-| Caisse et tasseaux | Bloc vitré, écran, pupitres et caches |
-|---|---|
-| ![Vue éclatée de la caisse](meuble-table-basse/images/vue_eclatee_caisse.png) | ![Vue éclatée du bloc vitré](meuble-table-basse/images/vue_eclatee_bloc_vitre.png) |
-
 **Moteurs :** les moteurs pas à pas sont des NEMA de référence **42SHD0801-25B**. Caractéristiques indiquées par le fabricant (Casun, moteur pas à pas hybride 42SHD0801-25B) :
 
 | Caractéristique | Valeur |
@@ -140,7 +134,13 @@ https://github.com/user-attachments/assets/04fdd2c2-03a1-49e9-82ee-56790de7c4aa
 
 ## 🪑 Meuble table basse
 
-Une table basse en MDF accueille la mécanique, à la manière des tables de jeu de salon. Elle a des pupitres à fleur aux deux bouts, et des caches les ferment pour qu'elle redevienne une table basse. Le dossier contient le plan coté, la macro FreeCAD, les DXF pour la CNC et l'imbrication sur plaques.
+Une table basse en MDF de 1320 × 1040 × 480 mm accueille la mécanique, à la manière des tables de jeu de salon. Le verre est à fleur du dessus, avec l'écran LED P2.5 dessous et un ruban LED autour du terrain. Aux deux bouts, les pupitres sont 100 mm plus bas ; des caches sur charnières dégondables les ferment pour qu'elle redevienne une table basse. Le dossier contient le plan coté, la macro FreeCAD, les DXF pour la CNC, l'imbrication sur plaques et les vues éclatées.
+
+![Vue éclatée du meuble table basse](meuble-table-basse/images/vue_eclatee_bois.png)
+
+| Caisse et tasseaux | Bloc vitré, écran, pupitres et caches |
+|---|---|
+| ![Vue éclatée de la caisse](meuble-table-basse/images/vue_eclatee_caisse.png) | ![Vue éclatée du bloc vitré](meuble-table-basse/images/vue_eclatee_bloc_vitre.png) |
 
 ➡️ [Dossier du meuble](meuble-table-basse/)
 
