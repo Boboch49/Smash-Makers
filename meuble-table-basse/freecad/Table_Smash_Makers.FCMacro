@@ -163,7 +163,7 @@ def xbox(x0, x1, s):
 
 # ecran : 2 matrices P2.5 160 x 80 collees (320 x 80), face sous le verre, le long du grand cote droit
 SCR_X0, SCR_X1, SCR_Y0, SCR_Y1 = 872.0, 952.0, 482.0, 802.0
-SCR_T = 14.0                # epaisseur d'une matrice (hors connecteurs) : A VERIFIER
+SCR_T = 15.0                # epaisseur mesuree d'une matrice (sans ESP32 ni cables) : face a 3 mm sous le verre
 g = box(1, IW - 1, 202, 1082, 443, 447)
 g = cut(g, box(SCR_X0 - 4, SCR_X1 + 4, SCR_Y0 - 4, SCR_Y1 + 4, 442, 448))
 g = cut(g, cyl(5.0, 930, 250, 442, 448))   # passage du cable du ruban LED (D10)
