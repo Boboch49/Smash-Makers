@@ -5,7 +5,7 @@
 **Création, conception et développement : Cédric Boboch.**
 
 Smash-Makers est un projet de table de jeu électromécanique avec trois univers :
-- **Smash Makers** : Game, 11 points avec deux points d'écart, deux sets gagnants, un ou deux joueurs.
+- **Smash Makers** : jeu de raquettes, 11 points avec deux points d'écart, deux sets gagnants, un ou deux joueurs.
 - **Smash Hockey** : match de trois minutes de temps de jeu actif, buts, parades, affichage du score et animations de personnages.
 - **Strange Makers** : introduction audiovisuelle d'environ 53,48 secondes et événement d'horloge inversant temporairement les commandes pendant huit secondes.
 
