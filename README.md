@@ -1,0 +1,232 @@
+# 🎮 Smash-Makers
+
+**Un jeu d'arcade électromécanique imaginé par un grand enfant… qui a grandi sans perdre l'envie de jouer.** ❤️
+
+**Projet V15 — 18 novembre 2026** · *Prototype en développement*
+
+**Créateur, concepteur et développeur : Cédric Boboch**
+
+**Communauté Facebook :** [Rejoindre le groupe Arcade Makers](https://www.facebook.com/groups/1484894498495619)
+
+Smash-Makers mêle la passion du jeu d'arcade, la mécanique motorisée, l'impression 3D, l'électronique et les animations LED. Deux raquettes mobiles, une balle guidée, des moteurs pas à pas et deux matrices RGB transforment une idée de gamin en machine bien réelle.
+
+> 🔓 **Le code source et les firmwares de l'ESP32-S3 sont partagés.** **Le code source et le firmware du jeu de la carte SKR Mini E3 V3 sont aussi partagés** (dossier `SKR/`).
+>
+> 🧪 **État du projet :** les validations logicielles documentées ne remplacent pas les essais physiques de la V15 complète.
+
+## ❤️ L'histoire du grand enfant derrière la machine
+
+Il paraît qu'en grandissant, on range ses jouets et on devient sérieux…
+
+Eh bien, moi, j'ai dû rater cette étape ! 😁
+
+Je suis adulte, avec les responsabilités qui vont avec. Mais au fond, je suis toujours ce gamin qui s'émerveillait devant les bornes d'arcade, qui voulait comprendre comment les choses fonctionnaient et qui rêvait de construire ses propres machines.
+
+La différence, c'est qu'aujourd'hui, mes jouets ont changé : à la place des petites voitures, je m'amuse avec des moteurs, des courroies, des imprimantes 3D, des cartes électroniques et des matrices LED.
+
+**Je ne me contente plus de jouer aux jeux des autres… je crée les miens !**
+
+Un projet, ce sont des heures à imaginer, dessiner, assembler, tester, parfois recommencer. Et puis une animation s'allume, un mécanisme fonctionne enfin, et le sourire du gamin revient.
+
+**Grandir, oui. Arrêter de rêver et de jouer ? Jamais !** ❤️
+
+➡️ [Lire mon histoire complète](documentation/LE_GRAND_ENFANT_DERRIERE_SMASH_MAKERS.md)
+
+## 🕹️ Trois univers de jeu
+
+### 1. Smash Makers — Raquettes à sets
+
+![Smash Makers V15](media/animations/01_smash_makers_v15.gif)
+
+🎥 Smash Makers, filmé sur la matrice LED :
+
+https://github.com/user-attachments/assets/94a830bf-5a0c-4d13-8850-92a795a30384
+
+Le classique revisité en version mécanique :
+- Parties à **11 points**, avec **2 points d'écart**.
+- Victoire en **2 sets gagnants**.
+- Jeu à un ou deux joueurs.
+
+### 2. Smash Hockey — Match chronométré
+
+![Smash Hockey V15](media/animations/02_smash_hockey_v15.gif)
+
+🎥 Smash Hockey, filmé sur la matrice LED :
+
+https://github.com/user-attachments/assets/0019db14-9e8d-4878-83f0-d3cd28cd84c9
+
+Une ambiance hockey avec **3 minutes de temps de jeu actif**, engagements, tirs, parades, buts, scores et animations des personnages.
+
+### 3. Strange Makers — Ambiance fantastique
+
+Une introduction audiovisuelle d'environ **53,48 secondes**, une horloge et un événement qui provoque une **inversion des commandes pendant 8 secondes**.
+
+![Strange Makers, horloge V15](media/animations/03_strange_makers_horloge_v15.gif)
+
+🎥 Strange Makers, filmé sur la matrice LED (sans le son) :
+
+https://github.com/user-attachments/assets/658b37fc-68d1-474a-ae61-25aba97bb145
+
+[Aperçu vidéo de l'horloge sans musique](media/videos/Strange_Makers_Horloge_V15_sans_audio.mp4). Cet extrait ne montre pas l'introduction complète.
+
+🎥 [Vidéo de la matrice LED Strange Makers sur Facebook](https://www.facebook.com/share/v/1HoWFxZcMD/).
+
+Les trois univers disposent d'animations matricielles distinctes dans la V15, présentées ci-dessus en GIF et en vidéos filmées sur la matrice LED. Les vidéos de Smash Makers et de Smash Hockey sont publiées avec leur son d'origine (bips et effets sonores du jeu, sans musique). La vidéo de Strange Makers est publiée **sans le son** : **la bande-son d'origine de l'introduction n'est pas diffusée ici** (droits sur la musique et les personnages à vérifier).
+
+> 🎞️ Les GIF sont des aperçus des ressources V15, générés à partir des fichiers. Les vidéos « filmé sur la matrice LED » sont de vraies prises de vue de la matrice physique.
+
+## ⚙️ Principe mécanique
+
+Smash-Makers est un jeu d'arcade électromécanique avec des raquettes et une balle pilotées par des moteurs. **Cédric Boboch indique avoir entièrement repris et redessiné la conception mécanique actuelle de A à Z.** Les plans mécaniques détaillés de cette version ne sont pas encore tous remis en ligne ; les pièces du système magnétique (raquettes et balle) sont publiées, à valider par essai.
+
+### 🧲 Système magnétique (29/11/2026)
+
+Les raquettes et la balle glissent **sur une plaque de verre de 4 mm** et sont entraînées par des **aimants néodyme placés dessous**, qui s'attirent à travers le verre.
+
+| Côté | Aimants | Poche |
+|---|---|---|
+| Raquettes (par côté de table) | 2 × bloc 15×8×5 mm dans le porte-aimant (AM18/AM20) + 2 dans la raquette (AM19/AM21), côte à côte, **pôles alternés** → 8 au total | 30,4 × 8,3 mm |
+| Balle | 4 × bloc 8×8×4 mm en damier 2×2 dans le coulisseau (AM24) + 4 dans la balle (AM22), pôles alternés → 8 au total | 16,4 × 16,4 × 4,2 mm |
+
+Côté verre : feutre adhésif de 1 mm ou ruban PTFE de 0,13 mm. Calcul simplifié (entrefer ≈ 8 mm) : environ 7,4 N d'attraction par raquette et 3,8 N pour la balle.
+
+### Références et où acheter les aimants
+
+| Usage | Aimant | Quantité | Où acheter | Prix indicatif |
+|---|---|---|---|---|
+| Raquettes | Bloc néodyme **15×8×5 mm**, 4,1 kg annoncés (réf. 123-magnet « bloc15x8x5 ») | 8 mini, 10-12 conseillés | [123-magnet.com](https://www.123-magnet.com/produit/aimant-neodyme-bloc-15x8x5mm-puissance-4-1kg/) | 0,85 € HT / pièce (de 5 à 29) |
+| Balle | Bloc néodyme **8×8×4 mm**, N45, 1,5 kg annoncés (réf. 123-magnet « bloc8x8x4 ») | 4 mini, 10 conseillés | [123-magnet.com](https://www.123-magnet.com/produit/aimant-neodyme-bloc-8x8x4mm-puissance-1-5kg/) | 0,49 € HT / pièce (de 10 à 39) |
+
+Prix relevés le 29/11/2026, susceptibles de changer.
+
+**À vérifier avant de commander ou de coller** : grade (la page du 15×8×5 ne le précise pas), sens d'aimantation dans l'épaisseur, tolérance. Pour le reste : feutre de laine adhésif de 1 mm et/ou ruban PTFE sur fibre de verre 25 mm × 10 m, 0,13 mm.
+
+> ⚠️ **À valider** : pièces modélisées mais pas encore imprimées ni essayées ; grade et sens d'aimantation des blocs à confirmer, test de traction à faire avant collage.
+
+![Poches des raquettes](mecanique/aimants-neodyme/images/raquettes_poches_2x15x8x5.png)
+
+![Cavités de la balle](mecanique/aimants-neodyme/images/balle_cavites_4x8x8x4.png)
+
+➡️ [Fichiers STEP/STL, images et détails](mecanique/aimants-neodyme/)
+
+**Meuble :** la table en MDF est usinée à la CNC. Les 15 fichiers DXF, la liste des panneaux et les consignes d'usinage sont dans [`mecanique/meuble-cnc/`](mecanique/meuble-cnc/) (fichiers pas encore usinés ; points à confirmer listés dans le dossier).
+
+**Moteurs :** les moteurs pas à pas sont des NEMA de référence **42SHD0801-25B**. Caractéristiques indiquées par le fabricant (Casun, moteur pas à pas hybride 42SHD0801-25B) :
+
+| Caractéristique | Valeur |
+|---|---|
+| Angle de pas | 1,8° |
+| Nombre de phases | 2 |
+| Tension nominale | 2,7 V DC |
+| Courant nominal | 1,5 A |
+| Résistance par phase | 1,8 Ω ±10 % |
+| Inductance par phase | 3,2 mH ±20 % |
+| Couple de maintien | 600 mN·m |
+| Couple de détente | 20 mN·m |
+| Inertie du rotor | 102 g·cm² |
+| Masse | 0,45 kg |
+| Résistance d'isolement | 100 MΩ min. (500 V DC) |
+| Classe d'isolation | Classe B |
+
+🎥 **Essai de la mécanique** (17 s) : le châssis, les moteurs pas à pas et le déplacement de la barre de raquette, **sans les matrices LED ni le jeu complet**.
+
+https://github.com/user-attachments/assets/04fdd2c2-03a1-49e9-82ee-56790de7c4aa
+
+## 🪑 Meuble table basse
+
+Une table basse en MDF accueille la mécanique, à la manière des tables de jeu de salon. Elle a des pupitres à fleur aux deux bouts, et des caches les ferment pour qu'elle redevienne une table basse. Le dossier contient le plan coté, la macro FreeCAD, les DXF pour la CNC et l'imbrication sur plaques.
+
+➡️ [Dossier du meuble](meuble-table-basse/)
+
+## 🌈 Matrices LED et électronique
+
+- **Deux matrices LED HUB75 P2.5 de 64 × 32**, disposées horizontalement : affichage **128 × 32 pixels**.
+- **BTT SKR Mini E3 V3** pour la commande mécanique.
+  - Microcontrôleur : **STM32G0B1RET6** (ARM Cortex-M0+, famille STM32G0), selon le fabricant BIGTREETECH. Certains revendeurs indiquent aussi des cartes livrées avec un STM32G0B0RET6 : vérifie la référence inscrite sur ta puce avant de flasher.
+  - Driver moteur : TMC2209 intégré (mode UART).
+- **Waveshare ESP32-S3 RGB Matrix** pour les animations et l'audio.
+
+### Bibliothèques et composants logiciels utilisés
+
+- **PlatformIO**, plateforme `espressif32` 6.12.0 (Espressif), framework **Arduino**, carte `esp32-s3-devkitc-1`.
+- **ESP32 HUB75 LED MATRIX PANEL DMA Display** 3.0.12 (mrfaptastic) : pilotage des matrices HUB75.
+- **Adafruit GFX Library** 1.12.1 : dessin et texte sur les matrices.
+- **FreeRTOS** et pilotes **ESP-IDF** (I2S, SD_MMC, Wi-Fi/Bluetooth coupés) fournis avec le cœur Arduino ESP32.
+- **ES8311** : codec audio de la carte Waveshare.
+- **SKR Mini E3 V3** : cœur **Arduino STM32** (STMicroelectronics), variante `SKR_MINI_E3_V3`, drivers **TMC2209** en UART.
+
+Ces bibliothèques conservent leurs propres licences, indépendantes de celles du projet.
+- Communication entre les deux cartes par liaison série **UART**.
+- **Carte fille EXP1 V12 THT** : version une couche à composants traversants (28 novembre 2026), commandée et pas encore testée.
+
+## 📚 Documentation et partage
+
+- [Notice complète (PDF, 52 pages, 29/11/2026)](documentation/Notice_complete_Smash_Makers_2026-11-29.pdf)
+- [Histoire du projet](documentation/LE_GRAND_ENFANT_DERRIERE_SMASH_MAKERS.md)
+- [État du projet et matériel](documentation/PRESENTATION_V15.md)
+- [Règles de partage et fichiers exclus](documentation/CONTENU_ET_EXCLUSIONS.md)
+- [Droits et précautions](documentation/DROITS_ET_PRECAUTIONS.md)
+- [Auteur et crédits](AUTEUR_ET_CREDITS.md)
+
+Les **trois GIF de démonstration**, la vidéo de l'horloge, les aperçus électroniques et les fichiers de fabrication de la carte fille V12 sont accessibles ici. Les plans de la version mécanique actuelle restent à remettre en ligne après vérification des fichiers.
+
+## 📐 Fichiers de la carte fille V12 (traversante, 1 couche — 28/11/2026)
+
+Commandée chez JLCPCB, **pas encore montée ni testée** ; vérifiée géométriquement mais pas avec le DRC officiel de KiCad.
+- [Dossier de la carte EXP1 V12 THT](electronique/carte-fille-exp1-v12-tht/)
+- [Archive Gerber V12](electronique/carte-fille-exp1-v12-tht/CARTE_EXP1_V12_THT_GERBER.zip)
+- [Fichier KiCad V12](electronique/carte-fille-exp1-v12-tht/CARTE_EXP1_V12_THT.kicad_pcb)
+
+![Carte fille EXP1 V12 avec composants (rendu, vue du dessus)](electronique/carte-fille-exp1-v12-tht/02_PCB_avec_composants.png)
+
+*Carte fille EXP1 V12, rendu avec les composants traversants (vue du dessus).*
+
+![Implantation de la carte fille EXP1 V12](electronique/carte-fille-exp1-v12-tht/01_Implantation.png)
+
+*Plan d'implantation : une couche de cuivre (rouge), sérigraphie blanche, vue du dessus.*
+
+Les autres médias et les fichiers STEP/STL de la version mécanique actuelle ne sont pas tous publiés. **Le code de l'ESP32-S3 et celui de la SKR Mini E3 V3 sont publics (dossiers `ESP32/` et `SKR/`).**
+
+## 🧠 ESP32-S3 — code source et firmware V15
+
+**Créateur : Cédric Boboch.** Le programme du contrôleur **Waveshare ESP32-S3 RGB Matrix** gère l'affichage LED HUB75, les animations et la partie audio.
+
+- [Documentation ESP32-S3 et instructions de compilation](ESP32/README.md)
+- [Projet PlatformIO et fichiers source (46 fichiers)](ESP32/source/)
+- [Firmwares ESP32-S3 disponibles individuellement (5 fichiers)](ESP32/firmware/)
+- [Carte microSD des trois thèmes (partielle : animations et structure, sans sons ni intro Strange)](ESP32/carte-sd/)
+- [Télécharger le pack complet ESP32-S3 V15 (sources + firmwares)](ESP32/ESP32_V15_SOURCE_ET_FIRMWARE_SANS_SKR.zip)
+
+Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). Les ressources de tiers gardent leurs propres droits.
+
+Le pack contient le **projet ESP32 complet** (`platformio.ini` et sources C/C++) ainsi que **5 images de flashage ESP32-S3** : `flash_complete.bin`, `firmware.bin`, `bootloader.bin`, `partitions.bin` et `boot_app0.bin`. Les sources et les cinq images binaires sont aussi disponibles séparément dans les dossiers ci-dessus.
+
+**Précaution :** images prévues exclusivement pour la carte ESP32-S3 indiquée dans la documentation. Vérifier la version du matériel et sauvegarder les données avant flashage. La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel.
+
+## 🎛️ SKR Mini E3 V3 — code source et firmware du jeu
+
+- **Sources PlatformIO complètes** : [SKR/source/](SKR/source/) — `platformio.ini`, carte `skr_mini_e3_v3`, variante `SKR_MINI_E3_V3`, scripts de compilation et code du jeu (`src/`). Environnement principal : `pio run -e skr_smash`.
+- **Firmware compilé du jeu** : [SKR/firmware/firmware.bin](SKR/firmware/firmware.bin), pour la famille **STM32G0** (cœur Arduino STM32, drivers TMC2209 en UART).
+- Notes de développement : [correctif encodeur](SKR/source/CORRECTIF_ENCODEUR.md), [homing au démarrage](SKR/source/HOMING_AU_DEMARRAGE.md), [banc J1 contre IA](SKR/source/BANC_J1_CONTRE_IA.md), [profil mécanique](SKR/source/PROFIL_MECANIQUE.md).
+
+> ⚠️ Les sources viennent du paquet de développement du 24/11/2026. Elles n'ont **pas été recompilées pour cette publication** : le firmware publié n'est pas garanti identique octet pour octet. La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel. Code sous licence PolyForm Noncommercial 1.0.0 ; les fichiers de tiers (cœur et variante STM32) gardent leurs licences d'origine.
+
+Les ressources audio et graphiques provenant de tiers restent soumises à leurs propres droits, y compris lorsqu'elles sont intégrées dans un fichier source ESP32.
+
+## 📜 Licence
+
+Projet partagé pour un **usage non commercial uniquement** : **toute vente est interdite sans accord écrit de l'auteur.**
+- Cartes, plans, documentation et images : **CC BY-NC-SA 4.0**.
+- Code ESP32-S3 et firmwares : **PolyForm Noncommercial 1.0.0**.
+
+➡️ [Détails et textes complets des licences](LICENSE.md)
+
+## ⚖️ Crédits et droits
+
+**Smash-Makers est le projet de Cédric Boboch.**
+
+**© 2026 Cédric Boboch — Création, conception et développement de Smash-Makers.** Ses créations originales sont partagées sous les licences non commerciales décrites dans [LICENSE.md](LICENSE.md). Les composants, musiques, personnages ou documents provenant de tiers conservent leurs licences et droits respectifs. Ce dépôt ne donne pas d'autorisation générale de redistribution d'œuvres tierces.
+
+---
+
+*« Imaginé avec un cœur d'enfant, construit avec des mains d'adulte, développé avec une passion sans limites. »* ❤️

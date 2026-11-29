@@ -1,0 +1,1 @@
+SMASH HOCKEY V15 integre au jeu synchronise. Titre original anime sans contours colores, police corrigee, score transparent, palet complet, chiffres du timer 5x7. Sons but/rebond/remise en jeu valides par le client. Fichiers avec CRC lies au firmware de cette archive ; conserver les noms et arborescences. Aucun acces SD pendant la lecture : prechargement PSRAM au demarrage.

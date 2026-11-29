@@ -1,0 +1,1 @@
+SMASH MAKERS V15 : animations et sons embarques dans le firmware ESP32, sans fichiers SD requis. Ce dossier sert de repere pour les trois themes. STRANGE et HOCKEY utilisent les medias SD precharges en PSRAM.
