@@ -19,24 +19,23 @@ CALQUES :
 PANNEAUX :
   A_flanc_gauche.dxf         MDF 18         x1  1320 x 480  - face INTERIEURE (cote caisse) - piece symetrique du flanc droit
   A_flanc_droit.dxf          MDF 18         x1  1320 x 480  - face INTERIEURE (cote caisse)
-  B_joue_A_fixe.dxf          MDF 18         x1  804 x 380  - face INTERIEURE (cote caisse)
-  B_joue_B_demontable.dxf    MDF 18         x1  804 x 380  - face INTERIEURE (cote caisse)
-  C_fond.dxf                 MDF 18         x1  1284 x 804  - face DESSUS ; u = longueur (joue A a gauche), v = largeur
-  D_cloison_A.dxf            MDF 18         x1  804 x 281  - face COTE ARCHE
-  D_cloison_B.dxf            MDF 18         x1  804 x 281  - face COTE ARCHE
-  S_fond_caisson_A.dxf       MDF 18         x1  804 x 204  - face DESSUS ; v = 0 cote joue
-  S_fond_caisson_B.dxf       MDF 18         x1  804 x 204  - face DESSUS ; v = 0 cote joue
-  E_plateau_inferieur.dxf    MDF 18         x1  916 x 802  - face DESSUS ; u = longueur (cote A a gauche)
-  F_plateau_superieur.dxf    MDF 6          x1  916 x 802  - face DESSUS ; u = longueur (cote A a gauche)
-  V_facade_bloc_x2.dxf       MDF 18         x2  804 x 76  - face COTE JOUEUR ; v = 0 en bas (dessus de la platine, 380)
-  P_platine_pupitre_x2.dxf   MDF 6 noir ou alu 6 x2  802 x 182  - face DESSUS vue du joueur (joueur en bas, v = 0) ; la platine B est la meme piece tournee de 180 deg
-  Q_dessus_cache_x2.dxf      MDF 6          x2  802 x 201  - face DESSOUS (cote cadre) ; v = 0 cote joueur / joue
-  B_joue_A_fixe_FACE_EXTERIEURE.dxf MDF 18         x1  804 x 380  - 2e passe, joue RETOURNEE : face exterieure (cote joueur), v = 0 en bas
-  B_joue_B_demontable_FACE_EXTERIEURE.dxf MDF 18         x1  804 x 380  - 2e passe, joue RETOURNEE : face exterieure (cote joueur), v = 0 en bas
-  Q_cadre_cote_joueur_x2.dxf MDF 18         x2  766 x 94  - face EXTERIEURE (cote joueur) ; v = 0 en bas du cache
-  Q_cadre_cote_verre_x2.dxf  MDF 18         x2  766 x 94  - contour seul
-  Q_cadre_cotes_x4.dxf       MDF 18         x4  201 x 94  - contour seul
-  G_plaque_jeu.dxf           Dibond 4       x1  880 x 802  - contour seul
+  B_joue_A_fixe.dxf          MDF 18         x1  904 x 380  - face INTERIEURE (cote caisse)
+  B_joue_B_demontable.dxf    MDF 18         x1  904 x 380  - face INTERIEURE (cote caisse)
+  C_fond.dxf                 MDF 18         x1  1284 x 904  - face DESSUS ; u = longueur (joue A a gauche), v = largeur
+  D_cloison_A.dxf            MDF 18         x1  904 x 281  - face COTE ARCHE
+  D_cloison_B.dxf            MDF 18         x1  904 x 281  - face COTE ARCHE
+  S_fond_caisson_A.dxf       MDF 18         x1  904 x 204  - face DESSUS ; v = 0 cote joue
+  S_fond_caisson_B.dxf       MDF 18         x1  904 x 204  - face DESSUS ; v = 0 cote joue
+  E_plateau_inferieur.dxf    MDF 18         x1  916 x 902  - face DESSUS ; u = longueur (cote A a gauche)
+  F_plateau_superieur.dxf    MDF 6          x1  916 x 902  - face DESSUS ; u = longueur (cote A a gauche)
+  V_facade_bloc_x2.dxf       MDF 18         x2  904 x 76  - face COTE JOUEUR ; v = 0 en bas (dessus de la platine, 380)
+  P_platine_pupitre_x2.dxf   MDF 6 noir ou alu 6 x2  902 x 182  - face DESSUS vue du joueur (joueur en bas, v = 0) ; la platine B est la meme piece tournee de 180 deg
+  Q_dessus_cache_x2.dxf      MDF 6          x2  902 x 201  - face DESSOUS (cote cadre) ; v = 0 cote joueur / joue
+  B_joue_A_fixe_FACE_EXTERIEURE.dxf MDF 18         x1  904 x 380  - 2e passe, joue RETOURNEE : face exterieure (cote joueur), v = 0 en bas
+  B_joue_B_demontable_FACE_EXTERIEURE.dxf MDF 18         x1  904 x 380  - 2e passe, joue RETOURNEE : face exterieure (cote joueur), v = 0 en bas
+  Q_cadre_cote_joueur_x2.dxf Pin raboté 18 x 94 x2  866 x 94  - face EXTERIEURE (cote joueur) ; v = 0 en bas du cache
+  W_support_ecran.dxf        MDF 6          x1  100 x 360  - face DESSUS ; visse sous E au droit de l'ouverture d'ecran
+  G_plaque_jeu.dxf           Dibond 4       x1  880 x 902  - u = longueur (cote A a gauche), v = 903 - X
 
 ORDRE CONSEILLE PAR PANNEAU : 1) gravures 0,5 mm  2) avant-trous  3) poches  4) ouvertures  5) contour.
 Gravure : fraise 3 mm ou V-bit, sur la ligne. Les rectangles graves = empreinte exacte du tasseau ou de la piece.
@@ -49,12 +48,13 @@ TASSEAUX (non usines CNC, coupes a la scie) :
 CHARNIERES DEGONDABLES : 2 par cache, 4 au total (base : 50 mm de long, ailes de 18 mm, ep. 1,5 mm).
   Sur la FACE EXTERIEURE, cote joueur : aile basse dans la poche de la joue (fichiers *_FACE_EXTERIEURE,
   2e passe joue retournee), aile haute dans la poche du cadre cote joueur du cache ; noeud au joint (380).
-  Centres a 150 et 654 mm du bord gauche de la joue. Les deux dans le meme sens.
+  Centres a 150 et 754 mm du bord gauche de la joue. Les deux dans le meme sens.
   Pour jouer : basculer le cache vers soi, puis le retirer en le faisant glisser sur les gonds.
   Vis 3 x 10 (2 par aile, entraxe 30) : AJUSTE les poches et les trous a ta charniere reelle.
   La platine P n'est plus sur charnieres : 6 vis TF 4 x 25 dans N, M et U.
 
-CACHES-COUVERCLES (100 mm de haut) : cadre en MDF 18 de 94 mm (fichiers Q_cadre_*, dans PLAQUE_1),
+CACHES-COUVERCLES (100 mm de haut) : cadre en pin rabote 18 x 94 (2 x 866 + 2 x 201 par cache) ;
+  poches des charnieres dans le cote joueur (Q_cadre_cote_joueur_x2.dxf, usinable sur la planche de pin),
   colle et visse sous le dessus Q, a l'exterieur de la gravure. Le cache couvre tout le bout
   (joue comprise) et pose sur la joue et la platine ; dessus a fleur (480).
 
@@ -70,13 +70,17 @@ HAUT-PARLEUR : HP Waveshare 8 ohms 2 W (2030, 20 x 30 mm, cable PH1.25 de 120 a 
   petit support imprime en 3D ou colle chaude. Place la carte audio a moins de 12 cm (longueur du cable).
 
 IMBRICATION (fichiers PLAQUE_*.dxf, ecart 10 mm entre pieces et en bordure, fraise 6 mm maxi) :
-  PLAQUE_1_MDF18_2800x2070 : les 20 pieces en MDF 18 ; les fonds de caisson S sont loges dans les arches des flancs.
-    Le cadre des caches (4 x 766 + 4 x 201, MDF 18 x 94) est loge dans la chute en haut a droite.
+  PLAQUE_1_MDF18_2800x2070 : les 12 pieces en MDF 18 (dont les 2 facades V).
+    Le cadre des caches est en pin rabote 18 x 94 (hors plaque).
   PLAQUE_2_MDF6_2440x1220 : F, 2 dessus de cache Q et 2 platines P (si tu les fais en MDF ; en alu, supprime-les).
   Si ton plateau CNC est plus petit que la plaque : scie d'abord sur les traits pointilles (calque TEXTE),
-    puis usine chaque morceau ; le plus grand fait 1335 x 495 (flanc) ou 1299 x 814 (fond C).
+    puis usine chaque morceau ; le plus grand fait 1335 x 495 (flanc) ou 1294 x 985 (fond C + 1 facade V).
   Les pieces sont toutes face usinee vers le haut. Seul le fond C se retourne ensuite pour ses 8 lamages dessous.
   Pense aux attaches (tabs) dans ta FAO pour que les pieces ne bougent pas en fin de contour.
+
+ECRAN : 2 matrices P2.5 64 x 32 collees (320 x 80) sous le verre, le long du grand cote droit.
+  Ouverture 84 x 324 dans E ; support W (MDF 6) visse sous E par 4 vis ; decoupe dans la plaque G
+  pour les connecteurs HUB75. Epaisseur de matrice prise a 14 mm (face a 4 mm sous le verre) : A VERIFIER.
 
 A CONFIRMER AVANT USINAGE : decoupes ventilo / IEC de la cloison D B (selon ton materiel),
   diametres des boutons (28 / 24) et de l'axe de molette (10) sur la platine P.

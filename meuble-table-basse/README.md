@@ -10,12 +10,13 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 
 | | |
 |---|---|
-| Encombrement | **1320 × 840 × 480 mm**, dessus plat : verre et caches à fleur |
-| Intérieur de la caisse | 1284 × 804 mm |
-| Mécanique RD17 | 780 × 860 × 168,6 mm, centrée avec 12 mm de jeu de chaque côté |
-| Fenêtre de jeu | 700 × 760 mm, sous un verre trempé de 6 mm |
+| Encombrement | **1320 × 940 × 480 mm**, dessus plat : verre et caches à fleur |
+| Intérieur de la caisse | 1284 × 904 mm |
+| Mécanique RD17 | 780 × 860 × 168,6 mm, à 12 mm du flanc gauche |
+| Fenêtre de jeu | 700 × 760 mm, sous un verre trempé de 840 × 800 × 6 mm |
+| Écran | 2 matrices LED P2.5 160 × 80 collées (320 × 80 mm, 128 × 32 px), sous le verre le long du grand côté droit, tenues par leurs 4 vis centrales sur un support MDF |
 | Pupitres | sur toute la largeur aux deux bouts, 100 mm sous le dessus : molette, 2 boutons orange, 1P et 2P |
-| Caches | couvercles de 100 mm à fleur, sur 2 charnières dégondables côté joueur : on les bascule puis on les retire pour jouer |
+| Caches | couvercles de 100 mm à fleur, sur 2 charnières dégondables côté extérieur : on les bascule puis on les retire pour jouer |
 
 ## 📂 Contenu du dossier
 
@@ -27,15 +28,17 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 
 ![Imbrication sur 2 plaques](images/imbrication.png)
 
-- `PLAQUE_1_MDF18_2800x2070.dxf` : les 20 pièces en MDF 18, cadre des caches compris. Les fonds de caisson sont logés dans les arches des flancs.
-- `PLAQUE_2_MDF6_2440x1220.dxf` : le plateau supérieur du bloc vitré, les dessus de cache et les platines de pupitre.
+- `PLAQUE_1_MDF18_2800x2070.dxf` : les 12 pièces en MDF 18. Le cadre des caches est en pin raboté 18 × 94, hors plaque.
+- `PLAQUE_2_MDF6_2440x1220.dxf` : le plateau supérieur du bloc vitré, les dessus de cache, les platines de pupitre et le support d'écran.
 - Un écart de 10 mm sépare les pièces. Des traits de scie sont prévus pour débiter la plaque si le plateau de la CNC est plus petit.
 
 ## ⚠️ À vérifier avant fabrication
 
-- **Charnières dégondables** (2 par cache, côté joueur) : les poches sont prévues pour 50 × 18 × 1,5 mm. À recaler sur les charnières réellement utilisées.
+- **Charnières dégondables** (2 par cache, sur la face extérieure) : les poches sont prévues pour 50 × 18 × 1,5 mm. À recaler sur les charnières réellement utilisées.
 - **Diamètres** : boutons de Ø28 et Ø24, axe de molette de Ø10.
 - **Découpes** du ventilateur et de l'embase secteur.
+- **Matrices P2.5** : épaisseur supposée de 14 mm (face à 4 mm sous le verre) et position des 4 vis centrales, à mesurer.
+- **Limites logicielles de la SKR** : le meuble est dimensionné sur la course mécanique maximale ; la fenêtre peut être recalée sur les courses réglées dans le firmware.
 - **Plaque de jeu** de 4 mm, absente du STEP : il reste 0,55 à 0,7 mm sous elle.
 
 Le STEP de la mécanique **n'est pas inclus** dans ce dossier.
