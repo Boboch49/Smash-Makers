@@ -128,6 +128,14 @@ Le **firmware compilé du jeu pour la SKR Mini E3 V3** est disponible ici : [SKR
 
 Les ressources audio et graphiques provenant de tiers restent soumises à leurs propres droits, y compris lorsqu'elles sont intégrées dans un fichier source ESP32.
 
+## 📜 Licence
+
+Projet partagé pour un **usage non commercial uniquement** : **toute vente est interdite sans accord écrit de l'auteur.**
+- Cartes, plans, documentation et images : **CC BY-NC-SA 4.0**.
+- Code ESP32-S3 et firmwares : **PolyForm Noncommercial 1.0.0**.
+
+➡️ [Détails et textes complets des licences](LICENSE.md)
+
 ## ⚖️ Crédits et droits
 
 **Smash-Makers est le projet de Cédric Boboch.**
