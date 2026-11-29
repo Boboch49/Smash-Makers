@@ -10,7 +10,7 @@
 
 Smash-Makers mêle la passion du jeu d'arcade, la mécanique motorisée, l'impression 3D, l'électronique et les animations LED. Deux raquettes mobiles, une balle guidée, des moteurs pas à pas et deux matrices RGB transforment une idée de gamin en machine bien réelle.
 
-> 🔓 **Le code source et les firmwares de l'ESP32-S3 sont partagés.** **Le code source, les configurations de compilation et les firmwares de la carte SKR Mini E3 V3 restent privés.**
+> 🔓 **Le code source et les firmwares de l'ESP32-S3 sont partagés.** **Le code source et les configurations de compilation de la carte SKR Mini E3 V3 restent privés ; seul le firmware compilé du jeu est publié.**
 >
 > 🧪 **État du projet :** les validations logicielles documentées ne remplacent pas les essais physiques de la V15 complète.
 
@@ -107,7 +107,7 @@ Commandée chez JLCPCB, **pas encore montée ni testée** ; vérifiée géométr
 - [Archive Gerber V12](electronique/carte-fille-exp1-v12-tht/CARTE_EXP1_V12_THT_GERBER.zip)
 - [Fichier KiCad V12](electronique/carte-fille-exp1-v12-tht/CARTE_EXP1_V12_THT.kicad_pcb)
 
-Les autres médias et les fichiers STEP/STL de la version mécanique actuelle ne sont pas tous publiés. **Exception à la confidentialité du code : le dossier ESP32-S3 est public ; tout le programme SKR reste exclu.**
+Les autres médias et les fichiers STEP/STL de la version mécanique actuelle ne sont pas tous publiés. **Exception à la confidentialité du code : le dossier ESP32-S3 est public ; les sources SKR restent exclues.**
 
 ## 🧠 ESP32-S3 — code source et firmware V15
 
@@ -122,9 +122,9 @@ Le pack contient le **projet ESP32 complet** (`platformio.ini` et sources C/C++)
 
 **Précaution :** images prévues exclusivement pour la carte ESP32-S3 indiquée dans la documentation. Vérifier la version du matériel et sauvegarder les données avant flashage. La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel.
 
-## 🔒 SKR Mini E3 V3 — sources et firmware privés
+## 🔒 SKR Mini E3 V3 — firmware du jeu publié, sources privées
 
-La **logique de commande mécanique SKR**, tous ses codes sources, ses configurations spécifiques et ses binaires/firmwares **ne sont pas distribués**. Les mentions de SKR dans les sources ESP32 sont uniquement des références à la liaison UART et au protocole de communication : elles ne contiennent pas le programme SKR.
+Le **firmware compilé du jeu pour la SKR Mini E3 V3** est disponible ici : [SKR/firmware/firmware.bin](SKR/firmware/firmware.bin). La **logique de commande mécanique SKR**, ses codes sources et ses configurations spécifiques **ne sont pas distribués**. Les mentions de SKR dans les sources ESP32 sont uniquement des références à la liaison UART et au protocole de communication : elles ne contiennent pas le programme SKR. La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel.
 
 Les ressources audio et graphiques provenant de tiers restent soumises à leurs propres droits, y compris lorsqu'elles sont intégrées dans un fichier source ESP32.
 
