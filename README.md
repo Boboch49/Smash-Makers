@@ -38,6 +38,10 @@ Un projet, ce sont des heures à imaginer, dessiner, assembler, tester, parfois 
 
 ![Smash Makers V15](media/animations/01_smash_makers_v15.gif)
 
+🎥 Smash Makers, filmé sur la matrice LED :
+
+https://github.com/user-attachments/assets/94a830bf-5a0c-4d13-8850-92a795a30384
+
 Le classique revisité en version mécanique :
 - Parties à **11 points**, avec **2 points d'écart**.
 - Victoire en **2 sets gagnants**.
@@ -47,6 +51,10 @@ Le classique revisité en version mécanique :
 
 ![Smash Hockey V15](media/animations/02_smash_hockey_v15.gif)
 
+🎥 Smash Hockey, filmé sur la matrice LED :
+
+https://github.com/user-attachments/assets/0019db14-9e8d-4878-83f0-d3cd28cd84c9
+
 Une ambiance hockey avec **3 minutes de temps de jeu actif**, engagements, tirs, parades, buts, scores et animations des personnages.
 
 ### 3. Strange Makers — Ambiance fantastique
@@ -54,6 +62,10 @@ Une ambiance hockey avec **3 minutes de temps de jeu actif**, engagements, tirs,
 Une introduction audiovisuelle d'environ **53,48 secondes**, une horloge et un événement qui provoque une **inversion des commandes pendant 8 secondes**.
 
 ![Strange Makers, horloge V15](media/animations/03_strange_makers_horloge_v15.gif)
+
+🎥 Strange Makers, filmé sur la matrice LED (sans le son) :
+
+https://github.com/user-attachments/assets/658b37fc-68d1-474a-ae61-25aba97bb145
 
 [Aperçu vidéo de l'horloge sans musique](media/videos/Strange_Makers_Horloge_V15_sans_audio.mp4). Cet extrait ne montre pas l'introduction complète.
 
