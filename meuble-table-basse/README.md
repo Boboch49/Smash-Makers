@@ -45,7 +45,7 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 - **Charnières dégondables** (2 par cache, sur la face extérieure) : les poches sont prévues pour 50 × 18 × 1,5 mm. À recaler sur les charnières réellement utilisées.
 - **Diamètres** : boutons de Ø28 et Ø24, axe de molette de Ø10.
 - **Découpes** du ventilateur et de l'embase secteur.
-- **Matrices P2.5** : épaisseur supposée de 14 mm (face à 4 mm sous le verre) et position des 4 vis centrales, à mesurer.
+- **Matrices P2.5** : 15 mm d'épaisseur mesurés sans ESP32 ni câbles (face à 3 mm sous le verre). Entraxe des 4 vis centrales à confirmer.
 - **Limites logicielles de la SKR** : le meuble est dimensionné sur la course mécanique maximale ; la fenêtre peut être recalée sur les courses réglées dans le firmware.
 - **Plaque de jeu** de 4 mm, absente du STEP : il reste 0,55 à 0,7 mm sous elle.
 
