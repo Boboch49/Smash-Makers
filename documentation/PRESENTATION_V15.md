@@ -22,7 +22,7 @@ Deux matrices LED RGB HUB75 P2.5 de 64 × 32 pixels côte à côte forment un af
 - Carte **BTT SKR Mini E3 V3** : mouvements et logique de jeu.
 - Carte **Waveshare ESP32-S3 RGB Matrix** : animations et son.
 - Synchronisation série **UART**.
-- Carte fille **EXP1 R5 CMS**, avec sélection d'alimentation JP1 et correction documentée autour de D2.
+- Carte fille **EXP1 V12 THT** (une couche, composants traversants), commandée et pas encore testée.
 
 **Logiciel partagé :** [sources et firmware ESP32-S3](../ESP32/README.md), y compris la [distribution V15 en ZIP](../ESP32/ESP32_V15_SOURCE_ET_FIRMWARE_SANS_SKR.zip). **Le programme SKR Mini E3 V3 reste privé.**
 
