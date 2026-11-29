@@ -1,10 +1,6 @@
 # 🪑 Smash-Makers — meuble table basse
 
-<<<<<<< Updated upstream
-Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le principe des tables de jeu de salon. Quand on ne joue pas, des caches ferment les deux pupitres et la table redevient une simple table basse.
-=======
 Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le principe des tables de jeu de salon. Comme sur la table de jeu UNIS, le verre est à fleur du dessus et les pupitres sont en creux aux deux bouts. Quand on ne joue pas, des caches ferment les pupitres à fleur et la table redevient une simple table basse plate.
->>>>>>> Stashed changes
 
 **Conception : Cédric Boboch** · *Prototype en préparation : ces plans n'ont pas encore été fabriqués ni validés physiquement.*
 
@@ -31,13 +27,13 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 
 ![Imbrication sur 2 plaques](images/imbrication.png)
 
-- `PLAQUE_1_MDF18_2800x2070.dxf` : les 10 pièces en MDF 18. Les fonds de caisson sont logés dans les arches des flancs.
-- `PLAQUE_2_MDF6_2440x1220.dxf` : le plateau supérieur, les dessus de cache et les platines de pupitre.
+- `PLAQUE_1_MDF18_2800x2070.dxf` : les 20 pièces en MDF 18, cadre des caches compris. Les fonds de caisson sont logés dans les arches des flancs.
+- `PLAQUE_2_MDF6_2440x1220.dxf` : le plateau supérieur du bloc vitré, les dessus de cache et les platines de pupitre.
 - Un écart de 10 mm sépare les pièces. Des traits de scie sont prévus pour débiter la plaque si le plateau de la CNC est plus petit.
 
 ## ⚠️ À vérifier avant fabrication
 
-- **Charnières dégondables** (2 par platine) : les poches sont prévues pour 50 × 18 × 1,5 mm. À recaler sur les charnières réellement utilisées.
+- **Charnières dégondables** (2 par cache, côté joueur) : les poches sont prévues pour 50 × 18 × 1,5 mm. À recaler sur les charnières réellement utilisées.
 - **Diamètres** : boutons de Ø28 et Ø24, axe de molette de Ø10.
 - **Découpes** du ventilateur et de l'embase secteur.
 - **Plaque de jeu** de 4 mm, absente du STEP : il reste 0,55 à 0,7 mm sous elle.

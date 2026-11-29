@@ -26,12 +26,6 @@ PANNEAUX :
   D_cloison_B.dxf            MDF 18         x1  804 x 281  - face COTE ARCHE
   S_fond_caisson_A.dxf       MDF 18         x1  804 x 204  - face DESSUS ; v = 0 cote joue
   S_fond_caisson_B.dxf       MDF 18         x1  804 x 204  - face DESSUS ; v = 0 cote joue
-<<<<<<< Updated upstream
-  E_plateau_inferieur.dxf    MDF 18         x1  884 x 802  - face DESSUS ; u = longueur (cote A a gauche)
-  F_plateau_superieur.dxf    MDF 6          x1  884 x 802  - face DESSUS ; u = longueur (cote A a gauche)
-  P_platine_pupitre_x2.dxf   MDF 6 noir ou alu 6 x2  802 x 198  - face DESSUS vue du joueur (joueur en bas, v = 0) ; la platine B est la meme piece tournee de 180 deg
-  Q_dessus_cache_x2.dxf      MDF 6          x2  802 x 217  - face DESSOUS (cote cadre) ; v = 0 cote joueur / joue
-=======
   E_plateau_inferieur.dxf    MDF 18         x1  916 x 802  - face DESSUS ; u = longueur (cote A a gauche)
   F_plateau_superieur.dxf    MDF 6          x1  916 x 802  - face DESSUS ; u = longueur (cote A a gauche)
   V_facade_bloc_x2.dxf       MDF 18         x2  804 x 76  - face COTE JOUEUR ; v = 0 en bas (dessus de la platine, 380)
@@ -42,7 +36,6 @@ PANNEAUX :
   Q_cadre_cote_joueur_x2.dxf MDF 18         x2  766 x 94  - face EXTERIEURE (cote joueur) ; v = 0 en bas du cache
   Q_cadre_cote_verre_x2.dxf  MDF 18         x2  766 x 94  - contour seul
   Q_cadre_cotes_x4.dxf       MDF 18         x4  201 x 94  - contour seul
->>>>>>> Stashed changes
   G_plaque_jeu.dxf           Dibond 4       x1  880 x 802  - contour seul
 
 ORDRE CONSEILLE PAR PANNEAU : 1) gravures 0,5 mm  2) avant-trous  3) poches  4) ouvertures  5) contour.
@@ -53,18 +46,6 @@ TASSEAUX (non usines CNC, coupes a la scie) :
   Les avant-trous sont sur l'axe du tasseau, a 40 mm des bouts, puis tous les 200 mm au plus.
   Vis conseillees : 4 x 30 (tasseaux 18) et 4 x 40 (tasseaux 27). Percer le tasseau D4 en face.
 
-<<<<<<< Updated upstream
-CHARNIERES DEGONDABLES : 2 par platine, 4 au total (base : 50 mm de long, ailes de 18 mm, ep. 1,5 mm).
-  Centres a 150 et 639 mm du bord gauche de la platine (vue joueur), cote verre.
-  Aile horizontale dans la poche de la platine P ; aile verticale vissee sur la paroi du bloc vitre
-  (chant de E, 4,5 a 22,5 mm au-dessus de la platine) ; noeud dans l'angle. Meme sens pour les deux.
-  La platine se releve vers le verre puis se retire. Vis 3 x 10 (2 par aile, entraxe 30) :
-  AJUSTE les poches et les trous a ta charniere reelle.
-
-CACHES-COUVERCLES : cadre en tasseaux 18 x 24 (2 x 217 + 2 x 766) colle sous le dessus Q, hors de la gravure.
-  Le cache couvre tout le bout (joue comprise), pose sur la joue et la platine ; dessus a fleur (480).
-  Entailler le tasseau cote verre (56 x 12 mm) au droit des 2 charnieres (reperes graves).
-=======
 CHARNIERES DEGONDABLES : 2 par cache, 4 au total (base : 50 mm de long, ailes de 18 mm, ep. 1,5 mm).
   Sur la FACE EXTERIEURE, cote joueur : aile basse dans la poche de la joue (fichiers *_FACE_EXTERIEURE,
   2e passe joue retournee), aile haute dans la poche du cadre cote joueur du cache ; noeud au joint (380).
@@ -76,7 +57,6 @@ CHARNIERES DEGONDABLES : 2 par cache, 4 au total (base : 50 mm de long, ailes de
 CACHES-COUVERCLES (100 mm de haut) : cadre en MDF 18 de 94 mm (fichiers Q_cadre_*, dans PLAQUE_1),
   colle et visse sous le dessus Q, a l'exterieur de la gravure. Le cache couvre tout le bout
   (joue comprise) et pose sur la joue et la platine ; dessus a fleur (480).
->>>>>>> Stashed changes
 
 FOND C - FIXATION DE LA MECANIQUE (trous releves dans le STEP, coins AM27) :
   Les 6 trous D4,5 de chaque coin servent a le visser dans les profiles : les tetes de vis depassent dessous.
@@ -90,13 +70,8 @@ HAUT-PARLEUR : HP Waveshare 8 ohms 2 W (2030, 20 x 30 mm, cable PH1.25 de 120 a 
   petit support imprime en 3D ou colle chaude. Place la carte audio a moins de 12 cm (longueur du cable).
 
 IMBRICATION (fichiers PLAQUE_*.dxf, ecart 10 mm entre pieces et en bordure, fraise 6 mm maxi) :
-<<<<<<< Updated upstream
-  PLAQUE_1_MDF18_2800x2070 : les 10 pieces en MDF 18 ; les fonds de caisson S sont loges dans les arches des flancs.
-    Chutes libres : 592 x 804 (a droite du plateau E) et 1142 x 746 (en haut a droite).
-=======
   PLAQUE_1_MDF18_2800x2070 : les 20 pieces en MDF 18 ; les fonds de caisson S sont loges dans les arches des flancs.
     Le cadre des caches (4 x 766 + 4 x 201, MDF 18 x 94) est loge dans la chute en haut a droite.
->>>>>>> Stashed changes
   PLAQUE_2_MDF6_2440x1220 : F, 2 dessus de cache Q et 2 platines P (si tu les fais en MDF ; en alu, supprime-les).
   Si ton plateau CNC est plus petit que la plaque : scie d'abord sur les traits pointilles (calque TEXTE),
     puis usine chaque morceau ; le plus grand fait 1335 x 495 (flanc) ou 1299 x 814 (fond C).

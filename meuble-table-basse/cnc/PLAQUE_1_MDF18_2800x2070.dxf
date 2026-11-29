@@ -453,11 +453,7 @@ GRAVURE_P05
 10
 46
 20
-<<<<<<< Updated upstream
-436
-=======
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -466,8 +462,6 @@ VERTEX
 GRAVURE_P05
 10
 194
-<<<<<<< Updated upstream
-=======
 20
 366
 30
@@ -478,19 +472,8 @@ VERTEX
 GRAVURE_P05
 10
 194
->>>>>>> Stashed changes
 20
 384
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-194
-20
-454
 30
 0.0
 0
@@ -500,11 +483,7 @@ GRAVURE_P05
 10
 46
 20
-<<<<<<< Updated upstream
-454
-=======
 384
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -532,9 +511,6 @@ GRAVURE_P05
 10
 1146
 20
-<<<<<<< Updated upstream
-436
-=======
 366
 30
 0.0
@@ -546,7 +522,6 @@ GRAVURE_P05
 1294
 20
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -564,25 +539,9 @@ VERTEX
 8
 GRAVURE_P05
 10
-<<<<<<< Updated upstream
-1294
-20
-454
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1146
-20
-454
-=======
 1146
 20
 384
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -630,11 +589,7 @@ GRAVURE_P05
 10
 1312
 20
-<<<<<<< Updated upstream
-436
-=======
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -644,11 +599,7 @@ GRAVURE_P05
 10
 1285
 20
-<<<<<<< Updated upstream
-436
-=======
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -707,8 +658,6 @@ GRAVURE_P05
 1285
 20
 260
-<<<<<<< Updated upstream
-=======
 30
 0.0
 0
@@ -941,7 +890,6 @@ GRAVURE_P05
 1128
 20
 384
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -969,11 +917,7 @@ GRAVURE_P05
 10
 212
 20
-<<<<<<< Updated upstream
-435
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -983,11 +927,7 @@ GRAVURE_P05
 10
 230
 20
-<<<<<<< Updated upstream
-435
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -997,11 +937,7 @@ GRAVURE_P05
 10
 230
 20
-<<<<<<< Updated upstream
-453
-=======
 466
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1011,11 +947,7 @@ GRAVURE_P05
 10
 212
 20
-<<<<<<< Updated upstream
-453
-=======
 466
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1043,11 +975,7 @@ GRAVURE_P05
 10
 1110
 20
-<<<<<<< Updated upstream
-435
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1057,11 +985,7 @@ GRAVURE_P05
 10
 1128
 20
-<<<<<<< Updated upstream
-435
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1071,11 +995,7 @@ GRAVURE_P05
 10
 1128
 20
-<<<<<<< Updated upstream
-453
-=======
 466
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1085,127 +1005,7 @@ GRAVURE_P05
 10
 1110
 20
-<<<<<<< Updated upstream
-453
-30
-0.0
-0
-SEQEND
-8
-GRAVURE_P05
-0
-POLYLINE
-8
-GRAVURE_P05
-66
-1
-70
-1
-10
-0.0
-20
-0.0
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-194
-20
-436
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-212
-20
-436
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-212
-20
-454
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-194
-20
-454
-30
-0.0
-0
-SEQEND
-8
-GRAVURE_P05
-0
-POLYLINE
-8
-GRAVURE_P05
-66
-1
-70
-1
-10
-0.0
-20
-0.0
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1128
-20
-436
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1146
-20
-436
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1146
-20
-454
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1128
-20
-454
-=======
 466
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1233,9 +1033,6 @@ GRAVURE_P05
 10
 1294
 20
-<<<<<<< Updated upstream
-436
-=======
 366
 30
 0.0
@@ -1247,7 +1044,6 @@ GRAVURE_P05
 1312
 20
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1258,16 +1054,6 @@ GRAVURE_P05
 1312
 20
 384
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1312
-20
-454
 30
 0.0
 0
@@ -1277,11 +1063,7 @@ GRAVURE_P05
 10
 1294
 20
-<<<<<<< Updated upstream
-454
-=======
 384
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1599,11 +1381,7 @@ GRAVURE_P05
 10
 28
 20
-<<<<<<< Updated upstream
-460
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1611,15 +1389,9 @@ VERTEX
 8
 GRAVURE_P05
 10
-<<<<<<< Updated upstream
-228
-20
-460
-=======
 212
 20
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1645,15 +1417,9 @@ VERTEX
 8
 GRAVURE_P05
 10
-<<<<<<< Updated upstream
-1112
-20
-460
-=======
 1128
 20
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1663,11 +1429,7 @@ GRAVURE_P05
 10
 1312
 20
-<<<<<<< Updated upstream
-460
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1909,11 +1671,7 @@ GRAVURE_P05
 10
 2624
 20
-<<<<<<< Updated upstream
-436
-=======
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1922,8 +1680,6 @@ VERTEX
 GRAVURE_P05
 10
 2476
-<<<<<<< Updated upstream
-=======
 20
 366
 30
@@ -1934,19 +1690,8 @@ VERTEX
 GRAVURE_P05
 10
 2476
->>>>>>> Stashed changes
 20
 384
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-2476
-20
-454
 30
 0.0
 0
@@ -1956,11 +1701,7 @@ GRAVURE_P05
 10
 2624
 20
-<<<<<<< Updated upstream
-454
-=======
 384
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -1988,9 +1729,6 @@ GRAVURE_P05
 10
 1524
 20
-<<<<<<< Updated upstream
-436
-=======
 366
 30
 0.0
@@ -2002,7 +1740,6 @@ GRAVURE_P05
 1376
 20
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2020,25 +1757,9 @@ VERTEX
 8
 GRAVURE_P05
 10
-<<<<<<< Updated upstream
-1376
-20
-454
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1524
-20
-454
-=======
 1524
 20
 384
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2086,11 +1807,7 @@ GRAVURE_P05
 10
 1358
 20
-<<<<<<< Updated upstream
-436
-=======
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2100,11 +1817,7 @@ GRAVURE_P05
 10
 1385
 20
-<<<<<<< Updated upstream
-436
-=======
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2163,8 +1876,6 @@ GRAVURE_P05
 1385
 20
 260
-<<<<<<< Updated upstream
-=======
 30
 0.0
 0
@@ -2397,7 +2108,6 @@ GRAVURE_P05
 1542
 20
 384
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2425,11 +2135,7 @@ GRAVURE_P05
 10
 2458
 20
-<<<<<<< Updated upstream
-435
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2439,11 +2145,7 @@ GRAVURE_P05
 10
 2440
 20
-<<<<<<< Updated upstream
-435
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2453,11 +2155,7 @@ GRAVURE_P05
 10
 2440
 20
-<<<<<<< Updated upstream
-453
-=======
 466
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2467,11 +2165,7 @@ GRAVURE_P05
 10
 2458
 20
-<<<<<<< Updated upstream
-453
-=======
 466
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2499,11 +2193,7 @@ GRAVURE_P05
 10
 1560
 20
-<<<<<<< Updated upstream
-435
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2513,11 +2203,7 @@ GRAVURE_P05
 10
 1542
 20
-<<<<<<< Updated upstream
-435
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2527,11 +2213,7 @@ GRAVURE_P05
 10
 1542
 20
-<<<<<<< Updated upstream
-453
-=======
 466
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2541,127 +2223,7 @@ GRAVURE_P05
 10
 1560
 20
-<<<<<<< Updated upstream
-453
-30
-0.0
-0
-SEQEND
-8
-GRAVURE_P05
-0
-POLYLINE
-8
-GRAVURE_P05
-66
-1
-70
-1
-10
-0.0
-20
-0.0
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-2476
-20
-436
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-2458
-20
-436
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-2458
-20
-454
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-2476
-20
-454
-30
-0.0
-0
-SEQEND
-8
-GRAVURE_P05
-0
-POLYLINE
-8
-GRAVURE_P05
-66
-1
-70
-1
-10
-0.0
-20
-0.0
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1542
-20
-436
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1524
-20
-436
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1524
-20
-454
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1542
-20
-454
-=======
 466
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2689,9 +2251,6 @@ GRAVURE_P05
 10
 1376
 20
-<<<<<<< Updated upstream
-436
-=======
 366
 30
 0.0
@@ -2703,7 +2262,6 @@ GRAVURE_P05
 1358
 20
 366
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -2714,16 +2272,6 @@ GRAVURE_P05
 1358
 20
 384
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1358
-20
-454
 30
 0.0
 0
@@ -2733,11 +2281,7 @@ GRAVURE_P05
 10
 1376
 20
-<<<<<<< Updated upstream
-454
-=======
 384
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -3055,11 +2599,7 @@ GRAVURE_P05
 10
 2642
 20
-<<<<<<< Updated upstream
-460
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -3067,15 +2607,9 @@ VERTEX
 8
 GRAVURE_P05
 10
-<<<<<<< Updated upstream
-2442
-20
-460
-=======
 2458
 20
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -3101,15 +2635,9 @@ VERTEX
 8
 GRAVURE_P05
 10
-<<<<<<< Updated upstream
-1558
-20
-460
-=======
 1542
 20
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -3119,11 +2647,7 @@ GRAVURE_P05
 10
 1358
 20
-<<<<<<< Updated upstream
-460
-=======
 390
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -3855,11 +3379,7 @@ VERTEX
 8
 DECOUPE_EXT
 10
-<<<<<<< Updated upstream
-2188
-=======
 2220
->>>>>>> Stashed changes
 20
 500
 30
@@ -3869,11 +3389,7 @@ VERTEX
 8
 DECOUPE_EXT
 10
-<<<<<<< Updated upstream
-2188
-=======
 2220
->>>>>>> Stashed changes
 20
 1302
 30
@@ -3911,11 +3427,7 @@ VERTEX
 8
 DECOUPE_INT
 10
-<<<<<<< Updated upstream
-1366
-=======
 1382
->>>>>>> Stashed changes
 20
 551
 30
@@ -3925,11 +3437,7 @@ VERTEX
 8
 DECOUPE_INT
 10
-<<<<<<< Updated upstream
-2126
-=======
 2142
->>>>>>> Stashed changes
 20
 551
 30
@@ -3939,11 +3447,7 @@ VERTEX
 8
 DECOUPE_INT
 10
-<<<<<<< Updated upstream
-2126
-=======
 2142
->>>>>>> Stashed changes
 20
 1251
 30
@@ -3953,11 +3457,7 @@ VERTEX
 8
 DECOUPE_INT
 10
-<<<<<<< Updated upstream
-1366
-=======
 1382
->>>>>>> Stashed changes
 20
 1251
 30
@@ -4085,9 +3585,6 @@ GRAVURE_P05
 10
 10
 20
-<<<<<<< Updated upstream
-1740
-=======
 1670
 30
 0.0
@@ -4099,7 +3596,6 @@ GRAVURE_P05
 814
 20
 1670
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4117,23 +3613,9 @@ VERTEX
 8
 GRAVURE_P05
 10
-814
-20
-1758
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
 10
 20
-<<<<<<< Updated upstream
-1758
-=======
 1688
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4511,11 +3993,7 @@ GRAVURE_P05
 10
 851
 20
-<<<<<<< Updated upstream
-1740
-=======
 1670
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4525,11 +4003,7 @@ GRAVURE_P05
 10
 824
 20
-<<<<<<< Updated upstream
-1740
-=======
 1670
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4635,11 +4109,7 @@ GRAVURE_P05
 10
 1628
 20
-<<<<<<< Updated upstream
-1740
-=======
 1670
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4649,11 +4119,7 @@ GRAVURE_P05
 10
 1601
 20
-<<<<<<< Updated upstream
-1740
-=======
 1670
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4855,9 +4321,6 @@ GRAVURE_P05
 10
 824
 20
-<<<<<<< Updated upstream
-1740
-=======
 1670
 30
 0.0
@@ -4869,7 +4332,6 @@ GRAVURE_P05
 1628
 20
 1670
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4880,16 +4342,6 @@ GRAVURE_P05
 1628
 20
 1688
-30
-0.0
-0
-VERTEX
-8
-GRAVURE_P05
-10
-1628
-20
-1758
 30
 0.0
 0
@@ -4899,11 +4351,7 @@ GRAVURE_P05
 10
 824
 20
-<<<<<<< Updated upstream
-1758
-=======
 1688
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4951,11 +4399,7 @@ DECOUPE_EXT
 10
 814
 20
-<<<<<<< Updated upstream
-2028
-=======
 1958
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4965,11 +4409,7 @@ DECOUPE_EXT
 10
 787
 20
-<<<<<<< Updated upstream
-2028
-=======
 1958
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4979,11 +4419,7 @@ DECOUPE_EXT
 10
 787
 20
-<<<<<<< Updated upstream
-2055
-=======
 1985
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -4993,11 +4429,7 @@ DECOUPE_EXT
 10
 37
 20
-<<<<<<< Updated upstream
-2055
-=======
 1985
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -5007,11 +4439,7 @@ DECOUPE_EXT
 10
 37
 20
-<<<<<<< Updated upstream
-2028
-=======
 1958
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -5021,11 +4449,7 @@ DECOUPE_EXT
 10
 10
 20
-<<<<<<< Updated upstream
-2028
-=======
 1958
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -5073,11 +4497,7 @@ DECOUPE_EXT
 10
 1628
 20
-<<<<<<< Updated upstream
-2028
-=======
 1958
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -5087,11 +4507,7 @@ DECOUPE_EXT
 10
 1601
 20
-<<<<<<< Updated upstream
-2028
-=======
 1958
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -5101,11 +4517,7 @@ DECOUPE_EXT
 10
 1601
 20
-<<<<<<< Updated upstream
-2055
-=======
 1985
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -5115,11 +4527,7 @@ DECOUPE_EXT
 10
 851
 20
-<<<<<<< Updated upstream
-2055
-=======
 1985
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -5129,11 +4537,7 @@ DECOUPE_EXT
 10
 851
 20
-<<<<<<< Updated upstream
-2028
-=======
 1958
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -5143,11 +4547,7 @@ DECOUPE_EXT
 10
 824
 20
-<<<<<<< Updated upstream
-2028
-=======
 1958
->>>>>>> Stashed changes
 30
 0.0
 0
@@ -6147,64 +5547,6 @@ TEXTE
 66
 1
 70
-1
-10
-0.0
-20
-0.0
-30
-0.0
-0
-VERTEX
-8
-TEXTE
-10
-2198
-20
-500
-30
-0.0
-0
-VERTEX
-8
-TEXTE
-10
-2790
-20
-500
-30
-0.0
-0
-VERTEX
-8
-TEXTE
-10
-2790
-20
-1304
-30
-0.0
-0
-VERTEX
-8
-TEXTE
-10
-2198
-20
-1304
-30
-0.0
-0
-SEQEND
-8
-TEXTE
-0
-POLYLINE
-8
-TEXTE
-66
-1
-70
 0
 10
 0.0
@@ -6369,11 +5711,7 @@ VERTEX
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-2193
-=======
 2225
->>>>>>> Stashed changes
 20
 495
 30
@@ -6383,11 +5721,7 @@ VERTEX
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-2193
-=======
 2225
->>>>>>> Stashed changes
 20
 1309
 30
@@ -6635,11 +5969,7 @@ PERCAGE_D3_P8
 10
 86.0
 20
-<<<<<<< Updated upstream
-445.0
-=======
 375.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -6651,11 +5981,7 @@ PERCAGE_D3_P8
 10
 154.0
 20
-<<<<<<< Updated upstream
-445.0
-=======
 375.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -6667,11 +5993,7 @@ PERCAGE_D3_P8
 10
 1186.0
 20
-<<<<<<< Updated upstream
-445.0
-=======
 375.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -6683,11 +6005,7 @@ PERCAGE_D3_P8
 10
 1254.0
 20
-<<<<<<< Updated upstream
-445.0
-=======
 375.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -6699,23 +6017,7 @@ PERCAGE_D3_P8
 10
 1298.5
 20
-<<<<<<< Updated upstream
-349.0
-30
-0.0
-40
-1.5
-0
-CIRCLE
-8
-PERCAGE_D3_P8
-10
-1298.5
-20
-396.0
-=======
 337.5
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -6799,9 +6101,6 @@ PERCAGE_D4-5_TRAV_FRAISE
 10
 221
 20
-<<<<<<< Updated upstream
-444
-=======
 405
 30
 0.0
@@ -6815,7 +6114,6 @@ PERCAGE_D4-5_TRAV_FRAISE
 221
 20
 451
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -6827,11 +6125,7 @@ PERCAGE_D4-5_TRAV_FRAISE
 10
 1119
 20
-<<<<<<< Updated upstream
-444
-=======
 405
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -6841,27 +6135,9 @@ CIRCLE
 8
 PERCAGE_D4-5_TRAV_FRAISE
 10
-<<<<<<< Updated upstream
-203
-20
-445
-30
-0.0
-40
-2.25
-0
-CIRCLE
-8
-PERCAGE_D4-5_TRAV_FRAISE
-10
-1137
-20
-445
-=======
 1119
 20
 451
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -7029,11 +6305,7 @@ PERCAGE_D3_P8
 10
 2584.0
 20
-<<<<<<< Updated upstream
-445.0
-=======
 375.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -7045,11 +6317,7 @@ PERCAGE_D3_P8
 10
 2516.0
 20
-<<<<<<< Updated upstream
-445.0
-=======
 375.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -7061,11 +6329,7 @@ PERCAGE_D3_P8
 10
 1484.0
 20
-<<<<<<< Updated upstream
-445.0
-=======
 375.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -7077,11 +6341,7 @@ PERCAGE_D3_P8
 10
 1416.0
 20
-<<<<<<< Updated upstream
-445.0
-=======
 375.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -7093,23 +6353,7 @@ PERCAGE_D3_P8
 10
 1371.5
 20
-<<<<<<< Updated upstream
-349.0
-30
-0.0
-40
-1.5
-0
-CIRCLE
-8
-PERCAGE_D3_P8
-10
-1371.5
-20
-396.0
-=======
 337.5
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -7193,9 +6437,6 @@ PERCAGE_D4-5_TRAV_FRAISE
 10
 2449
 20
-<<<<<<< Updated upstream
-444
-=======
 405
 30
 0.0
@@ -7209,7 +6450,6 @@ PERCAGE_D4-5_TRAV_FRAISE
 2449
 20
 451
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -7221,11 +6461,7 @@ PERCAGE_D4-5_TRAV_FRAISE
 10
 1551
 20
-<<<<<<< Updated upstream
-444
-=======
 405
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -7235,27 +6471,9 @@ CIRCLE
 8
 PERCAGE_D4-5_TRAV_FRAISE
 10
-<<<<<<< Updated upstream
-2467
-20
-445
-30
-0.0
-40
-2.25
-0
-CIRCLE
-8
-PERCAGE_D4-5_TRAV_FRAISE
-10
-1533
-20
-445
-=======
 1551
 20
 451
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -8611,11 +7829,7 @@ PERCAGE_D3_P8
 10
 50.0
 20
-<<<<<<< Updated upstream
-1749.0
-=======
 1679.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -8627,11 +7841,7 @@ PERCAGE_D3_P8
 10
 231.0
 20
-<<<<<<< Updated upstream
-1749.0
-=======
 1679.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -8643,11 +7853,7 @@ PERCAGE_D3_P8
 10
 412.0
 20
-<<<<<<< Updated upstream
-1749.0
-=======
 1679.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -8659,11 +7865,7 @@ PERCAGE_D3_P8
 10
 593.0
 20
-<<<<<<< Updated upstream
-1749.0
-=======
 1679.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -8675,11 +7877,7 @@ PERCAGE_D3_P8
 10
 774.0
 20
-<<<<<<< Updated upstream
-1749.0
-=======
 1679.0
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -8691,11 +7889,7 @@ PERCAGE_D7_TRAV_FRAISE
 10
 837.5
 20
-<<<<<<< Updated upstream
-1676.5
-=======
 1641.5
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -8719,11 +7913,7 @@ PERCAGE_D7_TRAV_FRAISE
 10
 1614.5
 20
-<<<<<<< Updated upstream
-1676.5
-=======
 1641.5
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9111,11 +8301,7 @@ TEXTE
 10
 49
 20
-<<<<<<< Updated upstream
-457
-=======
 387
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9129,11 +8315,7 @@ TEXTE
 10
 1149
 20
-<<<<<<< Updated upstream
-457
-=======
 387
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9147,11 +8329,7 @@ TEXTE
 10
 1288
 20
-<<<<<<< Updated upstream
-439
-=======
 369
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9177,11 +8355,7 @@ TEXT
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-214
-=======
 232
->>>>>>> Stashed changes
 20
 456
 30
@@ -9195,11 +8369,7 @@ TEXT
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-1112
-=======
 1094
->>>>>>> Stashed changes
 20
 456
 30
@@ -9215,11 +8385,7 @@ TEXTE
 10
 196
 20
-<<<<<<< Updated upstream
-457
-=======
 387
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9233,11 +8399,7 @@ TEXTE
 10
 1130
 20
-<<<<<<< Updated upstream
-457
-=======
 387
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9249,8 +8411,6 @@ TEXT
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-=======
 214
 20
 469
@@ -9279,7 +8439,6 @@ TEXT
 8
 TEXTE
 10
->>>>>>> Stashed changes
 234
 20
 295
@@ -9338,45 +8497,27 @@ TEXTE
 10
 38
 20
-<<<<<<< Updated upstream
-463
-=======
 393
->>>>>>> Stashed changes
 30
 0.0
 40
 8
 1
-<<<<<<< Updated upstream
-dessus pupitre 450
-=======
 dessus pupitre 380
->>>>>>> Stashed changes
 0
 TEXT
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-1122
-20
-463
-=======
 1138
 20
 393
->>>>>>> Stashed changes
 30
 0.0
 40
 8
 1
-<<<<<<< Updated upstream
-dessus pupitre 450
-=======
 dessus pupitre 380
->>>>>>> Stashed changes
 0
 TEXT
 8
@@ -9440,11 +8581,7 @@ TEXTE
 10
 2615.42
 20
-<<<<<<< Updated upstream
-457
-=======
 387
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9458,11 +8595,7 @@ TEXTE
 10
 1515.42
 20
-<<<<<<< Updated upstream
-457
-=======
 387
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9476,11 +8609,7 @@ TEXTE
 10
 1376.42
 20
-<<<<<<< Updated upstream
-439
-=======
 369
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9506,11 +8635,7 @@ TEXT
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-2451.04
-=======
 2433.04
->>>>>>> Stashed changes
 20
 456
 30
@@ -9524,11 +8649,7 @@ TEXT
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-1553.04
-=======
 1571.04
->>>>>>> Stashed changes
 20
 456
 30
@@ -9544,11 +8665,7 @@ TEXTE
 10
 2469.04
 20
-<<<<<<< Updated upstream
-457
-=======
 387
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9562,11 +8679,7 @@ TEXTE
 10
 1535.04
 20
-<<<<<<< Updated upstream
-457
-=======
 387
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -9578,8 +8691,6 @@ TEXT
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-=======
 2451.04
 20
 469
@@ -9608,7 +8719,6 @@ TEXT
 8
 TEXTE
 10
->>>>>>> Stashed changes
 2430.42
 20
 295
@@ -9667,45 +8777,27 @@ TEXTE
 10
 2542.72
 20
-<<<<<<< Updated upstream
-463
-=======
 393
->>>>>>> Stashed changes
 30
 0.0
 40
 8
 1
-<<<<<<< Updated upstream
-dessus pupitre 450
-=======
 dessus pupitre 380
->>>>>>> Stashed changes
 0
 TEXT
 8
 TEXTE
 10
-<<<<<<< Updated upstream
-1458.72
-20
-463
-=======
 1442.72
 20
 393
->>>>>>> Stashed changes
 30
 0.0
 40
 8
 1
-<<<<<<< Updated upstream
-dessus pupitre 450
-=======
 dessus pupitre 380
->>>>>>> Stashed changes
 0
 TEXT
 8
@@ -9979,11 +9071,7 @@ TEXTE
 10
 13
 20
-<<<<<<< Updated upstream
-1761
-=======
 1691
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -10025,7 +9113,7 @@ TEXTE
 10
 260
 20
-1664
+1644
 30
 0.0
 40
@@ -10053,11 +9141,7 @@ TEXTE
 10
 829
 20
-<<<<<<< Updated upstream
-1761
-=======
 1674
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -10071,7 +9155,7 @@ TEXTE
 10
 1074
 20
-1664
+1644
 30
 0.0
 40
@@ -10113,11 +9197,7 @@ TEXTE
 10
 18
 20
-<<<<<<< Updated upstream
-2033
-=======
 1963
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -10187,11 +9267,7 @@ TEXTE
 10
 832
 20
-<<<<<<< Updated upstream
-2033
-=======
 1963
->>>>>>> Stashed changes
 30
 0.0
 40
@@ -10506,20 +9582,6 @@ TEXTE
 18
 1
 CHUTE 560 x 804
-0
-TEXT
-8
-TEXTE
-10
-2250
-20
-900
-30
-0.0
-40
-18
-1
-CHUTE 592 x 804
 0
 TEXT
 8
