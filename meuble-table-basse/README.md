@@ -20,6 +20,12 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 | Pupitres | sur toute la largeur aux deux bouts, 100 mm sous le dessus : molette, 2 boutons orange, 1P et 2P |
 | Caches | couvercles de 100 mm à fleur, sur 2 charnières dégondables côté extérieur : on les bascule puis on les retire pour jouer |
 
+## 🧩 Vues éclatées
+
+| Caisse et tasseaux | Bloc vitré, écran, pupitres et caches |
+|---|---|
+| ![Vue éclatée de la caisse](images/vue_eclatee_caisse.png) | ![Vue éclatée du bloc vitré](images/vue_eclatee_bloc_vitre.png) |
+
 ## 📂 Contenu du dossier
 
 - [`plan/Table_Smash_Makers_plan.html`](plan/Table_Smash_Makers_plan.html) : plan coté complet. Il contient les vues, les niveaux, le contrôle de collisions, la liste de débit, la quincaillerie et l'ordre de montage. À ouvrir dans un navigateur.
