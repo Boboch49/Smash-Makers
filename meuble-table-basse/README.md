@@ -14,7 +14,8 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 | Intérieur de la caisse | 1284 × 1004 mm |
 | Mécanique RD17 | 780 × 860 × 168,6 mm, centrée avec 112 mm de chaque côté |
 | Fenêtre de jeu | 700 × 760 mm, sous un verre trempé de 940 × 800 × 6 mm |
-| Écran | 2 matrices LED P2.5 160 × 80 collées (320 × 80 mm, 128 × 32 px), sous le verre le long du grand côté droit, tenues par leurs 4 vis centrales sur un support MDF. Côté gauche : une bande noire identique, pour un dessus symétrique |
+| Écran | 2 matrices LED P2.5 160 × 80 collées (320 × 80 mm, 128 × 32 px), sous le verre le long du grand côté droit, tenues par leurs 4 vis centrales sur un support MDF. La mécanique est centrée, le côté gauche est plein |
+| Ruban LED du terrain | WS2812B 10 mm, dans une feuillure de 6 × 14 mm fraisée dans le plateau E tout autour de la fenêtre ; câble par le coin et le flanc droit jusqu'au caisson électronique |
 | Terrain du firmware SKR | balle 663,7 × 550 mm, raquettes 550 mm (80 pas/mm) : il tient dans la fenêtre de jeu |
 | Pupitres | sur toute la largeur aux deux bouts, 100 mm sous le dessus : molette, 2 boutons orange, 1P et 2P |
 | Caches | couvercles de 100 mm à fleur, sur 2 charnières dégondables côté extérieur : on les bascule puis on les retire pour jouer |
@@ -30,7 +31,7 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 ![Imbrication sur 2 plaques](images/imbrication.png)
 
 - `PLAQUE_1_MDF18_2800x2070.dxf` : les 12 pièces en MDF 18. Le cadre des caches est en pin raboté 18 × 94, hors plaque.
-- `PLAQUE_2_MDF6_2440x1220.dxf` : le plateau supérieur du bloc vitré, les dessus de cache, les platines de pupitre et les supports W et les bandes noires Z.
+- `PLAQUE_2_MDF6_2440x1220.dxf` : le plateau supérieur du bloc vitré, les dessus de cache, les platines de pupitre et le support d'écran W.
 - Un écart de 10 mm sépare les pièces. Des traits de scie sont prévus pour débiter la plaque si le plateau de la CNC est plus petit.
 
 ## ⚠️ À vérifier avant fabrication

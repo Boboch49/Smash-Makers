@@ -13,6 +13,7 @@ CALQUES :
   PERCAGE_D4-5_TRAV_FRAISE   Trou D4,5 traversant, fraisure cote face usinee (vis de fixation)
   PERCAGE_D7_TRAV_FRAISE     Trou D7 traversant, fraisure face exterieure (vis M6 TF de la joue B)
   PERCAGE_D4-5_TRAV_LAMAGE_D8_P5_DESSOUS Fixation mecanique : D4,5 traversant + lamage D8 prof. 5 cote DESSOUS (vis M4x30 CHC + ecrou marteau dans le 2040)
+  POCHE_P14                  Feuillure du ruban LED : poche 6 mm de large, profondeur 14 mm (fraise 6 maxi)
   POCHE_D9_P5                Degagement tete de vis M4 des coins AM27 : poche D9 profondeur 5
   TEXTE                      Informations, NE PAS USINER
 
@@ -34,8 +35,7 @@ PANNEAUX :
   B_joue_A_fixe_FACE_EXTERIEURE.dxf MDF 18         x1  1004 x 380  - 2e passe, joue RETOURNEE : face exterieure (cote joueur), v = 0 en bas
   B_joue_B_demontable_FACE_EXTERIEURE.dxf MDF 18         x1  1004 x 380  - 2e passe, joue RETOURNEE : face exterieure (cote joueur), v = 0 en bas
   Q_cadre_cote_joueur_x2.dxf Pin raboté 18 x 94 x2  966 x 94  - face EXTERIEURE (cote joueur) ; v = 0 en bas du cache
-  W_support_ecran_x2.dxf     MDF 6          x2  100 x 360  - face DESSUS ; visse sous E au droit de l'ouverture d'ecran (droite) et de la bande noire (gauche)
-  Z_bande_noire_x2.dxf       MDF 6          x2  80 x 320  - 2 epaisseurs collees (12 mm), peintes noir mat ; posees sur le W gauche
+  W_support_ecran.dxf        MDF 6          x1  100 x 360  - face DESSUS ; visse sous E au droit de l'ouverture d'ecran
   G_plaque_jeu.dxf           Dibond 4       x1  880 x 1002  - u = longueur (cote A a gauche), v = 1003 - X
 
 ORDRE CONSEILLE PAR PANNEAU : 1) gravures 0,5 mm  2) avant-trous  3) poches  4) ouvertures  5) contour.
@@ -73,7 +73,7 @@ HAUT-PARLEUR : HP Waveshare 8 ohms 2 W (2030, 20 x 30 mm, cable PH1.25 de 120 a 
 IMBRICATION (fichiers PLAQUE_*.dxf, ecart 10 mm entre pieces et en bordure, fraise 6 mm maxi) :
   PLAQUE_1_MDF18_2800x2070 : les 12 pieces en MDF 18 (dont les 2 facades V), remplissage 74 %.
     Le cadre des caches est en pin rabote 18 x 94 (hors plaque).
-  PLAQUE_2_MDF6_2440x1220 : F, 2 dessus de cache Q, 2 platines P (si tu les fais en MDF ; en alu, supprime-les), 2 supports W et 2 bandes Z.
+  PLAQUE_2_MDF6_2440x1220 : F, 2 dessus de cache Q, 2 platines P (si tu les fais en MDF ; en alu, supprime-les) et le support d'ecran W.
   Si ton plateau CNC est plus petit que la plaque : scie d'abord sur les traits pointilles (calque TEXTE),
     puis usine chaque morceau ; coupe d abord le trait horizontal (y = 1018), puis les verticaux ; le plus grand morceau fait 1294 x 1052 (fond C).
   Les pieces sont toutes face usinee vers le haut. Seul le fond C se retourne ensuite pour ses 8 lamages dessous.
@@ -82,10 +82,13 @@ IMBRICATION (fichiers PLAQUE_*.dxf, ecart 10 mm entre pieces et en bordure, frai
 ECRAN : 2 matrices P2.5 64 x 32 collees (320 x 80) sous le verre, le long du grand cote droit.
   Ouverture 84 x 324 dans E ; support W (MDF 6) visse sous E par 4 vis ; decoupe dans la plaque G
   pour les connecteurs HUB75. Epaisseur de matrice prise a 14 mm (face a 4 mm sous le verre) : A VERIFIER.
-BANDE GAUCHE (symetrique de l'ecran) : meme ouverture 84 x 324 dans E, 2e support W visse dessous,
-  bande Z = 2 epaisseurs de MDF 6 collees (12 mm) peintes noir mat, posee sur W (face a 6 mm sous le verre ;
-  cale-la de 2 mm pour l'aligner exactement sur la face de l'ecran).
-  La mecanique est centree : 112 mm libres de chaque cote, fenetre de jeu 700 x 760 centree.
+  La mecanique est centree : 112 mm de chaque cote, fenetre de jeu 700 x 760 centree ; cote gauche plein.
+
+RUBAN LED DU TERRAIN : WS2812B 60 LED/m, 10 mm de large, 5 mm d'epaisseur maxi (environ 2,95 m, 175 LED).
+  Feuillure POCHE_P14 dans E (6 x 14 mm) tout autour de la fenetre : colle le ruban debout contre la paroi,
+  LED tournees vers le terrain, au ras du bord de la fenetre (il ne reduit pas le jeu avec les raquettes).
+  Cable : trou D8 au coin (cote A, cote ecran) dans E, puis trou D10 dans la plaque G, puis le long du flanc droit,
+  sur le fond C jusqu'au passe-cables du caisson B. Injecte le 5 V aux deux bouts du ruban.
 
 TERRAIN DU FIRMWARE SKR (src/mechanical_profile.h et safe_playfield.h, 80 pas/mm) :
   balle 663,7 mm (axe Y, 53099 pas) x 550 mm (axe Z, 44000 pas) ; raquettes 550 mm (X / E0, 44000 pas),

@@ -25,7 +25,7 @@ CHECK_COLLISIONS = True     # controle statique (position du STEP)
 FCSTD_NAME = "Table_Smash_Makers.FCStd"
 
 E = 18.0                    # MDF
-IW, IL = 1004.0, 1284.0     # interieur largeur (X) x longueur (Y) : +2 x 100 (ecran a droite, bande identique a gauche)
+IW, IL = 1004.0, 1284.0     # interieur largeur (X) x longueur (Y) : mecanique centree, ecran a droite
 OX, OY, OZ = 152.0, 397.0, 370.0  # interieur -> repere STEP (Z = hauteur - 370) ; mecanique centree (112 mm de chaque cote)
 H = 480.0                   # dessus : flancs, joues, plateau, verre et caches A FLEUR
 ARCH_H, LEG = 254.0, 240.0
@@ -163,10 +163,10 @@ def xbox(x0, x1, s):
 
 # ecran : 2 matrices P2.5 160 x 80 collees (320 x 80), face sous le verre, le long du grand cote droit
 SCR_X0, SCR_X1, SCR_Y0, SCR_Y1 = 872.0, 952.0, 482.0, 802.0
-BAND_X0, BAND_X1 = IW - SCR_X1, IW - SCR_X0   # bande gauche identique (symetrique) : 52 .. 132
 SCR_T = 14.0                # epaisseur d'une matrice (hors connecteurs) : A VERIFIER
 g = box(1, IW - 1, 202, 1082, 443, 447)
 g = cut(g, box(SCR_X0 - 4, SCR_X1 + 4, SCR_Y0 - 4, SCR_Y1 + 4, 442, 448))
+g = cut(g, cyl(5.0, 930, 250, 442, 448))   # passage du cable du ruban LED (D10)
 add("G_plaque_jeu", "G plaque de jeu 880x1002x4", g, C_PLQ, PLAT)
 # I - cadre de lattes 9 mm sur la plaque : porte le bloc vitre et ferme le dessous de sa paroi
 I_ = [("I_latte_g", 1, 41, 202, 1082), ("I_latte_d", IW - 41, IW - 1, 202, 1082),
@@ -179,10 +179,15 @@ for nm, x0, x1, y0, y1 in I_:
 add("V_facade_A", "V facade du bloc vitre A", box(0, IW, Z_BLOC, Z_BLOC + E, PUP_H, 456), C_MDF, CAISSE)
 add("V_facade_B", "V facade du bloc vitre B", box(0, IW, IL - Z_BLOC - E, IL - Z_BLOC, PUP_H, 456), C_MDF, CAISSE)
 
-# E - plateau inferieur du bloc vitre 916 x 1002 x 18, fenetre 760 x 700 centree + 2 ouvertures 84 x 324 (ecran a droite, bande a gauche)
+# E - plateau inferieur du bloc vitre 916 x 1002 x 18, fenetre 760 x 700 centree + ouverture d'ecran 84 x 324 a droite (cote gauche plein)
 e = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 456, 474)
-e = cut(e, box(152, 852, 262, 1022, 455, 475), box(SCR_X0 - 2, SCR_X1 + 2, SCR_Y0 - 2, SCR_Y1 + 2, 455, 475),
-        box(BAND_X0 - 2, BAND_X1 + 2, SCR_Y0 - 2, SCR_Y1 + 2, 455, 475))
+e = cut(e, box(152, 852, 262, 1022, 455, 475), box(SCR_X0 - 2, SCR_X1 + 2, SCR_Y0 - 2, SCR_Y1 + 2, 455, 475))
+# feuillure du ruban LED autour de la fenetre : 6 mm de large, 14 mm de profondeur (fond a 460),
+# le ruban (WS2812B 10 mm) se colle debout contre la paroi, LED tournees vers le terrain
+LED_W, LED_Z = 6.0, 460.0
+e = cut(e, box(152 - LED_W, 852 + LED_W, 262 - LED_W, 262, LED_Z, 475), box(152 - LED_W, 852 + LED_W, 1022, 1022 + LED_W, LED_Z, 475),
+        box(152 - LED_W, 152, 262, 1022, LED_Z, 475), box(852, 852 + LED_W, 262, 1022, LED_Z, 475),
+        cyl(4.0, 855, 259, 455, 475))    # D8 traversant au coin : depart du cable sous E
 add("E_plateau_inf", "E plateau inferieur MDF 18", e, C_MDF, PLAT)
 # F - plateau superieur 916 x 1002 x 6, ouverture du verre 944 x 804
 f = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 474, 480)
@@ -193,9 +198,10 @@ add("H_verre", "H verre trempe 940x800x6", box(32, IW - 32, 242, 1042, 474, 480)
 w = box(SCR_X0 - 10, SCR_X1 + 10, SCR_Y0 - 20, SCR_Y1 + 20, 450, 456)
 w = cut(w, box(SCR_X0 + 20, SCR_X1 - 20, SCR_Y0 + 100, SCR_Y1 - 100, 449, 457))
 add("W_support_ecran", "W support d'ecran MDF 6", w, C_TAS, PLAT)
-# W2 - support de la bande gauche (meme piece que W) + Z bande noire 80 x 320 x 12 (2 x MDF 6)
-add("W2_support_bande", "W2 support de bande MDF 6", box(BAND_X0 - 10, BAND_X1 + 10, SCR_Y0 - 20, SCR_Y1 + 20, 450, 456), C_TAS, PLAT)
-add("Z_bande_noire", "Z bande noire 80 x 320 (2 x MDF 6 colles, a caler sur la face de l'ecran)", box(BAND_X0, BAND_X1, SCR_Y0, SCR_Y1, 456, 468), (0.05, 0.05, 0.05), PLAT)
+C_LED = (0.95, 0.95, 0.95)
+for nm, bx in (("R_ruban_LED_A", (148.5, 855.5, 256, 259.5)), ("R_ruban_LED_B", (148.5, 855.5, 1024.5, 1028)),
+               ("R_ruban_LED_g", (148.5, 152, 259.5, 1024.5)), ("R_ruban_LED_d", (852, 855.5, 259.5, 1024.5))):
+    add(nm, "Ruban WS2812B 10 mm (feuillure de E)", box(bx[0], bx[1], bx[2], bx[3], 462, 472), C_LED, PLAT)
 add("X_ecran_P25", "Ecran 2 x P2.5 64x32 (320 x 80)", box(SCR_X0, SCR_X1, SCR_Y0, SCR_Y1, 456, 456 + SCR_T), (0.1, 0.1, 0.12), PLAT)
 
 for s in ("A", "B"):
