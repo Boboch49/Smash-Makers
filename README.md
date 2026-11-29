@@ -65,6 +65,12 @@ Les trois univers disposent d'animations matricielles distinctes dans la V15. Le
 
 Smash-Makers est un jeu d'arcade électromécanique avec des raquettes et une balle pilotées par des moteurs. **Cédric Boboch indique avoir entièrement repris et redessiné la conception mécanique actuelle de A à Z.** Les plans mécaniques détaillés de cette version ne sont pas encore remis en ligne.
 
+## 🪑 Meuble table basse
+
+Une table basse en MDF accueille la mécanique, à la manière des tables de jeu de salon. Elle a des pupitres à fleur aux deux bouts, et des caches les ferment pour qu'elle redevienne une table basse. Le dossier contient le plan coté, la macro FreeCAD, les DXF pour la CNC et l'imbrication sur plaques.
+
+➡️ [Dossier du meuble](meuble-table-basse/)
+
 ## 🌈 Matrices LED et électronique
 
 - **Deux matrices LED HUB75 P2.5 de 64 × 32**, disposées horizontalement : affichage **128 × 32 pixels**.
