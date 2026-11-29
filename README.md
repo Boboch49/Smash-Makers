@@ -71,7 +71,7 @@ https://github.com/user-attachments/assets/658b37fc-68d1-474a-ae61-25aba97bb145
 
 🎥 [Vidéo de la matrice LED Strange Makers sur Facebook](https://www.facebook.com/share/v/1HoWFxZcMD/).
 
-Les trois univers disposent d'animations matricielles distinctes dans la V15, présentées ci-dessus en GIF et en vidéos filmées sur la matrice LED. La vidéo de Strange Makers est publiée **sans le son** : **la bande-son d'origine de l'introduction n'est pas diffusée ici** (droits sur la musique et les personnages à vérifier).
+Les trois univers disposent d'animations matricielles distinctes dans la V15, présentées ci-dessus en GIF et en vidéos filmées sur la matrice LED. Les vidéos de Smash Makers et de Smash Hockey sont publiées avec leur son d'origine (bips et effets sonores du jeu, sans musique). La vidéo de Strange Makers est publiée **sans le son** : **la bande-son d'origine de l'introduction n'est pas diffusée ici** (droits sur la musique et les personnages à vérifier).
 
 > 🎞️ Les GIF sont des aperçus des ressources V15, générés à partir des fichiers. Les vidéos « filmé sur la matrice LED » sont de vraies prises de vue de la matrice physique.
 
