@@ -79,7 +79,9 @@ Les trois univers disposent d'animations matricielles distinctes dans la V15. Le
 
 Smash-Makers est un jeu d'arcade électromécanique avec des raquettes et une balle pilotées par des moteurs. **Cédric Boboch indique avoir entièrement repris et redessiné la conception mécanique actuelle de A à Z.** Les plans mécaniques détaillés de cette version ne sont pas encore remis en ligne.
 
-🎥 **Essai de la mécanique** : [voir la vidéo (17 s, format vertical)](media/videos/Smash_Makers_Essai_mecanique.mp4). Elle montre le châssis, les moteurs pas à pas et le déplacement de la barre de raquette, **sans les matrices LED ni le jeu complet**.
+🎥 **Essai de la mécanique** (17 s) : le châssis, les moteurs pas à pas et le déplacement de la barre de raquette, **sans les matrices LED ni le jeu complet**.
+
+https://github.com/user-attachments/assets/04fdd2c2-03a1-49e9-82ee-56790de7c4aa
 
 ## 🪑 Meuble table basse
 
