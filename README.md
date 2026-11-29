@@ -77,10 +77,7 @@ Une table basse en MDF accueille la mécanique, à la manière des tables de jeu
 - **BTT SKR Mini E3 V3** pour la commande mécanique.
 - **Waveshare ESP32-S3 RGB Matrix** pour les animations et l'audio.
 - Communication entre les deux cartes par liaison série **UART**.
-- **Carte fille EXP1 R5 CMS**, avec documentation du choix d'alimentation JP1 et de la correction D2.
 - **Carte fille EXP1 V12 THT** : version une couche à composants traversants (28 novembre 2026), commandée et pas encore testée.
-
-![Carte fille EXP1 R5](media/images/carte_fille_exp1_r5.png)
 
 ## 📚 Documentation et partage
 
@@ -90,17 +87,9 @@ Une table basse en MDF accueille la mécanique, à la manière des tables de jeu
 - [Droits et précautions](documentation/DROITS_ET_PRECAUTIONS.md)
 - [Auteur et crédits](AUTEUR_ET_CREDITS.md)
 
-Les **trois GIF de démonstration**, la vidéo de l'horloge, les aperçus électroniques et les fichiers de fabrication de la carte fille R5 sont accessibles ici. Les plans de la version mécanique actuelle restent à remettre en ligne après vérification des fichiers.
+Les **trois GIF de démonstration**, la vidéo de l'horloge, les aperçus électroniques et les fichiers de fabrication de la carte fille V12 sont accessibles ici. Les plans de la version mécanique actuelle restent à remettre en ligne après vérification des fichiers.
 
-## 📐 Fichiers des cartes filles
-
-### Carte fille R5 (CMS)
-
-Les premiers fichiers de fabrication sont maintenant en ligne :
-- [Dossier de la carte EXP1 R5](electronique/carte-fille-exp1-r5/)
-- [Archive KiCad/Gerber CMS](electronique/carte-fille-exp1-r5/CARTE_EXP1_R5_KICAD_GERBER_CMS.zip)
-
-### Carte fille V12 (traversante, 1 couche — 28/11/2026)
+## 📐 Fichiers de la carte fille V12 (traversante, 1 couche — 28/11/2026)
 
 Commandée chez JLCPCB, **pas encore montée ni testée** ; vérifiée géométriquement mais pas avec le DRC officiel de KiCad.
 - [Dossier de la carte EXP1 V12 THT](electronique/carte-fille-exp1-v12-tht/)
@@ -140,7 +129,7 @@ Projet partagé pour un **usage non commercial uniquement** : **toute vente est 
 
 **Smash-Makers est le projet de Cédric Boboch.**
 
-**© 2026 Cédric Boboch — Création, conception et développement de Smash-Makers.** Tous droits réservés pour ses créations originales non placées sous une licence explicite. Les composants, musiques, personnages ou documents provenant de tiers conservent leurs licences et droits respectifs. Ce dépôt ne donne pas d'autorisation générale de redistribution d'œuvres tierces.
+**© 2026 Cédric Boboch — Création, conception et développement de Smash-Makers.** Ses créations originales sont partagées sous les licences non commerciales décrites dans [LICENSE.md](LICENSE.md). Les composants, musiques, personnages ou documents provenant de tiers conservent leurs licences et droits respectifs. Ce dépôt ne donne pas d'autorisation générale de redistribution d'œuvres tierces.
 
 ---
 
