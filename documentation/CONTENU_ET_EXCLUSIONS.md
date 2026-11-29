@@ -6,7 +6,7 @@ Ce dépôt public présente le projet **Smash-Makers V15 (18 novembre 2026)**, c
 
 - Présentation et histoire de Smash-Makers.
 - Aperçus LED des trois univers de jeu, sans diffusion de l'introduction complète contenant des éléments dont les droits n'ont pas été vérifiés.
-- Présentation et fichiers de fabrication des cartes électroniques filles EXP1 R5 et EXP1 V12 THT, sous réserve de leur vérification.
+- Présentation et fichiers de fabrication de la carte électronique fille EXP1 V12 THT, sous réserve de leur vérification.
 - Documentation propre au projet.
 - **Sources PlatformIO et images de firmware ESP32-S3**, disponibles dans le dossier `ESP32/` et son archive ZIP.
 - **Firmware compilé du jeu pour la SKR** (`SKR/firmware/firmware.bin`), sans les sources.
