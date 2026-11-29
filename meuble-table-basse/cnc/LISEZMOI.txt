@@ -1,0 +1,75 @@
+TABLE SMASH MAKERS - FICHIERS CNC (DXF R12, unites : mm)
+
+Chaque fichier = un panneau, origine (0,0) au coin bas gauche de la FACE USINEE indiquee.
+Tous les reperes (gravures, avant-trous, poches) sont sur cette face.
+
+CALQUES :
+  DECOUPE_EXT                Contour, traversant, outil a l'exterieur
+  DECOUPE_INT                Ouvertures et trous, traversant, outil a l'interieur
+  POCHE_P1-5                 Poche profondeur 1,5 mm (aile de charniere degondable)
+  GRAVURE_P05                Repere grave 0,5 mm (position des tasseaux / pieces)
+  PERCAGE_D3_P8              Avant-trou vis tasseau D3 profondeur 8
+  PERCAGE_D2_P4              Avant-trou vis charniere D2 profondeur 4 (a caler sur ta charniere)
+  PERCAGE_D4-5_TRAV_FRAISE   Trou D4,5 traversant, fraisure face exterieure (vis 4x50 de la traverse L)
+  PERCAGE_D7_TRAV_FRAISE     Trou D7 traversant, fraisure face exterieure (vis M6 TF de la joue B)
+  PERCAGE_D8-5_P5            Logement teton de centrage du cache D8,5 profondeur 5
+  PERCAGE_D4-5_TRAV_LAMAGE_D8_P5_DESSOUS Fixation mecanique : D4,5 traversant + lamage D8 prof. 5 cote DESSOUS (vis M4x30 CHC + ecrou marteau dans le 2040)
+  POCHE_D9_P5                Degagement tete de vis M4 des coins AM27 : poche D9 profondeur 5
+  TEXTE                      Informations, NE PAS USINER
+
+PANNEAUX :
+  A_flanc_gauche.dxf         MDF 18         x1  1320 x 480  - face INTERIEURE (cote caisse) - piece symetrique du flanc droit
+  A_flanc_droit.dxf          MDF 18         x1  1320 x 480  - face INTERIEURE (cote caisse)
+  B_joue_A_fixe.dxf          MDF 18         x1  804 x 450  - face INTERIEURE (cote caisse)
+  B_joue_B_demontable.dxf    MDF 18         x1  804 x 450  - face INTERIEURE (cote caisse)
+  C_fond.dxf                 MDF 18         x1  1284 x 804  - face DESSUS ; u = longueur (joue A a gauche), v = largeur
+  D_cloison_A.dxf            MDF 18         x1  804 x 251  - face COTE ARCHE
+  D_cloison_B.dxf            MDF 18         x1  804 x 251  - face COTE ARCHE
+  S_fond_caisson_A.dxf       MDF 18         x1  804 x 204  - face DESSUS ; v = 0 cote joue
+  S_fond_caisson_B.dxf       MDF 18         x1  804 x 204  - face DESSUS ; v = 0 cote joue
+  E_plateau_inferieur.dxf    MDF 18         x1  1282 x 802  - face DESSUS ; u = longueur (cote A a gauche)
+  F_plateau_superieur.dxf    MDF 6          x1  1282 x 802  - face DESSUS ; u = longueur (cote A a gauche)
+  P_platine_pupitre_x2.dxf   Alu 6 ou MDF 6 x2  742 x 163  - face DESSUS vue du joueur (joueur en bas, v = 0) ; la platine B est la meme piece tournee de 180 deg
+  Q_dessus_cache_x2.dxf      MDF 6          x2  802 x 254  - face DESSOUS (cote cadre) ; v = 0 cote joueur / joue
+  G_plaque_jeu.dxf           Dibond 4       x1  880 x 802  - contour seul
+
+ORDRE CONSEILLE PAR PANNEAU : 1) gravures 0,5 mm  2) avant-trous  3) poches  4) ouvertures  5) contour.
+Gravure : fraise 3 mm ou V-bit, sur la ligne. Les rectangles graves = empreinte exacte du tasseau ou de la piece.
+
+TASSEAUX (non usines CNC, coupes a la scie) :
+  Pose chaque tasseau dans son rectangle grave, puis visse depuis le tasseau dans les avant-trous D3.
+  Les avant-trous sont sur l'axe du tasseau, a 40 mm des bouts, puis tous les 200 mm au plus.
+  Vis conseillees : 4 x 30 (tasseaux 18) et 4 x 40 (tasseaux 27). Percer le tasseau D4 en face.
+
+CHARNIERES DEGONDABLES : 2 par platine, 4 au total (base : 50 mm de long, ailes de 18 mm, ep. 1,5 mm).
+  Centres a X = 151 et 653 mm (soit 120 mm de chaque bord de la platine).
+  Une aile dans la poche de F (cote verre), l'autre dans la poche de la platine P ; nœud sur le joint (jeu 1 mm).
+  Monter la partie a pivot (gond) sur F, la partie femelle sur la platine : la platine se souleve et se retire.
+  Vis 3 x 10 dans les avant-trous D2 (2 par aile, entraxe 30) : AJUSTE les poches et les trous a ta charniere reelle.
+
+CACHES : cadre en tasseaux 18 x 24 (2 x 254 + 2 x 766) colle sous le dessus Q, dans la gravure.
+  4 tetons D8 dans le cadre : a 9 mm du bord lateral et a 78 / 198 mm du bord cote joueur.
+  Ils tombent dans les logements D8,5 de F (calque PERCAGE_D8-5_P5).
+
+FOND C - FIXATION DE LA MECANIQUE (trous releves dans le STEP, coins AM27) :
+  Les 6 trous D4,5 de chaque coin servent a le visser dans les profiles : les tetes de vis depassent dessous.
+  - 16 poches D9 prof. 5 (POCHE_D9_P5) : degagement des tetes, le chassis repose a plat sur le fond.
+  - 8 trous D4,5 traversants (2 par coin, colonne du 2040) avec lamage D8 prof. 5 cote DESSOUS du fond :
+    vis M4 x 30 CHC depuis le dessous du fond, a travers le coin, dans un ecrou marteau du profile 2040.
+    Elles remplacent les vis courtes d'origine a ces 8 emplacements et fixent la mecanique au fond.
+
+HAUT-PARLEUR : HP Waveshare 8 ohms 2 W (2030, 20 x 30 mm, cable PH1.25 de 120 a 150 mm) sur la cloison B,
+  derriere une grille de 15 trous D3 (centre u 330, v 150 vu cote arche). Fixation cote caisson :
+  petit support imprime en 3D ou colle chaude. Place la carte audio a moins de 12 cm (longueur du cable).
+
+IMBRICATION (fichiers PLAQUE_*.dxf, ecart 10 mm entre pieces et en bordure, fraise 6 mm maxi) :
+  PLAQUE_1_MDF18_2800x2070 : les 10 pieces en MDF 18 ; les fonds de caisson S sont loges dans les arches des flancs.
+    Chute libre 1142 x 746 en haut a droite.
+  PLAQUE_2_MDF6_2440x1220 : F, 2 dessus de cache Q et 2 platines P (si tu les fais en MDF ; en alu, supprime-les).
+  Si ton plateau CNC est plus petit que la plaque : scie d'abord sur les traits pointilles (calque TEXTE),
+    puis usine chaque morceau ; le plus grand fait 1335 x 495 (flanc) ou 1299 x 814 (fond C).
+  Les pieces sont toutes face usinee vers le haut. Seul le fond C se retourne ensuite pour ses 8 lamages dessous.
+  Pense aux attaches (tabs) dans ta FAO pour que les pieces ne bougent pas en fin de contour.
+
+A CONFIRMER AVANT USINAGE : decoupes ventilo / IEC de la cloison D B (selon ton materiel),
+  diametres des boutons (28 / 24) et de l'axe de molette (10) sur la platine P.
