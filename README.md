@@ -69,11 +69,11 @@ https://github.com/user-attachments/assets/658b37fc-68d1-474a-ae61-25aba97bb145
 
 [Aperçu vidéo de l'horloge sans musique](media/videos/Strange_Makers_Horloge_V15_sans_audio.mp4). Cet extrait ne montre pas l'introduction complète.
 
-🎥 [Vidéo de la matrice LED Strange Makers sur Facebook](https://www.facebook.com/share/v/1HoWFxZcMD/) (extrait ; l'introduction longue reste non publiée ici).
+🎥 [Vidéo de la matrice LED Strange Makers sur Facebook](https://www.facebook.com/share/v/1HoWFxZcMD/).
 
-Les trois univers disposent d'animations matricielles distinctes dans la V15. Les trois GIF ci-dessus sont disponibles, mais **l'introduction longue de Strange Makers reste volontairement non publiée** (droits sur les personnages et la musique à vérifier).
+Les trois univers disposent d'animations matricielles distinctes dans la V15, présentées ci-dessus en GIF et en vidéos filmées sur la matrice LED. La vidéo de Strange Makers est publiée **sans le son** : **la bande-son d'origine de l'introduction n'est pas diffusée ici** (droits sur la musique et les personnages à vérifier).
 
-> 🎞️ Les GIF affichés sont des aperçus des ressources V15, pas des captures filmées d'une matrice physique.
+> 🎞️ Les GIF sont des aperçus des ressources V15, générés à partir des fichiers. Les vidéos « filmé sur la matrice LED » sont de vraies prises de vue de la matrice physique.
 
 ## ⚙️ Principe mécanique
 
