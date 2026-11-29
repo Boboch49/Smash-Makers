@@ -25,7 +25,11 @@ $EXTMIN
 9
 $EXTMAX
 10
+<<<<<<< Updated upstream
 884.0
+=======
+916.0
+>>>>>>> Stashed changes
 20
 802.0
 30
@@ -189,7 +193,11 @@ VERTEX
 8
 DECOUPE_EXT
 10
+<<<<<<< Updated upstream
 884
+=======
+916
+>>>>>>> Stashed changes
 20
 0
 30
@@ -199,7 +207,11 @@ VERTEX
 8
 DECOUPE_EXT
 10
+<<<<<<< Updated upstream
 884
+=======
+916
+>>>>>>> Stashed changes
 20
 802
 30
@@ -237,7 +249,11 @@ VERTEX
 8
 DECOUPE_INT
 10
+<<<<<<< Updated upstream
 40
+=======
+56
+>>>>>>> Stashed changes
 20
 29
 30
@@ -247,7 +263,11 @@ VERTEX
 8
 DECOUPE_INT
 10
+<<<<<<< Updated upstream
 844
+=======
+860
+>>>>>>> Stashed changes
 20
 29
 30
@@ -257,7 +277,11 @@ VERTEX
 8
 DECOUPE_INT
 10
+<<<<<<< Updated upstream
 844
+=======
+860
+>>>>>>> Stashed changes
 20
 773
 30
@@ -267,7 +291,11 @@ VERTEX
 8
 DECOUPE_INT
 10
+<<<<<<< Updated upstream
 40
+=======
+56
+>>>>>>> Stashed changes
 20
 773
 30

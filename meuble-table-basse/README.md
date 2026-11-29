@@ -1,6 +1,10 @@
 # 🪑 Smash-Makers — meuble table basse
 
+<<<<<<< Updated upstream
 Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le principe des tables de jeu de salon. Quand on ne joue pas, des caches ferment les deux pupitres et la table redevient une simple table basse.
+=======
+Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le principe des tables de jeu de salon. Comme sur la table de jeu UNIS, le verre est à fleur du dessus et les pupitres sont en creux aux deux bouts. Quand on ne joue pas, des caches ferment les pupitres à fleur et la table redevient une simple table basse plate.
+>>>>>>> Stashed changes
 
 **Conception : Cédric Boboch** · *Prototype en préparation : ces plans n'ont pas encore été fabriqués ni validés physiquement.*
 
@@ -10,12 +14,12 @@ Une table basse en MDF qui accueille la mécanique Smash-Makers RD17, sur le pri
 
 | | |
 |---|---|
-| Encombrement | **1320 × 840 × 480 mm** (dessus du plateau à 450 mm) |
+| Encombrement | **1320 × 840 × 480 mm**, dessus plat : verre et caches à fleur |
 | Intérieur de la caisse | 1284 × 804 mm |
 | Mécanique RD17 | 780 × 860 × 168,6 mm, centrée avec 12 mm de jeu de chaque côté |
 | Fenêtre de jeu | 700 × 760 mm, sous un verre trempé de 6 mm |
-| Pupitres | à fleur du plateau, un à chaque bout : molette, 2 boutons orange, 1P et 2P |
-| Caches | couvercles de 30 mm, au ras des flancs |
+| Pupitres | sur toute la largeur aux deux bouts, 100 mm sous le dessus : molette, 2 boutons orange, 1P et 2P |
+| Caches | couvercles de 100 mm à fleur, sur 2 charnières dégondables côté joueur : on les bascule puis on les retire pour jouer |
 
 ## 📂 Contenu du dossier
 

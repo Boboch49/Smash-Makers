@@ -27,7 +27,11 @@ $EXTMAX
 10
 802.0
 20
+<<<<<<< Updated upstream
 198.0
+=======
+182.0
+>>>>>>> Stashed changes
 30
 0.0
 0
@@ -201,7 +205,11 @@ DECOUPE_EXT
 10
 802
 20
+<<<<<<< Updated upstream
 198
+=======
+182
+>>>>>>> Stashed changes
 30
 0.0
 0
@@ -211,7 +219,11 @@ DECOUPE_EXT
 10
 0
 20
+<<<<<<< Updated upstream
 198
+=======
+182
+>>>>>>> Stashed changes
 30
 0.0
 0
@@ -219,6 +231,7 @@ SEQEND
 8
 DECOUPE_EXT
 0
+<<<<<<< Updated upstream
 POLYLINE
 8
 POCHE_P1-5
@@ -335,6 +348,8 @@ SEQEND
 8
 POCHE_P1-5
 0
+=======
+>>>>>>> Stashed changes
 CIRCLE
 8
 DECOUPE_INT
@@ -397,32 +412,57 @@ DECOUPE_INT
 0
 CIRCLE
 8
-PERCAGE_D2_P4
+PERCAGE_D4-5_TRAV_FRAISE
 10
+<<<<<<< Updated upstream
 135
 20
 185.5
+=======
+8
+20
+90
 30
 0.0
 40
-1.0
+2.25
 0
 CIRCLE
 8
-PERCAGE_D2_P4
+PERCAGE_D4-5_TRAV_FRAISE
 10
+793
+20
+90
+>>>>>>> Stashed changes
+30
+0.0
+40
+2.25
+0
+CIRCLE
+8
+PERCAGE_D4-5_TRAV_FRAISE
+10
+<<<<<<< Updated upstream
 165
 20
 185.5
+=======
+200
+20
+8
+>>>>>>> Stashed changes
 30
 0.0
 40
-1.0
+2.25
 0
 CIRCLE
 8
-PERCAGE_D2_P4
+PERCAGE_D4-5_TRAV_FRAISE
 10
+<<<<<<< Updated upstream
 624
 20
 185.5
@@ -438,10 +478,39 @@ PERCAGE_D2_P4
 654
 20
 185.5
+=======
+600
+20
+8
+>>>>>>> Stashed changes
 30
 0.0
 40
-1.0
+2.25
+0
+CIRCLE
+8
+PERCAGE_D4-5_TRAV_FRAISE
+10
+200
+20
+173
+30
+0.0
+40
+2.25
+0
+CIRCLE
+8
+PERCAGE_D4-5_TRAV_FRAISE
+10
+600
+20
+173
+30
+0.0
+40
+2.25
 0
 TEXT
 8
@@ -525,7 +594,7 @@ TEXTE
 40
 8
 1
-2 charnieres degondables cote verre
+6 vis TF 4 x 25 dans N, M et U
 0
 ENDSEC
 0

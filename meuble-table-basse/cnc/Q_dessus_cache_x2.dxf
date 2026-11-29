@@ -27,7 +27,11 @@ $EXTMAX
 10
 802.0
 20
+<<<<<<< Updated upstream
 217.0
+=======
+201.0
+>>>>>>> Stashed changes
 30
 0.0
 0
@@ -201,7 +205,11 @@ DECOUPE_EXT
 10
 802
 20
+<<<<<<< Updated upstream
 217
+=======
+201
+>>>>>>> Stashed changes
 30
 0.0
 0
@@ -211,7 +219,11 @@ DECOUPE_EXT
 10
 0
 20
+<<<<<<< Updated upstream
 217
+=======
+201
+>>>>>>> Stashed changes
 30
 0.0
 0
@@ -259,7 +271,11 @@ GRAVURE_P05
 10
 784
 20
+<<<<<<< Updated upstream
 199
+=======
+183
+>>>>>>> Stashed changes
 30
 0.0
 0
@@ -269,6 +285,7 @@ GRAVURE_P05
 10
 18
 20
+<<<<<<< Updated upstream
 199
 30
 0.0
@@ -386,6 +403,9 @@ GRAVURE_P05
 611
 20
 217
+=======
+183
+>>>>>>> Stashed changes
 30
 0.0
 0
@@ -417,7 +437,7 @@ TEXTE
 40
 9
 1
-interieur du cadre 18 x 24
+interieur du cadre MDF 18 x 94
 0
 TEXT
 8
@@ -439,7 +459,7 @@ TEXTE
 10
 250
 20
-120
+110
 30
 0.0
 40

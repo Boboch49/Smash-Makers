@@ -27,7 +27,7 @@ $EXTMAX
 10
 804.0
 20
-450.0
+380.0
 30
 0.0
 0
@@ -241,7 +241,7 @@ DECOUPE_EXT
 10
 804
 20
-450
+380
 30
 0.0
 0
@@ -251,7 +251,7 @@ DECOUPE_EXT
 10
 0
 20
-450
+380
 30
 0.0
 0
@@ -279,7 +279,10 @@ GRAVURE_P05
 10
 0
 20
+<<<<<<< Updated upstream
 426
+=======
+356
 30
 0.0
 0
@@ -289,7 +292,18 @@ GRAVURE_P05
 10
 804
 20
-426
+356
+>>>>>>> Stashed changes
+30
+0.0
+0
+VERTEX
+8
+GRAVURE_P05
+10
+804
+20
+374
 30
 0.0
 0
@@ -309,7 +323,11 @@ GRAVURE_P05
 10
 0
 20
+<<<<<<< Updated upstream
 444
+=======
+374
+>>>>>>> Stashed changes
 30
 0.0
 0
@@ -555,7 +573,11 @@ PERCAGE_D3_P8
 10
 40.0
 20
+<<<<<<< Updated upstream
 435.0
+=======
+365.0
+>>>>>>> Stashed changes
 30
 0.0
 40
@@ -567,7 +589,11 @@ PERCAGE_D3_P8
 10
 221.0
 20
+<<<<<<< Updated upstream
 435.0
+=======
+365.0
+>>>>>>> Stashed changes
 30
 0.0
 40
@@ -579,7 +605,11 @@ PERCAGE_D3_P8
 10
 402.0
 20
+<<<<<<< Updated upstream
 435.0
+=======
+365.0
+>>>>>>> Stashed changes
 30
 0.0
 40
@@ -591,7 +621,11 @@ PERCAGE_D3_P8
 10
 583.0
 20
+<<<<<<< Updated upstream
 435.0
+=======
+365.0
+>>>>>>> Stashed changes
 30
 0.0
 40
@@ -603,7 +637,11 @@ PERCAGE_D3_P8
 10
 764.0
 20
+<<<<<<< Updated upstream
 435.0
+=======
+365.0
+>>>>>>> Stashed changes
 30
 0.0
 40
@@ -615,7 +653,11 @@ TEXTE
 10
 3
 20
+<<<<<<< Updated upstream
 447
+=======
+377
+>>>>>>> Stashed changes
 30
 0.0
 40
