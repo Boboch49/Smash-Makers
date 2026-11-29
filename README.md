@@ -109,7 +109,7 @@ Prix relevés le 29/11/2026, susceptibles de changer.
 
 ➡️ [Fichiers STEP/STL, images et détails](mecanique/aimants-neodyme/)
 
-**Meuble :** la table en MDF est usinée à la CNC. Les 15 fichiers DXF, la liste des panneaux et les consignes d'usinage sont dans [`mecanique/meuble-cnc/`](mecanique/meuble-cnc/) (fichiers pas encore usinés ; points à confirmer listés dans le dossier).
+**Meuble :** la table basse en MDF est usinée à la CNC. Plan coté, macro FreeCAD, fichiers DXF, imbrication et vues éclatées sont dans [`meuble-table-basse/`](meuble-table-basse/) (pas encore fabriquée ; points à confirmer listés dans le dossier).
 
 **Moteurs :** les moteurs pas à pas sont des NEMA de référence **42SHD0801-25B**. Caractéristiques indiquées par le fabricant (Casun, moteur pas à pas hybride 42SHD0801-25B) :
 
