@@ -200,7 +200,7 @@ Les autres médias et les fichiers STEP/STL de la version mécanique actuelle ne
 - [Documentation ESP32-S3 et instructions de compilation](ESP32/README.md)
 - [Projet PlatformIO et fichiers source (46 fichiers)](ESP32/source/)
 - [Firmwares ESP32-S3 disponibles individuellement (5 fichiers)](ESP32/firmware/)
-- [Carte microSD des trois thèmes (partielle : animations et structure, sans sons ni intro Strange)](ESP32/carte-sd/)
+- [Carte microSD des trois thèmes (partielle : animations, structure et sons HOCKEY ; sans sons ni intro Strange)](ESP32/carte-sd/)
 - [Télécharger le pack complet ESP32-S3 V15 (sources + firmwares)](ESP32/ESP32_V15_SOURCE_ET_FIRMWARE_SANS_SKR.zip)
 
 Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). Les ressources de tiers gardent leurs propres droits.
