@@ -1,0 +1,43 @@
+SMASH MAKERS STUDIO  (Arcade Makers - 04/12/2026)
+=================================================
+Lancer : double-clic sur Lancer_Studio.bat
+(Si rien ne s'ouvre : regarde studio_erreur.txt dans ce dossier.)
+Premier lancement : PlatformIO (outil de compilation) est installe automatiquement si besoin (Internet requis, une seule fois).
+
+LANGUES : 10 langues (FR, EN, ES, DE, IT, PT, NL, PL, TR, RU), choix en haut a droite. Les textes sont dans le dossier langues\ (un fichier .json par langue : on peut en ajouter).
+
+ONGLETS
+- Reglages SKR : sens et sensibilite des encodeurs (J1/J2), menu, vitesses, longueurs de table, partie.
+- Son / ESP32  : volume general et codec.
+- Tests        : compile un .bin de test (menu, encodeurs, diag, LED, affichage, meca).
+- Jeu final    : debloque une fois "Test menu valide" et "Test encodeurs valide" coches.
+
+FLUX SKR : regler -> compiler un test -> "Copier le dernier .bin sur la SD" -> tester sur la machine -> cocher valide -> compiler le jeu final.
+Les .bin sont ranges dans Sorties\ (horodates). Copier sur la SD ecrit <lecteur>:\firmware.bin (carte SD de la SKR).
+
+ESP32 (affichage + son)
+- Case "variante avec mise a jour par carte SD" cochee (par defaut) :
+  1) PREMIER FLASH PAR USB, depuis le Studio : brancher la carte Waveshare, bouton "Televerser l'ESP32".
+     (la table de partitions change : ce premier passage USB est obligatoire)
+  2) Ensuite, pour mettre a jour : "Compiler le firmware ESP32", puis "Copier le dernier .bin ESP32 sur la SD (dossier MAJ)".
+     Mettre la SD dans l'ESP32 et redemarrer : il installe le fichier, l'efface de la SD, puis redemarre.
+  - Sans fichier MAJ\firmware.bin (ou sans SD), rien ne change : le jeu demarre normalement.
+  - Un fichier invalide (mauvaise carte, tronque, fichier de la SKR) est refuse, l'ancien firmware est conserve.
+  - Les medias de la SD continuent d'etre utilises comme avant (meme carte).
+- Case decochee : firmware classique, televersement USB uniquement.
+
+ERREURS : si une compilation echoue, la liste sous les onglets dit quoi et ou corriger (double-clic = ouvre le fichier a la bonne ligne). Le bouton "Copier le rapport d'erreurs" copie tout pour demander de l'aide.
+
+LOGO : logo_arcade_makers.png (affiche en haut a gauche). Licence du projet : usage non commercial.
+
+-------------------------------------------------
+ENGLISH
+Run Lancer_Studio.bat. Pick your language top right (10 available). Tabs: SKR settings, ESP32 sound, tests, final game (.bin build).
+ESP32: first flash over USB from the Studio (partition table changes), then updates by SD card: copy the .bin to <SD>\MAJ\firmware.bin, the ESP32 installs it at boot and deletes it. No file = normal start. SD media keep working.
+
+--- SD de l'ESP32 : tout automatique / SD: fully automatic ---
+Onglet "Jeu final" : cochez "reecrire TOUTE la SD automatiquement". Apres chaque compilation ESP32 (variante SD),
+la SD choisie en bas est effacee puis reecrite : medias (dossier carte_sd a cote du Studio, sinon telecharges depuis
+GitHub) + MAJ\firmware.bin. Seuls les lecteurs amovibles (< 70 Go) sont touches. SD en FAT32.
+Tab "Jeu final": tick the auto-rewrite box; after each ESP32 SD-variant build the selected removable SD is wiped and
+rewritten (media from a carte_sd folder or downloaded from GitHub + MAJ\firmware.bin).
