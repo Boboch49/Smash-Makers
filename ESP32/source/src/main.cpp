@@ -129,6 +129,7 @@ static void sdProgress(const char*status,unsigned percent){
  char line[20];snprintf(line,sizeof(line),"%s %u%%",status,percent);
  message("SMASH MAKERS",line,YELLOW);panel->flipDMABuffer();
 }
+#include "sd_update.h"
 void setup(){
  Serial.begin(115200);radiosOff=disableRadios();
  if(!radiosOff)Serial.println("ERROR: radio stop failed");
@@ -139,6 +140,9 @@ void setup(){
  panel=new MatrixPanel_I2S_DMA(cfg);panelReady=panel->begin();
  if(panelReady){panel->setBrightness8(DISPLAY_BRIGHTNESS);panel->clearScreen();panel->flipDMABuffer();}
  if(panelReady){message("SMASH MAKERS","DEMARRAGE",WHITE);panel->flipDMABuffer();delay(700);}
+#ifdef SD_FW_UPDATE
+ sdupdate::run(sdProgress);
+#endif
  if(!radiosOff){if(panelReady){message("ERREUR","RADIOS",RED);panel->flipDMABuffer();}return;}
  Serial.println("ETAPE 2: CARTE SD");
  if(SMASH_HOCKEY_TEST)hockeyAssets.begin(sdProgress);

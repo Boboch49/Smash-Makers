@@ -91,3 +91,10 @@
 *.p12
 *.pfx
 *.secret
+
+# Dérogation : fichier de table de partitions ESP32 (variante MAJ SD)
+!ESP32/source/partitions_sd_update.csv
+
+# Dérogation : outil Studio public (compilation/mise à jour SKR+ESP32, sans médias à droits non confirmés)
+!outils/
+!outils/**
