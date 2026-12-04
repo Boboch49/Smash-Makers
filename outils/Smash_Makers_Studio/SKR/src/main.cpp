@@ -1,0 +1,1712 @@
+#include "point_corridor.h"
+#include "minimum_ball_rates.h"
+// ============================================================================
+//  SMASH MAKERS - table de jeu motorisée - BTT SKR mini E3 V3.0 (STM32G0B1RET6) - projet PlatformIO
+// ============================================================================
+#include <Arduino.h>
+#include <string.h>
+#include <TMCStepper.h>
+#include "controls.h"
+#include "quadrature_decoder.h"
+#include "game_modes.h"
+#include "serve_placement.h"
+static uint8_t servicePlayer=1;
+static bool paddleServeAttached=false;
+#include "game_catalog.h"
+#include "hockey_events.h"
+static uint8_t hockeyCue=hockey_event::NONE;static uint32_t hockeyCueAt=0;
+static void hockeyNote(hockey_event::Cue c){hockeyCue=c;hockeyCueAt=millis();}
+static makers::Selector gameMenu;
+static makers::Session gameSession;
+static uint8_t gameServer();
+static void multiGameTick();
+static bool strangeClockHold(){return gameMenu.active==makers::STRANGE&&gameMenu.stage==makers::PLAYING&&gameSession.event()==2;}
+static int strangeControlSign(){return gameMenu.active==makers::STRANGE&&gameMenu.stage==makers::PLAYING&&gameSession.event()==1?-1:1;}
+#include "astra_audio.h"
+#include "astra_rules.h"
+#include "match_rules.h"
+static SmashRules::Match match;
+#include "motion_ramp.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include "display_protocol.h"
+static void remoteBegin();
+static void remoteTick();
+static bool remotePeerReady();
+static bool gamePeerReady();
+#ifdef SMASH_AI_BENCH
+static bool aiBenchStarted=false;
+static void aiBenchStart();
+static void enableGameDrivers();
+static void aiBenchTick();
+#endif
+static uint32_t visualPhaseAt=0;
+static void remoteEvent(Sfx e);
+static bool remoteMenu=false;
+static char remoteText[16]={};
+static void remoteMessage(const char* s){strncpy(remoteText,s,15);remoteText[15]=0;}
+
+// ---------------------------------------------------------------------------
+//  Interrupteurs de compilation (build_flags dans platformio.ini)
+// ---------------------------------------------------------------------------
+#ifndef ENABLE_LEDS
+  #define ENABLE_LEDS 1        // bandeau NeoPixel
+#endif
+#ifndef ENABLE_DISPLAY
+  #define ENABLE_DISPLAY 1     // matrice LED WS2812B 8x32 (scores, messages, diagnostic)
+#endif
+#ifndef ENABLE_BUZZER
+  #define ENABLE_BUZZER 1      // buzzer piézo passif (sons de jeu + bip de démarrage)
+#endif
+
+#if ENABLE_DISPLAY
+#error V9 HUB75 display belongs to the Waveshare ESP32-S3: keep ENABLE_DISPLAY=0
+#endif
+
+// ---------------------------------------------------------------------------
+//  MODES : choisis au démarrage avec le bouton de service (voir section 4b)
+//    - sans appui au démarrage       -> SMASH (jeu complet)
+//    - bouton maintenu au démarrage  -> menu service : appui court = mode suivant, appui long = valider
+//    - appui long (1,5 s) pendant un mode -> redémarrage (maintiens le bouton jusqu'au menu)
+//  FORCE_APP (build_flags) impose un mode sans menu : 0 = SMASH, 1 = TEST, 2 = HOMING, 3 = DISPLAY, 4 = ENCODER
+//  Le mode DISP teste la matrice LED (orientation, ordre des LED, score, texte défilant) sans toucher aux moteurs.
+// ---------------------------------------------------------------------------
+enum AppMode : uint8_t { APP_SMASH = 0, APP_TEST = 1, APP_HOMING = 2, APP_DISPLAY = 3, APP_ENCODER = 4, APP_DIAG = 5, APP_LIGHTS = 6, APP_SETTINGS = 7, APP_ZERO = 8, APP_COUNT = 9 };
+AppMode appMode = APP_SMASH;
+static RuntimeSettings settings;
+static volatile bool paused = false;
+static bool referenceValid = false, faultLatched = false;
+static volatile bool aiStopRequested=false;
+static volatile bool stopIsArmed=false;
+static void aiStopISR(){if(!stopIsArmed)return;aiStopRequested=true;GPIOB->BSRR=(1UL<<14)|(1UL<<11)|(1UL<<1)|(((1UL<<13)|(1UL<<10)|1UL|(1UL<<3))<<16);GPIOD->BSRR=1UL<<1;}
+static bool thermalOwnsDisplay=false, thermalDrawing=false;
+static bool awaitingArm = false;
+static volatile uint32_t encoderCount[2] = {0, 0};
+static volatile int8_t encoderDirection[2] = {0, 0};
+static bool button1Edge = false, button2Edge = false, selectModeEdge = false;
+// Menu par encodeurs : crans cumules (1 cran = 1 periode A/B) ; MENU_ENC_STEPS crans = un changement de choix.
+#ifndef MENU_ENC_STEPS
+#define MENU_ENC_STEPS 40
+#endif
+#ifndef MENU_ENC_INVERT
+#define MENU_ENC_INVERT 0   // 0 = sens horaire -> choix suivant ; 1 = inverse
+#endif
+static volatile int16_t menuTurn = 0; // menuTurn > 0 = sens HORAIRE = choix suivant
+static inline bool encoderMenuActive();
+static MotionRamp ramps[4];
+static void togglePause();
+static void serialTick();
+static void controlsTick();
+static void diagnosticsTick();
+static void lightsTestTick();
+static void settingsMenu();
+static void stopAllDrivers();
+static void (*homingStopHook)() = nullptr;
+static void ledPump();
+static bool homingSucceeded = false;
+static bool serialReady = false;
+static void astraEvent(Sfx, int center = -1);
+static void astraTick();
+static void astraDisplayDemo();
+static bool waitingServe = true, matchOver = false;
+static uint16_t rallyHits = 0;
+static uint32_t pointHoldUntil = 0, matchAlertAt = 0;
+static int pendingWinner = 0;
+static bool astraPreviewScore = false;
+static void invalidateBallReturn();
+static bool applyGameCurrents();
+static void resetGameUart();
+static void motionStartFromCurrent();
+static void motionStopAndSync();
+static void motionPollFault();
+static void motionControlTick(bool encoderMode);
+static bool allDriversReadyForMotion();
+
+
+
+// Options du mode SMASH (anciens ENABLE_HOMING / ENABLE_MOTOR_TEST / ENABLE_STALL_GUARD)
+#ifndef SMASH_HOMING
+  #define SMASH_HOMING 1        // MIN physique puis centre ; course fixe, sans recherche MAX.
+#endif
+#ifndef SMASH_STALL_GUARD
+  #define SMASH_STALL_GUARD 0   // 1 = surveillance des blocages moteur pendant le jeu (expérimental) + re-homing auto
+#endif
+
+static inline bool homingEnabled()    { return appMode == APP_HOMING || (appMode == APP_SMASH && SMASH_HOMING); }
+static inline bool stallGuardEnabled(){ return appMode == APP_SMASH && SMASH_STALL_GUARD; }
+static inline bool sgNeeded()         { return homingEnabled() || stallGuardEnabled(); }   // StallGuard lu => StealthChop requis
+static inline bool sgDebug()          { return appMode == APP_HOMING; }                    // mode calibration : mesures affichées
+
+#ifndef SERIAL_WAIT_MS
+  #define SERIAL_WAIT_MS 3000  // attente max du moniteur série au démarrage (0 = aucune)
+#endif
+
+// ============================================================================
+//  RÉGLAGES À ADAPTER À TA MÉCANIQUE  (modifiables ici ou via build_flags)
+// ============================================================================
+// Inversion du sens de rotation, par moteur (0 = normal, 1 = inversé)
+#ifndef INVERT_X_DIR
+  #define INVERT_X_DIR   1   // Joueur 1
+#endif
+#ifndef INVERT_Y_DIR
+  #define INVERT_Y_DIR   0   // Balle X
+#endif
+#ifndef INVERT_Z_DIR
+  #define INVERT_Z_DIR   1   // Balle Y
+#endif
+#ifndef INVERT_E0_DIR
+  #define INVERT_E0_DIR  0   // Joueur 2
+#endif
+
+// Courant des moteurs (mA, valeur RMS)
+#ifndef X_CURRENT_MA
+  #define X_CURRENT_MA   600
+#endif
+#ifndef Y_CURRENT_MA
+  #define Y_CURRENT_MA   600
+#endif
+#ifndef Z_CURRENT_MA
+  #define Z_CURRENT_MA   1200
+#endif
+#ifndef E0_CURRENT_MA
+  #define E0_CURRENT_MA  600
+#endif
+
+// --- Protection des axes SANS fins de course (logiciel uniquement) -----------
+// Le homing cherche la butée "zéro" à courant réduit, vitesse lente, avec détection de blocage
+// (StallGuard). Les limites logicielles empêchent ensuite de commander hors course.
+#ifndef HOMING_CURRENT_PERCENT
+  #define HOMING_CURRENT_PERCENT 50   // courant pendant le homing, en % du courant normal
+#endif
+#ifndef HOMING_BACKOFF_STEPS
+  #define HOMING_BACKOFF_STEPS 800    // degagement 10 mm ; MIN physique reste origine 0
+#endif
+#ifndef HOMING_MAX_STEPS
+  #define HOMING_MAX_STEPS 65000      // abandon du homing si aucune butée après tant de pas
+#endif
+#ifndef HOMING_STEP_DELAY_US
+  #define HOMING_STEP_DELAY_US 400    // demi-période d'impulsion (µs) : 400 ~ 1250 pas/s ; 250 ~ 2000 pas/s (plus rapide)
+#endif
+// Seuil StallGuard par axe : blocage détecté quand SG_RESULT <= 2 x seuil. À calibrer (env. skr_homing).
+#ifndef X_SGTHRS
+  #define X_SGTHRS  25
+#endif
+#ifndef Y_SGTHRS
+  #define Y_SGTHRS  25
+#endif
+#ifndef Z_SGTHRS
+  #define Z_SGTHRS  25
+#endif
+#ifndef E0_SGTHRS
+  #define E0_SGTHRS 25
+#endif
+// Surveillance pendant le jeu (SMASH_STALL_GUARD=1) : blocage si SG_RESULT <= ce seuil
+#ifndef STALL_RUN_THRESHOLD
+  #define STALL_RUN_THRESHOLD 30
+#endif
+
+// Encodeurs LPD3806 600 P/R : le code compte ~600 impulsions par tour.
+// Pas moteur ajoutés par impulsion : 6 -> un tour de molette traverse la table
+// (course raquette = 3600 pas) ; 12 -> un demi-tour ; 3 -> deux tours.
+#ifndef ENCODER_SENSITIVITY_J1
+  #define ENCODER_SENSITIVITY_J1 ENCODER_SENSITIVITY
+#endif
+#ifndef ENCODER_SENSITIVITY_J2
+  #define ENCODER_SENSITIVITY_J2 ENCODER_SENSITIVITY
+#endif
+#ifndef ENCODER_SENSITIVITY
+  #define ENCODER_SENSITIVITY 16
+#endif
+
+// Course utile (en pas, 16 microsteps) des axes de la balle
+long BALL_RANGE_X_STEPS = Mechanical::TRAVEL;
+long BALL_RANGE_Y_STEPS = Mechanical::TRAVEL;
+static long paddleTravel[2] = {Mechanical::TRAVEL, Mechanical::TRAVEL};
+#include "safe_playfield.h"
+static long paddleMaximum(uint8_t player) { return paddleTravel[player == 2 ? 1 : 0]-SafePlay::paddleInsetSteps; }
+static bool calibrationLoaded = false, calibrationRunning = false;
+static uint16_t sgThresholds[4] = {X_SGTHRS, Y_SGTHRS, Z_SGTHRS, E0_SGTHRS};
+
+#if ENABLE_DISPLAY || ENABLE_LEDS
+  #include <Adafruit_NeoPixel.h>
+#endif
+
+// ============================================================================
+//  1. BROCHES BTT SKR MINI E3 V3.0  (source : fichier de brochage officiel de la carte)
+// ============================================================================
+#define X_STEP_PIN     PB13  // Joueur 1
+#define X_DIR_PIN      PB12
+#define X_ENABLE_PIN   PB14
+
+#define Y_STEP_PIN     PB10  // Balle X
+#define Y_DIR_PIN      PB2
+#define Y_ENABLE_PIN   PB11
+
+#define Z_STEP_PIN     PB0   // Balle Y
+#define Z_DIR_PIN      PC5
+#define Z_ENABLE_PIN   PB1
+
+#define E0_STEP_PIN    PB3   // Joueur 2
+#define E0_DIR_PIN     PB4
+#define E0_ENABLE_PIN  PD1
+
+// UART des TMC2209 : bus unique partagé, adresses du brochage officiel de la carte
+//   X = 0, Z = 1, Y = 2, E0 = 3   (Y et Z sont "inversés")
+#define TMC_RX_PIN     PC11
+#define TMC_TX_PIN     PC10
+#define TMC_BAUD       115200
+#define R_SENSE        0.11f
+
+// Cœur STM32 >= 3.0.0 : la classe s'appelle "Uart" ; cœur 2.x : "HardwareSerial"
+#if defined(STM32_CORE_VERSION_MAJOR) && (STM32_CORE_VERSION_MAJOR >= 3)
+  Uart TMC_SERIAL(TMC_RX_PIN, TMC_TX_PIN);
+#else
+  HardwareSerial TMC_SERIAL(TMC_RX_PIN, TMC_TX_PIN);
+#endif
+
+TMC2209Stepper driverX (&TMC_SERIAL, R_SENSE, 0);
+TMC2209Stepper driverY (&TMC_SERIAL, R_SENSE, 2);
+TMC2209Stepper driverZ (&TMC_SERIAL, R_SENSE, 1);
+TMC2209Stepper driverE0(&TMC_SERIAL, R_SENSE, 3);
+
+bool driverOK[4] = { false, false, false, false };  // X, Y, Z, E0
+
+#define BTN_1P_PIN     PC0    // X-STOP (ne pas poser le cavalier DIAG X)
+#define BTN_2P_PIN     PC1    // Y-STOP (ne pas poser le cavalier DIAG Y)
+#define J1_ENC_A       PB5
+#define J1_ENC_B       PA15
+#define J2_ENC_A       PB9
+#define J2_ENC_B       PD6
+
+// Matrice LED WS2812B 8x32 : une seule broche de données, alimentation 5 V séparée (GND commun avec la carte)
+#define MATRIX_PIN     PA9    // EXP1-3 : entrée de données (DIN) de la matrice
+#ifndef MATRIX_W
+  #define MATRIX_W 32
+#endif
+#ifndef MATRIX_H
+  #define MATRIX_H 8
+#endif
+#ifndef MATRIX_BRIGHTNESS
+  #define MATRIX_BRIGHTNESS 10       // 0-255 : luminosité réduite par défaut pour les essais
+#endif
+// Câblage des LED de la matrice (à régler avec le mode DISP si le texte est à l'envers, miroir ou brouillé)
+#ifndef MATRIX_COLUMN_MAJOR
+  #define MATRIX_COLUMN_MAJOR 1      // 1 = les LED se suivent colonne par colonne (cas courant), 0 = ligne par ligne
+#endif
+#ifndef MATRIX_SERPENTINE
+  #define MATRIX_SERPENTINE 1        // 1 = zigzag (une colonne/ligne sur deux est inversée), 0 = toutes dans le même sens
+#endif
+#ifndef MATRIX_FLIP_X
+  #define MATRIX_FLIP_X 0            // 1 = miroir gauche/droite
+#endif
+#ifndef MATRIX_FLIP_Y
+  #define MATRIX_FLIP_Y 0            // 1 = miroir haut/bas
+#endif
+#define DEMO_TEXT "SMASH MAKERS   1P OU 2P   "
+
+#define LED_PIN        PA8
+#ifndef NUM_STRIP_LEDS
+#define NUM_STRIP_LEDS 60      // 60 LED/m -> 1 m de ruban ; adapter si ton ruban est plus long/court
+
+#endif // NUM_STRIP_LEDS
+
+#define BUZZER_PIN     PA10   // EXP1-5 : buzzer piézo passif (+) ; (-) sur GND
+
+#define SELECT_MODE_PIN PC15  // E0-STOP signal, button to GND; remove E0-DIAG jumper
+#define MODE_BTN_PIN   PC2    // Z-STOP : bouton de service entre le signal et GND (ne pas poser le cavalier DIAG Z)
+
+#include "step_engine.h"
+static StepEngine stepEngine;
+static Motion::Tracker followers[4];
+static bool allDriversReadyForMotion() { return driverOK[0] && driverOK[1] && driverOK[2] && driverOK[3]; }
+
+#ifndef SMASH_LED_DMA
+  #define SMASH_LED_DMA 1
+#endif
+#if ENABLE_DISPLAY || ENABLE_LEDS
+  #include "led_dma.h"
+  static LedDma ledBus;
+  static void ledShow(Adafruit_NeoPixel &pixels) {
+    if (pixels.getPin() == PA9) {
+      ledBus.matrix = pixels.getPixels(); ledBus.matrixBytes = pixels.numPixels() * 3;
+    } else if (pixels.getPin() == PA8) {
+      ledBus.strip = pixels.getPixels(); ledBus.stripBytes = pixels.numPixels() * 3;
+    }
+#if SMASH_LED_DMA
+    ledBus.request();
+#else
+    pixels.show(); // secours bloquant, sans régulation dynamique de courant
+#endif
+  }
+#endif
+static void ledPump() {
+#if (ENABLE_DISPLAY || ENABLE_LEDS) && SMASH_LED_DMA
+  ledBus.budgetMa = settings.ledBudgetMa; ledBus.otherMa = settings.otherLoadsMa;
+  ledBus.poll();
+  if (ledBus.errors && !faultLatched) {
+    faultLatched = true; referenceValid = false; stopAllDrivers();
+    if (serialReady) Serial.println(F("DEFAUT DMA LED : moteurs desactives."));
+  }
+#endif
+}
+static void stopAllDrivers() {
+  if(homingStopHook)homingStopHook();
+  referenceValid=false;
+  astraAudio.stop();
+  motionStopAndSync();
+  digitalWrite(X_ENABLE_PIN, HIGH); digitalWrite(Y_ENABLE_PIN, HIGH);
+  digitalWrite(Z_ENABLE_PIN, HIGH); digitalWrite(E0_ENABLE_PIN, HIGH);
+  for (auto &r : ramps) r.reset();
+}
+
+// ============================================================================
+//  2. AFFICHEUR ET LEDS (avec versions "vides" si désactivés)
+// ============================================================================
+#if ENABLE_DISPLAY
+  #include "font5x7.h"
+  #include "font_arcade.h"
+  Adafruit_NeoPixel matrix = Adafruit_NeoPixel(MATRIX_W * MATRIX_H, MATRIX_PIN, NEO_GRB + NEO_KHZ800);
+
+  static uint32_t fb[MATRIX_W * MATRIX_H];       // image à afficher : couleur de chaque pixel (x, y)
+  static uint32_t dispColor32 = 0xFFFFFF;        // couleur du texte
+  static bool     mxRainbow = false;             // true : les pixels dessinés prennent une couleur d'arc-en-ciel
+  static uint16_t mxPhase = 0;
+  static bool     scrolling = false;             // texte défilant en cours
+  static const char *scrollText = "";
+  static int      scrollX = 0;
+  static unsigned long scrollLast = 0;
+  static unsigned long flashUntil = 0, flashLast = 0;   // arc-en-ciel sur le score après un point
+  static int      lastScoreA = 0, lastScoreB = 0;
+
+  // Position (x, y) -> numéro de la LED sur le ruban de la matrice
+  static int mxIndex(int x, int y) {
+    if (MATRIX_FLIP_X) x = MATRIX_W - 1 - x;
+    if (MATRIX_FLIP_Y) y = MATRIX_H - 1 - y;
+    if (MATRIX_COLUMN_MAJOR) return x * MATRIX_H + ((MATRIX_SERPENTINE && (x & 1)) ? (MATRIX_H - 1 - y) : y);
+    return y * MATRIX_W + ((MATRIX_SERPENTINE && (y & 1)) ? (MATRIX_W - 1 - x) : x);
+  }
+  static void mxClear() { memset(fb, 0, sizeof(fb)); }
+  static void mxPut(int x, int y, uint32_t c) {
+    if (x < 0 || x >= MATRIX_W || y < 0 || y >= MATRIX_H) return;
+    if (mxRainbow) c = matrix.ColorHSV(mxPhase + (uint16_t)(x * 2000));
+    fb[y * MATRIX_W + x] = c;
+  }
+  // Met en file la dernière image ; le DMA la transmet pendant que le programme continue.
+  static void mxPush() {
+    if(thermalOwnsDisplay && !thermalDrawing)return;
+    for (int y = 0; y < MATRIX_H; y++)
+      for (int x = 0; x < MATRIX_W; x++) matrix.setPixelColor(mxIndex(x, y), fb[y * MATRIX_W + x]);
+    ledShow(matrix);
+  }
+  static int glyphIndex(char c) {
+    if (c >= 'a' && c <= 'z') c -= 32;
+    const char *p = c ? strchr(FONT_CHARS, c) : nullptr;
+    return p ? (int)(p - FONT_CHARS) : 0;        // caractère inconnu = espace
+  }
+  static void mxChar(char c, int x, uint32_t col) {
+    const uint8_t *g = FONT5X7[glyphIndex(c)];
+    for (int cx = 0; cx < 5; cx++)
+      for (int ry = 0; ry < 7; ry++)
+        if (g[cx] & (1 << ry)) mxPut(x + cx, ry, col);
+  }
+  static int mxTextWidth(const char *s) { int n = (int)strlen(s); return n ? n * 6 - 1 : 0; }
+  static void mxText(const char *s, int x, uint32_t col) { for (; *s; s++, x += 6) mxChar(*s, x, col); }
+
+  // Score : J1 à gauche (vert), J2 à droite (bleu), filet pointillé au milieu
+  static void renderScore(int a, int b) {
+    const bool rb = mxRainbow;
+    mxClear();
+    mxRainbow = false;
+    for (int y = 0; y < MATRIX_H; y += 2) mxPut(MATRIX_W / 2 - 1, y, matrix.Color(60, 60, 60));
+    mxRainbow = rb;
+    char s[8];
+    snprintf(s, sizeof(s), "%d", a % 100);
+    mxText(s, (MATRIX_W / 2 - 1 - mxTextWidth(s)) / 2, matrix.Color(78, 248, 255));
+    snprintf(s, sizeof(s), "%d", b % 100);
+    mxText(s, MATRIX_W / 2 + (MATRIX_W / 2 - mxTextWidth(s)) / 2, matrix.Color(251, 98, 255));
+  }
+
+  static void dispBegin()  { matrix.begin(); matrix.setBrightness(settings.matrixBrightness); mxClear(); mxPush(); }
+  static void dispSetColor(uint8_t r, uint8_t g, uint8_t b) { dispColor32 = matrix.Color(r, g, b); }
+  // Texte fixe centré (les erreurs s'affichent en rouge)
+  static void dispPrint(const char *t) {
+    scrolling = false; flashUntil = 0; mxRainbow = false;
+    uint32_t col = (strcmp(t, "ERR") == 0 || strcmp(t, "STAL") == 0) ? matrix.Color(255, 0, 0) : dispColor32;
+    mxClear();
+    mxText(t, (MATRIX_W - mxTextWidth(t)) / 2, col);
+    mxPush();
+  }
+  static void dispClear()  { scrolling = false; flashUntil = 0; mxRainbow = false; mxClear(); mxPush(); }
+  static void dispScore(int a, int b) {
+    scrolling = false; mxRainbow = false;
+    lastScoreA = a; lastScoreB = b;
+    renderScore(a, b);
+    mxPush();
+  }
+  static void dispScoreFlash() { flashUntil = millis() + 1500; flashLast = 0; }   // arc-en-ciel sur le score
+  static void dispScroll(const char *t) { scrollText = t; scrollX = MATRIX_W; scrolling = true; flashUntil = 0; scrollLast = 0; }
+  // Allume UNE seule LED, par son numéro sur le ruban (sans correspondance) : montre l'ordre réel du câblage
+  static void dispRawPixel(int i) {
+    if(thermalOwnsDisplay)return;
+    for (int j = 0; j < MATRIX_W * MATRIX_H; j++) matrix.setPixelColor(j, j == i ? 0xFFFFFF : 0);
+    ledShow(matrix);
+  }
+  // À appeler souvent : fait avancer le texte défilant ou l'arc-en-ciel du score (images espacées pour ménager les encodeurs)
+  static void dispAnimate() {
+    unsigned long now = millis();
+    if (scrolling) {
+      if (now - scrollLast < 60) return;
+      scrollLast = now;
+      mxClear(); mxRainbow = true; mxPhase += 3000;
+      mxText(scrollText, scrollX, 0);
+      mxRainbow = false;
+      mxPush();
+      if (--scrollX < -(int)strlen(scrollText) * 6) scrollX = MATRIX_W;
+      return;
+    }
+    if (flashUntil) {
+      if ((int32_t)(now - flashUntil) >= 0) { flashUntil = 0; mxRainbow = false; renderScore(lastScoreA, lastScoreB); mxPush(); return; }
+      if (now - flashLast < 90) return;
+      flashLast = now;
+      mxPhase += 4000; mxRainbow = true;
+      renderScore(lastScoreA, lastScoreB);
+      mxRainbow = false;
+      mxPush();
+    }
+  }
+#else
+  static void dispBegin()  {}
+  static void dispSetColor(uint8_t, uint8_t, uint8_t) {}
+  static void dispPrint(const char *s) {remoteMessage(s);}
+  static void dispClear()  {}
+  static void dispScore(int, int) {}
+  static void dispScoreFlash() {}
+  static void dispScroll(const char *s) {remoteMessage(s);}
+  static void dispRawPixel(int) {}
+  static void dispAnimate(){}
+#endif
+
+#if ENABLE_LEDS
+  Adafruit_NeoPixel strip = Adafruit_NeoPixel(NUM_STRIP_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
+#endif
+
+#if ENABLE_BUZZER
+  static void buzzerBegin() { astraAudio.begin(); }
+  static void beep(unsigned int freqHz, unsigned long ms) { astraAudio.beep(freqHz, ms); }  // non bloquant
+#else
+  static void buzzerBegin() {}
+  static void beep(unsigned int, unsigned long) {}
+#endif
+
+// Petite mélodie jouée sans bloquer le jeu (une note à la fois, avancée par updateMelody() dans loop())
+struct Note { uint16_t hz; uint16_t ms; };
+static const Note *melody = nullptr;
+static uint8_t melodyLen = 0, melodyIdx = 0;
+static unsigned long melodyNext = 0;
+
+static void playMelody(const Note *m, uint8_t n) { melody = m; melodyLen = n; melodyIdx = 0; melodyNext = millis(); }
+static void updateMelody() {
+  if (!melody) return;
+  if ((long)(millis() - melodyNext) < 0) return;
+  if (melodyIdx >= melodyLen) { melody = nullptr; return; }
+  beep(melody[melodyIdx].hz, melody[melodyIdx].ms);
+  melodyNext = millis() + melody[melodyIdx].ms + 15;      // 15 ms de silence entre deux notes
+  melodyIdx++;
+}
+
+// ============================================================================
+//  3. CONSTANTES ET VARIABLES DE JEU
+// ============================================================================
+GameMode currentMode = MODE_DEMO;
+static GameMode selectedGameMode = MODE_1PLAYER;
+
+const long MIN_LIMIT = SafePlay::paddleInsetSteps;
+const long MAX_LIMIT = Mechanical::TRAVEL;
+const int PADDLE_SIZE = int(SafePlay::paddleMm*SafePlay::stepsPerMm);
+const float TABLE_WIDTH  = 1000.0f;   // coordonnees logiques du jeu (ne pas confondre avec les mm)
+const float TABLE_HEIGHT = 600.0f;
+
+// Limite validee : 550 mm depuis MIN. Les faces de raquette et marges de rebond
+// ci-dessous restent a verifier sur le montage complet, notamment avec le nouveau Y.
+const float TABLE_WIDTH_MM = Mechanical::AXIS_TRAVEL[1] / 80.0f;
+const float TABLE_HEIGHT_MM = Mechanical::AXIS_TRAVEL[2] / 80.0f;
+const float PADDLE_FACE_OFFSET_MM = 30.0f; // face de raquette depuis chaque bord utile
+const float BALL_REBOUND_MARGIN_MM = 5.0f; // seuil de rebond avant la face de raquette
+const float BALL_SCORE_MARGIN_MM = 5.0f;   // seuil de point derriere la face si la raquette est manquee
+
+static inline float mmToGameX(float mm) {
+  return (mm / TABLE_WIDTH_MM) * TABLE_WIDTH;
+}
+static inline float leftPaddleFaceX()  { return mmToGameX(PADDLE_FACE_OFFSET_MM); }
+static inline float rightPaddleFaceX() { return TABLE_WIDTH - mmToGameX(PADDLE_FACE_OFFSET_MM); }
+static inline float leftReboundX()    { return mmToGameX(SafePlay::reboundInset()); }
+static inline float rightReboundX()   { return TABLE_WIDTH-mmToGameX(SafePlay::reboundInset()); }
+static inline float leftScoreX()      { return 0.f; }
+static inline float rightScoreX()     { return TABLE_WIDTH; }
+
+static float topWallY(){return SafePlay::yInset()/TABLE_HEIGHT_MM*TABLE_HEIGHT;}
+static float bottomWallY(){return TABLE_HEIGHT-topWallY();}
+
+
+volatile long targetPosJ1 = 0;
+volatile long targetPosJ2 = 0;
+long currentPosJ1 = 0;
+long currentPosJ2 = 0;
+long currentBallXSteps = 0;
+long currentBallYSteps = 0;
+
+unsigned long lastStepTimeJ1 = 0;
+unsigned long lastStepTimeJ2 = 0;
+unsigned long lastStepTimeBX = 0;
+unsigned long lastStepTimeBY = 0;
+
+uint16_t &scoreJ1 = match.points[0];
+uint16_t &scoreJ2 = match.points[1];
+char scoreBuffer[16];
+bool scoreNeedsUpdate = true;
+bool demoTextShown = false;
+
+float ballX = TABLE_WIDTH / 2.0f, ballY = TABLE_HEIGHT / 2.0f;
+float ballSpeedX = 4.5f, ballSpeedY = 2.0f;
+unsigned long lastBallUpdate = 0;
+const unsigned long ballUpdateIntervalMs = 1;
+static bool ballRepositioning = true;
+static float ballActualVelocityX = 0, ballActualVelocityY = 0;
+static uint32_t ballLastTurnWaitMs=0,ballMaxTurnWaitMs=0;
+static float ballTimeScale = 0;
+
+// Sons du jeu (fréquence en Hz, durée en ms) : à ajuster ici
+#define SND_WALL_HZ      440   // rebond sur le haut / bas de la table
+#define SND_WALL_MS      25
+#define SND_PADDLE1_HZ   880   // balle renvoyée par le joueur 1
+#define SND_PADDLE1_MS   40
+#define SND_PADDLE2_HZ   660   // balle renvoyée par le joueur 2
+#define SND_PADDLE2_MS   40
+// Point marqué : petite montée, jouée en même temps que l'arc-en-ciel des LED
+static const Note JINGLE_SCORE[] = {
+  {523, 100}, {659, 100}, {784, 100}, {1047, 100}, {784, 80}, {1047, 300}
+};
+
+// Son de jeu : silencieux pendant la démo
+static void gameBeep(unsigned int, unsigned long) {} // game uses sampled Astra sounds
+
+// ============================================================================
+//  4. LEDS : FOND BLANC, FLASH D'IMPACT, ARC-EN-CIEL SUR UN POINT MARQUÉ
+// ============================================================================
+//  - pendant la partie : le ruban reste allumé en blanc (PLAY_WHITE_LEVEL)
+//  - à chaque impact de la balle : un flash lumineux apparaît à l'endroit du choc puis s'étale et s'estompe
+//  - quand un point est marqué : arc-en-ciel animé sur tout le ruban, puis fondu vers le blanc
+//  - mode démo : arc-en-ciel continu (comme avant)
+static void synchronizedStripTick(const smash_link::State& state, uint32_t now);
+static void ledsBegin() {
+#if ENABLE_LEDS
+  strip.begin();
+  strip.setBrightness(settings.stripBrightness);
+  strip.clear();
+  ledShow(strip);
+#endif
+}
+void triggerFlash(int, byte, byte, byte) {}
+void triggerRainbow() {}
+void updateLeds() {} // The common presentation timeline renders the strip in remoteTick().
+static void astraEvent(Sfx event, int center) {
+  (void)center;
+  if (faultLatched || paused || (appMode == APP_SMASH && currentMode == MODE_DEMO)) return;
+  if(gameMenu.active==makers::HOCKEY){
+    if(event==Sfx::PADDLE_LEFT_HARD)hockeyNote(hockey_event::SHOT_J1);
+    else if(event==Sfx::PADDLE_RIGHT_HARD)hockeyNote(hockey_event::SHOT_J2);
+    else if(event==Sfx::PADDLE_LEFT)hockeyNote(hockey_event::SAVE_J1);
+    else if(event==Sfx::PADDLE_RIGHT)hockeyNote(hockey_event::SAVE_J2);
+    else if(event==Sfx::WALL||event==Sfx::WALL_ALT)hockeyNote(hockey_event::BOARD);
+  }
+  remoteEvent(event);
+}
+
+// ============================================================================
+//  4b. MODE SERVICE : BOUTON, MENU ET RESPIRATION DES LEDS
+// ============================================================================
+const uint16_t LONG_PRESS_MS      = 800;    // menu : appui long = valider
+const uint16_t BACK_TO_SERVICE_MS = 1500;   // pendant un mode : appui long = redémarrage
+const uint16_t BREATH_PERIOD_MS   = 3200;   // durée d'une respiration complète
+const uint16_t HOMING_CONFIRM_MS  = 5000;   // délai pour confirmer le mode HOMING
+
+static const char *const APP_NAMES[APP_COUNT] = { "SMASH", "TEST", "HOME", "DISP", "ENC", "DIAG", "LED", "CFG", "ZERO" };
+struct Rgb { uint8_t r, g, b; };
+static const Rgb APP_COLORS[APP_COUNT] = { {0, 255, 80}, {0, 90, 255}, {255, 70, 0}, {170, 0, 255}, {0, 220, 220}, {255, 190, 0}, {255, 0, 100}, {100, 160, 255}, {255, 50, 0} };  // SMASH vert, TEST bleu, HOME orange, DISP violet
+
+static inline bool modeBtn() { return digitalRead(MODE_BTN_PIN) == LOW; }
+
+#if ENABLE_LEDS
+static void ledsOff() { for (int i = 0; i < NUM_STRIP_LEDS; i++) strip.setPixelColor(i, 0); ledShow(strip); }
+
+// Respiration : luminosité sinusoïdale (au carré = courbe plus douce), couleur selon le mode affiché.
+// Transmission matérielle sur TIM1/DMA ; rendu du menu à 25 images/s.
+static void serviceBreathe(AppMode m) {
+  static uint32_t last = 0;
+  uint32_t now = millis();
+  ledPump();
+  remoteTick();
+  if (now - last < 40) return;
+  last = now;
+  float ph = (float)(now % BREATH_PERIOD_MS) * (6.2831853f / (float)BREATH_PERIOD_MS);
+  float k = (sinf(ph - 1.5707963f) + 1.0f) * 0.5f;     // 0 -> 1 -> 0
+  k = 0.03f + 0.97f * k * k;                            // jamais complètement éteint
+  const Rgb &c = APP_COLORS[m];
+  uint32_t col = strip.Color((uint8_t)(c.r * k), (uint8_t)(c.g * k), (uint8_t)(c.b * k));
+  for (int i = 0; i < NUM_STRIP_LEDS; i++) strip.setPixelColor(i, col);
+  ledShow(strip);
+}
+#else
+static void ledsOff() {}
+static void serviceBreathe(AppMode) {remoteTick();}
+#endif
+
+enum Press : uint8_t { PRESS_NONE, PRESS_SHORT, PRESS_LONG };
+
+// Attend un appui (timeoutMs écoulé -> PRESS_NONE). Appui long validé dès qu'il atteint LONG_PRESS_MS,
+// puis on attend le relâchement pour ne pas re-déclencher.
+static Press readPress(AppMode shown, uint32_t timeoutMs) {
+  uint32_t t0 = millis();
+  while (!modeBtn()) {
+    serviceBreathe(shown);
+    if (timeoutMs && millis() - t0 >= timeoutMs) return PRESS_NONE;
+  }
+  delay(20);                                   // anti-rebond
+  if (!modeBtn()) return PRESS_NONE;
+  t0 = millis();
+  Press p = PRESS_SHORT;
+  while (modeBtn()) {
+    serviceBreathe(shown);
+    if (p == PRESS_SHORT && millis() - t0 >= LONG_PRESS_MS) { p = PRESS_LONG; beep(1800, 120); }
+  }
+  delay(40);                                   // anti-rebond au relâchement
+  return p;
+}
+
+// Le mode HOMING pousse les axes vers leurs butées mécaniques : confirmation par un 2e appui long.
+static void showMode(AppMode m) {
+  dispSetColor(APP_COLORS[m].r, APP_COLORS[m].g, APP_COLORS[m].b);
+  dispPrint(APP_NAMES[m]);
+}
+
+static bool confirmHoming() {
+  dispSetColor(255, 70, 0);
+  dispPrint("OK?");
+  beep(500, 150);
+  return readPress(APP_HOMING, HOMING_CONFIRM_MS) == PRESS_LONG;
+}
+
+static AppMode serviceMenu() {
+  remoteMenu=true;
+  AppMode sel = APP_SMASH;
+  dispSetColor(255, 255, 255);
+  dispPrint("SERV");
+  beep(900, 60);
+  uint32_t t0 = millis();
+  while (millis() - t0 < 900) serviceBreathe(sel);   // laisse lire "SERV" en respirant
+  showMode(sel);
+  while (true) {
+    Press p = readPress(sel, 0);
+    if (p == PRESS_SHORT) {
+      sel = (AppMode)((sel + 1) % APP_COUNT);
+      showMode(sel);
+      beep(1000, 25);
+    } else if (p == PRESS_LONG) {
+      if (sel == APP_HOMING && !confirmHoming()) { showMode(sel); continue; }
+      remoteMenu=false;
+      return sel;
+    }
+  }
+}
+
+// Appelée en permanence pendant un mode : appui long = redémarrage (retour au menu si le bouton reste maintenu).
+// Sert aussi d'arrêt rapide pendant un homing / test moteur (appelée depuis pulseStepPin).
+#include "thermal_runtime.h"
+#include "display_link.h"
+static void modeButtonTick() {
+  if(aiStopRequested){bool report=!faultLatched;faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();if(report&&serialReady)Serial.println("ARRET STOP PHYSIQUE PC2 - moteurs desactives.");return;}
+  if (stepEngine.begun && !paused && !faultLatched) {
+    if (appMode == APP_ENCODER) motionControlTick(true);
+    else if (appMode == APP_SMASH && referenceValid) motionControlTick(false);
+  }
+  astraAudio.poll();
+  if (astraAudio.failed() && !faultLatched) {faultLatched=true;paused=true;stopAllDrivers();dispPrint("AUD");}
+  if(stallGuardEnabled())thermalExclusive=true;
+  thermalPoll();
+  thermalDisplayTick();
+  ledPump();
+  motionPollFault();
+  if (serialReady) serialTick();
+  if (faultLatched) astraAudio.stop();
+  remoteTick();
+  static bool down = false;
+  static uint32_t t0 = 0;
+  const bool pressed = modeBtn();
+  if (!pressed) {
+    if (down && millis() - t0 >= 40 && millis() - t0 < BACK_TO_SERVICE_MS)
+      if (appMode == APP_SMASH || appMode == APP_ENCODER) togglePause();
+    down = false; return;
+  }
+  if (!down) { down = true; t0 = millis(); return; }
+  if (millis() - t0 >= BACK_TO_SERVICE_MS) {
+    stopAllDrivers(); NVIC_SystemReset();
+  }
+}
+
+// Pause qui reste à l'écoute du bouton
+static void idleMs(uint32_t ms) {
+  uint32_t t0 = millis();
+  while (millis() - t0 < ms) { modeButtonTick(); delay(10); }
+}
+
+// Mode DISP : teste la matrice LED sans toucher aux moteurs
+//  1) "SMASH" fixe : texte à l'endroit ? sinon règle MATRIX_FLIP_X / MATRIX_FLIP_Y / MATRIX_COLUMN_MAJOR / MATRIX_SERPENTINE
+//  2) balayage : UNE LED allumée à la fois, dans l'ordre réel du câblage (0, 1, 2, ...) : montre comment le ruban serpente
+//  3) score 3 - 7 avec l'arc-en-ciel du point marqué
+//  4) mini-jeu animé (simulation visuelle uniquement)
+//  5) texte défilant de l'écran d'attente
+static void displaySmashAnimation() {
+#if ENABLE_DISPLAY
+  dispClear();
+  // Les coordonnées sont en pixels ; aucun appel aux moteurs ou à la logique du jeu.
+  const int left = 1, right = MATRIX_W - 3;
+  const int paddleH = MATRIX_H < 4 ? MATRIX_H : 4;
+  if (right - left < 6 || MATRIX_H < 4) return;
+  int x = MATRIX_W / 2, y = MATRIX_H / 2;
+  int dx = 1, dy = 1;
+  int trailX[3] = {-1, -1, -1}, trailY[3] = {-1, -1, -1};
+  uint32_t lastFrame = millis();
+  const uint32_t started = lastFrame;
+  uint16_t hue = 32768;
+  while (millis() - started < 10000UL) {
+    modeButtonTick();
+    if(faultLatched) break;
+    updateLeds();
+    if (millis() - lastFrame < 120) { delay(1); continue; }
+    lastFrame = millis();
+    // hue follows the last paddle; // transition continue des couleurs, avec bouclage naturel
+    for (int i = 2; i > 0; --i) { trailX[i] = trailX[i-1]; trailY[i] = trailY[i-1]; }
+    trailX[0] = x; trailY[0] = y;
+    if (x + dx < left + 2 || x + dx > right - 2) {
+      const bool leftHit=dx<0; dx=-dx; hue=leftHit?32768:54613;
+      astraEvent(leftHit?Sfx::PADDLE_LEFT:Sfx::PADDLE_RIGHT,leftHit?0:NUM_STRIP_LEDS-1);
+    }
+    if (y + dy < 0 || y + dy > MATRIX_H - 2) {
+      dy=-dy; astraEvent(Sfx::WALL,x*(NUM_STRIP_LEDS-1)/MATRIX_W);
+    }
+    x += dx; y += dy;
+    mxClear();
+    for (int row = 0; row < MATRIX_H; row += 2)
+      mxPut(MATRIX_W / 2, row, matrix.Color(12, 12, 12));
+    // Les deux raquettes suivent la balle avec une légère différence de position.
+    const int p1 = constrain(y - paddleH / 2, 0, MATRIX_H - paddleH);
+    const int p2 = constrain(y - paddleH / 2 + dy, 0, MATRIX_H - paddleH);
+    for (int row = 0; row < paddleH; ++row) {
+      for (int col = 0; col < 2; ++col) {
+        mxPut(left + col, p1 + row, matrix.Color(78,248,255));
+        mxPut(right + col, p2 + row, matrix.Color(251,98,255));
+      }
+    }
+    for (int i = 2; i >= 0; --i)
+      for (int row = 0; row < 2; ++row)
+        for (int col = 0; col < 2; ++col)
+          if (trailX[i] >= 0 && trailY[i] >= 0)
+            mxPut(trailX[i] + col, trailY[i] + row,
+                  matrix.ColorHSV((uint16_t)(hue - (i+1)*1400), 255, 60 / (i+1)));
+    for (int row = 0; row < 2; ++row)
+      for (int col = 0; col < 2; ++col)
+        mxPut(x + col, y + row, matrix.ColorHSV(hue));
+    mxPush();
+  }
+  dispClear();
+#endif
+}
+
+// Un seul mot à la fois : sortie complète de SMASH, puis entrée de MAKERS.
+static void displayTitleUp() {
+#if ENABLE_DISPLAY
+  dispClear();
+  const char *lines[2] = {"SMASH", "MAKERS"};
+  for (int line = 0; line < 2; ++line) {
+    for (int top = MATRIX_H; top >= -7; --top) {
+      mxClear();
+      int width = -1;
+      for (const char *c = lines[line]; *c; ++c)
+        width += ARCADE_WIDTH[strchr(ARCADE_CHARS, *c) - ARCADE_CHARS] + 1;
+      int startX = (MATRIX_W - width) / 2;
+      for (int letter = 0; lines[line][letter]; ++letter) {
+        const int index = strchr(ARCADE_CHARS, lines[line][letter]) - ARCADE_CHARS;
+        const int glyphW = ARCADE_WIDTH[index];
+        for (int row = 0; row < 7; ++row)
+          for (int col = 0; col < glyphW; ++col)
+            if (ARCADE_ROWS[index][row] & (1 << (glyphW - 1 - col)))
+              mxPut(startX + col, top + row, matrix.Color(255, 255, 255));
+        startX += glyphW + 1;
+      }
+      mxPush();
+      // Courte pause quand le mot est entièrement visible.
+      idleMs(top == 0 ? 800 : 120);
+    }
+    dispClear();
+    idleMs(300); // séparation visible entre les deux mots et avant l'animation
+  }
+  dispClear();
+#endif
+}
+
+static void displayTest() {
+  Serial.println(F("Test matrice : 1) SMASH  2) balayage des LED  3) score + arc-en-ciel  4) titre montant  5) mini-SMASH anime  6) texte defilant"));
+  dispSetColor(255, 255, 255);
+  dispPrint("SMASH");
+  idleMs(2500);
+  for (int i = 0; i < MATRIX_W * MATRIX_H; i++) { dispRawPixel(i); idleMs(30); }
+  dispScore(3, 7);
+  dispScoreFlash();
+  uint32_t t0 = millis();
+  while (millis() - t0 < 3000) { dispAnimate(); modeButtonTick(); }
+  displayTitleUp();
+  displaySmashAnimation();
+  dispScroll(DEMO_TEXT);
+  t0 = millis();
+  while (millis() - t0 < 12000) { dispAnimate(); modeButtonTick(); }
+  dispClear();
+}
+
+// ============================================================================
+//  5. TMC2209 : CONFIGURATION PAR UART
+// ============================================================================
+void initSingleDriver(TMC2209Stepper &driver, uint16_t currentmA, bool useSpreadCycle) {
+  driver.begin();
+  driver.senddelay(2); // TMC2209 multi-node UART: minimum SENDDELAY2 (datasheet4.1.2).
+  driver.pdn_disable(true);        // OBLIGATOIRE : libère la broche PDN pour l'UART
+  driver.I_scale_analog(false);    // courant réglé par UART, pas par le potentiomètre
+  driver.mstep_reg_select(true);   // microsteps pris dans le registre (UART)
+  driver.toff(4);                  // active l'étage de puissance
+  driver.blank_time(24);
+  driver.rms_current(currentmA);
+  driver.microsteps(16);
+  driver.TPOWERDOWN(20); driver.pwm_autograd(true); driver.TPWMTHRS(0);
+  driver.intpol(true);            // interpolation interne 256, sans changer les pas/mm côté SKR
+  if (useSpreadCycle) {
+    driver.en_spreadCycle(true);   // couple maximum
+  } else {
+    driver.en_spreadCycle(false);  // StealthChop (requis pour StallGuard)
+    driver.pwm_autoscale(true);
+  }
+  if (sgNeeded()) driver.TCOOLTHRS(0xFFFFF);   // nécessaire pour lire StallGuard
+}
+
+void setupTMC2209() {
+  TMC_SERIAL.begin(TMC_BAUD);
+  delay(10);
+
+  initSingleDriver(driverX,  X_CURRENT_MA,  false);
+  initSingleDriver(driverY,  Y_CURRENT_MA,  false);
+  // StallGuard ne marche qu'en StealthChop : Z en SpreadCycle seulement si on ne l'utilise pas
+  initSingleDriver(driverZ, Z_CURRENT_MA,  !sgNeeded());
+  initSingleDriver(driverE0, E0_CURRENT_MA, false);
+
+  // test_connection() renvoie 0 si la communication UART fonctionne
+  driverOK[0] = (driverX.test_connection()  == 0);
+  driverOK[1] = (driverY.test_connection()  == 0);
+  driverOK[2] = (driverZ.test_connection()  == 0);
+  driverOK[3] = (driverE0.test_connection() == 0);
+
+  Serial.println(F("=== Test UART TMC2209 ==="));
+  Serial.print(F("X  (addr 0) : ")); Serial.println(driverOK[0] ? F("OK") : F("ECHEC"));
+  Serial.print(F("Y  (addr 2) : ")); Serial.println(driverOK[1] ? F("OK") : F("ECHEC"));
+  Serial.print(F("Z  (addr 1) : ")); Serial.println(driverOK[2] ? F("OK") : F("ECHEC"));
+  Serial.print(F("E0 (addr 3) : ")); Serial.println(driverOK[3] ? F("OK") : F("ECHEC"));
+  if (driverOK[0]) { Serial.print(F("Version puce X = 0x")); Serial.println(driverX.version(), HEX); } // 0x21 attendu
+
+  // Même info sur l'afficheur : 4 chiffres X Y Z E0  (1 = OK, 0 = pas de réponse)
+  char st[5] = { driverOK[0] ? '1' : '0', driverOK[1] ? '1' : '0',
+                 driverOK[2] ? '1' : '0', driverOK[3] ? '1' : '0', 0 };
+  dispPrint(st);
+}
+
+// ============================================================================
+//  6. PILOTAGE DES MOTEURS
+// ============================================================================
+void pulseStepPin(uint8_t stepPin, uint16_t delayUs) {
+  modeButtonTick();                // appui long = arrêt + redémarrage, même en plein homing / test
+  if (faultLatched) return;
+  digitalWrite(stepPin, HIGH);
+  delayMicroseconds(delayUs);
+  digitalWrite(stepPin, LOW);
+  delayMicroseconds(delayUs);
+}
+
+// Chaque moteur fait un aller-retour (1 tour = 3200 pas en 16 microsteps)
+void motorTest() {
+  struct AxisInfo { uint8_t step; uint8_t dir; const char *name; };
+  const AxisInfo axes[4] = {
+    { X_STEP_PIN,  X_DIR_PIN,  "X (J1)"      },
+    { Y_STEP_PIN,  Y_DIR_PIN,  "Y (balle X)" },
+    { Z_STEP_PIN,  Z_DIR_PIN,  "Z (balle Y)" },
+    { E0_STEP_PIN, E0_DIR_PIN, "E0 (J2)"     },
+  };
+  const uint8_t enables[4] = {X_ENABLE_PIN, Y_ENABLE_PIN, Z_ENABLE_PIN, E0_ENABLE_PIN};
+  for (int a = 0; a < 4; a++) {
+    if (!driverOK[a] || faultLatched) continue;
+    stopAllDrivers(); digitalWrite(enables[a], LOW);
+    Serial.print(F("Test moteur ")); Serial.println(axes[a].name);
+    const bool invert[4] = {INVERT_X_DIR, INVERT_Y_DIR, INVERT_Z_DIR, INVERT_E0_DIR};
+    MotionRamp testRamp;
+    long position = 0;
+    for (int d = 0; d < 2 && !faultLatched; d++) {
+      const long target = d == 0 ? 200 : 0;
+      while (position != target && !faultLatched) {
+        modeButtonTick();
+        const int movement = testRamp.tick(position, target, 0, 200, micros(),
+          settings.speed < 1000 ? settings.speed : 1000, settings.acceleration);
+        if (!movement) continue;
+        digitalWrite(axes[a].dir, ((movement > 0) != invert[a]) ? HIGH : LOW);
+        delayMicroseconds(3);
+        pulseStepPin(axes[a].step, 3);
+        if (!faultLatched) position += movement;
+      }
+      idleMs(200);
+    }
+  }
+  stopAllDrivers();
+  Serial.println(F("Test moteurs termine."));
+}
+
+#include "calibration_runtime.h"
+
+uint32_t stepCount[4] = { 0, 0, 0, 0 };   // pas effectués par axe (X, Y, Z, E0) : sert à la surveillance des blocages
+
+// Les impulsions sont désormais générées par TIM2, hors de la boucle principale.
+void updateMotors() { motionControlTick(false); }
+
+// ---------------------------------------------------------------------------
+//  Surveillance des blocages pendant le jeu (optionnelle, SMASH_STALL_GUARD=1)
+// ---------------------------------------------------------------------------
+const unsigned long STALL_CHECK_MS = 50;   // un axe contrôlé toutes les 50 ms, à tour de rôle
+const uint32_t STALL_MIN_STEPS = 400;      // mouvement soutenu requis, sinon StallGuard n'est pas fiable
+const uint8_t  STALL_HITS_NEEDED = 3;      // blocages consécutifs avant de réagir
+uint8_t  stallHits[4] = { 0, 0, 0, 0 };
+uint8_t  stallAxis = 0;
+unsigned long lastStallCheck = 0;
+
+// Un blocage suspect verrouille les moteurs ; pas de re-homing automatique sur un obstacle.
+static void stallRecover(uint8_t axis) {
+  Serial.print(F("BLOCAGE SUSPECT axe=")); Serial.println(axis);
+  faultLatched = true; referenceValid = false; paused = true;
+  stopAllDrivers(); dispPrint("STAL"); beep(300, 300);
+  Serial.println(F("Redemarrer et referencer apres controle mecanique."));
+}
+
+#include "register_transaction.h"
+static RegisterTransaction iaTransaction;
+static uint32_t iaTransactionSteps=0;
+static void resetGameUart(){iaTransaction=RegisterTransaction{};lastStallCheck=millis();for(auto &hits:stallHits)hits=0;}
+static void iaUartFault(){
+ thermal.missing(iaTransaction.axis,true);
+ faultLatched=true;referenceValid=false;paused=true;stopAllDrivers();
+ Serial.print("ARRET UART AXE=");Serial.print(iaTransaction.axis);Serial.print(" REG=0x");Serial.print(iaTransaction.reg,HEX);
+ Serial.print(iaTransaction.badCrc?" CRC_INVALIDE":" ABSENT/TRONQUE");Serial.print(" RX_HEX=");
+ for(unsigned j=0;j<iaTransaction.count;++j){if(iaTransaction.rx[j]<16)Serial.print('0');Serial.print(iaTransaction.rx[j],HEX);Serial.print(' ');}Serial.println();
+}
+static void stallGuardTick() {
+ if(!stallGuardEnabled()||faultLatched||paused)return;
+ const uint32_t now=micros();
+ if(iaTransaction.state==RegisterTransaction::Idle){
+  if(millis()-lastStallCheck<STALL_CHECK_MS)return;
+  lastStallCheck=millis();uint8_t a=stallAxis;stallAxis=(stallAxis+1)&3;
+  iaTransactionSteps=stepCount[a];stepCount[a]=0;
+  if(!driverOK[a])return;
+  iaTransaction.begin(a,0x6F,now);
+ }
+ // At most 24 bytes per visit; the next loop always services the motors.
+ if(iaTransaction.state==RegisterTransaction::Quiet){
+  for(unsigned n=0;n<24&&TMC_SERIAL.available();++n){TMC_SERIAL.read();iaTransaction.stale(micros());}
+  if(!TMC_SERIAL.available()&&iaTransaction.ready(micros())&&TMC_SERIAL.availableForWrite()>=4){
+   const uint8_t addresses[4]={0,2,1,3};uint8_t request[4]={5,addresses[iaTransaction.axis],iaTransaction.reg,0};request[3]=SmashRegisterReply::crc(request,3);
+   TMC_SERIAL.write(request,4);iaTransaction.sent(micros());
+  }
+ }
+ if(iaTransaction.state==RegisterTransaction::Waiting){
+  for(unsigned n=0;n<24&&TMC_SERIAL.available()&&iaTransaction.state==RegisterTransaction::Waiting;++n){int b=TMC_SERIAL.read();if(b>=0)iaTransaction.receive(uint8_t(b));}
+ }
+ iaTransaction.tick(micros());
+ if(iaTransaction.state==RegisterTransaction::Failed){iaUartFault();return;}
+ if(iaTransaction.state!=RegisterTransaction::Done)return;
+ const uint8_t a=iaTransaction.axis;const uint32_t value=iaTransaction.value;
+ if(iaTransaction.reg==0x6F){
+  thermal.status(a,value,millis());
+  if(value&bench::DRIVER_FAULT_MASK){faultLatched=true;referenceValid=false;paused=true;stopAllDrivers();Serial.print("ARRET DRIVER AXE=");Serial.print(a);Serial.print(" STATUS=0x");Serial.println(value,HEX);return;}
+  if(iaTransactionSteps>=STALL_MIN_STEPS){iaTransaction.begin(a,0x41,micros());return;}
+  stallHits[a]=0;
+ }else{
+  if((value&1023)<=STALL_RUN_THRESHOLD){if(++stallHits[a]>=STALL_HITS_NEEDED){stallHits[a]=0;stallRecover(a);}}else stallHits[a]=0;
+ }
+ iaTransaction.state=RegisterTransaction::Idle;
+}
+
+// ============================================================================
+//  7. LOGIQUE DE JEU
+// ============================================================================
+// ENC : petite excursion relative au point de mise sous tension, sans homing.
+// Placer les raquettes au milieu de leur course AVANT de démarrer ce mode.
+static const long ENC_TEST_RANGE = 32000; // micro-pas, de chaque côté du départ
+static const long ENC_TEST_BACKLOG = 4000;  // micro-pas max d'avance de la consigne sur le moteur : évite un long mouvement après arrêt de la molette (32000 = toute la plage = aucun effet)
+static volatile long encTestTarget[2] = {0, 0};
+static volatile long encTestPosition[2] = {0, 0};
+
+static void encoderTestInput(uint8_t player, int direction) {   // direction : +1 / -1, inversion déjà appliquée
+  if (paused || faultLatched || (appMode==APP_SMASH&&gameMenu.stage!=makers::PLAYING)) return;
+  long target = encTestTarget[player] + (long)direction * settings.sensitivity[player];
+  const long position = encTestPosition[player];
+  target = constrain(target, position - ENC_TEST_BACKLOG, position + ENC_TEST_BACKLOG);
+  encTestTarget[player] = constrain(target, -ENC_TEST_RANGE, ENC_TEST_RANGE);
+}
+
+static void encoderTestTick() {
+  const bool ready[2] = {driverOK[0], driverOK[3]};
+  motionControlTick(true);
+  // No automatic USB TX while moving; inspect positions with PAUSE then STATUS.
+  static uint32_t lastDisplay = 0;
+  if (!paused && millis() - lastDisplay >= 700) {
+    lastDisplay = millis();
+    if (!ready[0] || !ready[1]) { dispPrint("ERR"); return; }
+    const uint8_t player = (millis() / 2800) % 2;
+    char text[8];
+    if ((millis() / 700) % 4 == 0) snprintf(text, sizeof(text), "J%d", player + 1);
+    else snprintf(text, sizeof(text), "%ld", (long)((int32_t)encoderCount[player] % 10000));
+    dispPrint(text);
+  }
+}
+
+// Décodage en quadrature : appelé à chaque changement de A ou de B ; ne produit un cran que sur 4 transitions valides
+// consécutives dans le même sens, donc un parasite sur une ligne (aller puis retour) s'annule.
+static makers::QuadDecoder quadDecoder[2];
+
+static inline bool encoderMenuActive() {
+#ifdef SMASH_J1_BENCH
+  return false;
+#else
+  return appMode == APP_SMASH && !faultLatched && gameMenu.stage != makers::PLAYING && gameMenu.stage != makers::INTRO;
+#endif
+}
+
+void handleEncoderJ1() {
+  const int8_t step = quadDecoder[0].update(digitalRead(J1_ENC_A) == HIGH, digitalRead(J1_ENC_B) == HIGH);
+  if (!step) return;
+  const int direction = step * (settings.reverse[0] ? -1 : 1);
+  encoderCount[0] += direction; encoderDirection[0] = direction;
+  if (encoderMenuActive()) { menuTurn += MENU_ENC_INVERT ? direction : -direction; return; }
+  if (paused || faultLatched || (appMode==APP_SMASH&&gameMenu.stage!=makers::PLAYING)) return;
+  if (appMode != APP_SMASH && appMode != APP_ENCODER) return;
+  if (appMode == APP_ENCODER) { encoderTestInput(0, direction); return; }
+  if (!humanControls(currentMode, 1) || !referenceValid) return;
+  if(strangeClockHold())return;
+  targetPosJ1 += direction * strangeControlSign() * settings.sensitivity[0];
+  targetPosJ1 = constrain((long)targetPosJ1, MIN_LIMIT, paddleMaximum(1));
+}
+
+void handleEncoderJ2() {
+  const int8_t step = quadDecoder[1].update(digitalRead(J2_ENC_A) == HIGH, digitalRead(J2_ENC_B) == HIGH);
+  if (!step) return;
+  const int direction = step * (settings.reverse[1] ? -1 : 1);
+  encoderCount[1] += direction; encoderDirection[1] = direction;
+  if (encoderMenuActive()) { menuTurn += MENU_ENC_INVERT ? direction : -direction; return; }
+  if (paused || faultLatched || (appMode==APP_SMASH&&gameMenu.stage!=makers::PLAYING)) return;
+  if (appMode != APP_SMASH && appMode != APP_ENCODER) return;
+  if (appMode == APP_ENCODER) { encoderTestInput(1, direction); return; }
+  if (!humanControls(currentMode, 2) || !referenceValid) return;
+  if(strangeClockHold())return;
+  targetPosJ2 += direction * strangeControlSign() * settings.sensitivity[1];
+  targetPosJ2 = constrain((long)targetPosJ2, MIN_LIMIT, paddleMaximum(2));
+}
+
+void updateAI(){
+ static uint32_t last=0;uint32_t elapsed=millis()-last;if(elapsed<10)return;last=millis();
+ if(paused||faultLatched||!referenceValid||currentMode==MODE_DEMO||gameMenu.stage!=makers::PLAYING||strangeClockHold()||waitingServe||pointHoldUntil||ballRepositioning)return;
+ float seconds=fminf(.05f,elapsed*.001f);long increment=long(SafePlay::paddleSpeedSteps*seconds);
+ for(unsigned player=1;player<=2;++player){if(!aiControls(currentMode,player))continue;
+  float aim=ballY;bool incoming=player==1?ballSpeedX<0:ballSpeedX>0;
+  if(incoming&&fabsf(ballSpeedX)>.0001f){float plane=player==1?leftReboundX():rightReboundX();float travel=(plane-ballX)/ballSpeedX;aim=SafePlay::fold(ballY+fmaxf(0,travel)*ballSpeedY,topWallY(),bottomWallY());}
+  long goal=long(aim/TABLE_HEIGHT*paddleTravel[player==2?1:0]);goal=constrain(goal,MIN_LIMIT,paddleMaximum(player));
+  long old=player==1?targetPosJ1:targetPosJ2;long delta=goal-old;long next=old+constrain(delta,-increment,increment);
+  if(player==1)targetPosJ1=next;else targetPosJ2=next;
+ }
+}
+
+// Verrouille la decision de collision pour chaque cote pendant une trajectoire.
+// Cela evite qu'une balle ayant manque la raquette soit reconsideree comme un rebond.
+bool leftPaddleChecked = false;
+bool rightPaddleChecked = false;
+
+static ServePlacement::Target serveTarget(){
+  uint8_t player=gameServer();int32_t paddle=player==2?currentPosJ2:currentPosJ1;
+  return ServePlacement::target(player,paddle,paddleTravel[player==2?1:0],BALL_RANGE_X_STEPS,BALL_RANGE_Y_STEPS,int32_t(SafePlay::reboundInset()*80),int32_t(SafePlay::yInset()*80));
+}
+static void refreshServePlacement(){
+  if(!paddleServeAttached||!waitingServe||matchOver||faultLatched||paused)return;
+  const auto goal=serveTarget();
+  if(stepEngine.serveFollowMode){ballX=float(currentBallXSteps)/BALL_RANGE_X_STEPS*TABLE_WIDTH;ballY=float(currentBallYSteps)/BALL_RANGE_Y_STEPS*TABLE_HEIGHT;return;}
+  if(!ballRepositioning&&ServePlacement::ready(goal,currentBallXSteps,currentBallYSteps,gameServer()==2?currentPosJ2:currentPosJ1,gameServer()==2?targetPosJ2:targetPosJ1,followers[gameServer()==2?3:0].velocity,followers[1].velocity,followers[2].velocity)){
+    if(stepEngine.startServeFollow(gameServer()))return;
+  }
+  float x=float(goal.x)/BALL_RANGE_X_STEPS*TABLE_WIDTH,z=float(goal.z)/BALL_RANGE_Y_STEPS*TABLE_HEIGHT;
+  if(fabsf(Mechanical::ballPosition(ballX,TABLE_WIDTH,BALL_RANGE_X_STEPS)-goal.x)>1||fabsf(Mechanical::ballPosition(ballY,TABLE_HEIGHT,BALL_RANGE_Y_STEPS)-goal.z)>1){
+    ballX=x;ballY=z;ballRepositioning=true;ballActualVelocityX=ballActualVelocityY=0;invalidateBallReturn();
+  }
+}
+static bool servePlacementReady(){
+  uint8_t player=gameServer();unsigned axis=player==2?3:0;
+  if(paddleServeAttached&&stepEngine.serveFollowMode){const auto goal=serveTarget();return fabsf(float(goal.x-currentBallXSteps))<=2&&fabsf(float(goal.z-currentBallYSteps))<=2;}
+  return !paddleServeAttached||ServePlacement::ready(serveTarget(),currentBallXSteps,currentBallYSteps,player==2?currentPosJ2:currentPosJ1,player==2?targetPosJ2:targetPosJ1,followers[axis].velocity,followers[1].velocity,followers[2].velocity);
+}
+void resetBall(int server) {
+  stepEngine.cancelSegment();
+  stepEngine.stopServeFollow();
+  ballRepositioning = true;
+  ballActualVelocityX = ballActualVelocityY = 0;
+  ballTimeScale = 0;
+  invalidateBallReturn();
+  paddleServeAttached=currentMode!=MODE_DEMO&&!matchOver;
+  if(paddleServeAttached){
+    const auto goal=serveTarget();
+    ballX=float(goal.x)/BALL_RANGE_X_STEPS*TABLE_WIDTH;ballY=float(goal.z)/BALL_RANGE_Y_STEPS*TABLE_HEIGHT;
+  }else{ballX=TABLE_WIDTH*.5f;ballY=TABLE_HEIGHT*.5f;}
+
+  float angle=float(random(-35,36))*.01f;
+  if(fabsf(angle)<.12f)angle=.22f;
+  ballSpeedX=(server==1?1.f:-1.f)*SafePlay::startSpeedMm*cosf(angle)*TABLE_WIDTH/TABLE_WIDTH_MM*.015f;
+  ballSpeedY=SafePlay::startSpeedMm*sinf(angle)*TABLE_HEIGHT/TABLE_HEIGHT_MM*.015f;
+  leftPaddleChecked = false;
+  rightPaddleChecked = false;
+}
+
+void checkButtons() {
+  refreshServePlacement();
+#if defined(SMASH_AI_BENCH) && !defined(SMASH_J1_BENCH)
+  return; // No buttons or encoders needed for the two bots.
+#endif
+  if(faultLatched||paused)return;
+  if(matchOver&&gameMenu.stage!=makers::RESULTS)gameMenu.result(millis());
+  // Menu navigation is allowed without changing any motor reference. Starting
+  // a match still requires both physical origins and a synchronized ESP32.
+  const bool ready=referenceValid&&gamePeerReady();
+  const bool canStart=gameMenu.stage==makers::CHOOSE_PLAYERS||gameMenu.stage==makers::RESULTS;
+#ifdef SMASH_J1_BENCH
+  const bool menuEdge=false; // banc J1 contre IA : pas de menu, le bouton de sélection est ignoré
+#else
+  bool menuEdge=selectModeEdge;int8_t menuDir=1;
+  {
+    static uint32_t lastMenuTurn=0;
+    if(!encoderMenuActive()||uint32_t(millis()-gameMenu.since)<1500){menuTurn=0;} // 1,5 s de garde apres chaque changement d'etape (raquettes encore tournees en fin de match)
+    else{
+      noInterrupts();int16_t t=menuTurn;interrupts();
+      if(t>=MENU_ENC_STEPS||t<=-MENU_ENC_STEPS){
+        noInterrupts();menuTurn=0;interrupts();
+        if(uint32_t(millis()-lastMenuTurn)>=250){menuEdge=true;menuDir=t>0?1:-1;lastMenuTurn=millis();}
+      }
+    }
+  }
+#endif
+  auto action=gameMenu.input(menuEdge,button1Edge&&(!canStart||ready),button2Edge&&(!canStart||ready),millis(),menuDir);
+  selectedGameMode=GameMode(gameMenu.players);
+  if(action==makers::SHOW_MENU){
+    astraAudio.stop();
+    currentMode=MODE_DEMO;match.reset(1);servicePlayer=1;matchOver=false;pendingWinner=0;
+    pointHoldUntil=matchAlertAt=0;rallyHits=0;waitingServe=true;scoreNeedsUpdate=true;
+    resetBall(1);return;
+  }
+  if(action==makers::SHOW_PLAYERS){currentMode=MODE_DEMO;scoreNeedsUpdate=true;return;}
+  if(action==makers::START_MATCH){
+    currentMode=selectedGameMode;match.reset(1);servicePlayer=1;gameSession.begin(gameMenu.active,millis());hockeyCue=hockey_event::NONE;hockeyCueAt=0;
+    scoreNeedsUpdate=true;demoTextShown=false;matchOver=false;
+    pointHoldUntil=matchAlertAt=0;pendingWinner=0;rallyHits=0;waitingServe=true;
+    visualPhaseAt=millis();resetBall(gameServer());astraEvent(Sfx::BOOT);return;
+  }
+  if(gameMenu.tick(millis())){scoreNeedsUpdate=true;return;}
+  if(gameMenu.stage!=makers::PLAYING||!ready||(!button1Edge&&!button2Edge))return;
+  if(waitingServe&&!ballRepositioning&&!pointHoldUntil&&!match.betweenSets){
+    if(!servePlacementReady()||!ServePlacement::pressed(soloPlayer(currentMode)?soloPlayer(currentMode):gameServer(),button1Edge,button2Edge))return;
+    paddleServeAttached=false;stepEngine.stopServeFollow();
+    waitingServe=false;rallyHits=0;lastBallUpdate=millis();astraEvent(Sfx::LAUNCH);
+  }
+}
+
+#include "astra_game.h"
+#include "multi_game_runtime.h"
+
+static void motionSyncPositions();
+void updateBallPhysics() {
+  refreshServePlacement();
+  auto &nextImpact=stepEngine.nextBallImpact;
+  if(strangeClockHold()||gameMenu.stage!=makers::PLAYING||ballRepositioning||waitingServe||matchOver||pointHoldUntil){nextImpact=0;if(!(ballRepositioning&&waitingServe&&paddleServeAttached))stepEngine.cancelSegment();lastBallUpdate=millis();return;}
+  motionSyncPositions();
+  ballX=float(currentBallXSteps)/BALL_RANGE_X_STEPS*TABLE_WIDTH;
+  ballY=float(currentBallYSteps)/BALL_RANGE_Y_STEPS*TABLE_HEIGHT;
+  ballTimeScale=stepEngine.segment.normSpeed()/SafePlay::trajectoryStepsPerSecond;
+  ballActualVelocityX=ballActualVelocityY=0;ballLastTurnWaitMs=0;
+  if(stepEngine.segmentBusy())return;
+  const uint8_t hit=nextImpact;nextImpact=0;
+  if(hit&16)ballX=leftScoreX();if(hit&32)ballX=rightScoreX();
+  if(hit&1)ballX=leftReboundX();if(hit&2)ballX=rightReboundX();if(hit&4)ballY=topWallY();if(hit&8)ballY=bottomWallY();
+  const uint8_t pendingTurn=0;
+  const float impactY=float(currentBallYSteps)/BALL_RANGE_Y_STEPS*TABLE_HEIGHT;
+  if (!(pendingTurn&12)&&((ballSpeedY<0&&ballY<=topWallY())||(ballSpeedY>0&&ballY>=bottomWallY()))) {
+    ballY = SafePlay::fold(ballY,topWallY(),bottomWallY());
+    ballSpeedY = -ballSpeedY;
+    int impactLed = map((long)ballX, 0L, (long)TABLE_WIDTH, 0L, (long)(NUM_STRIP_LEDS - 1));
+    astraEvent((rallyHits & 1) ? Sfx::WALL_ALT : Sfx::WALL, impactLed);
+  }
+
+  // J1 a gauche : on decide une seule fois au passage du seuil de rebond.
+  // Si la raquette manque, la balle reelle continue jusqu'au seuil de point (+/- 5 mm),
+  // puis le score est valide et la balle revient au centre. Le chariot ne va pas jusqu'au bord.
+  if (!(pendingTurn&3) && ballSpeedX < 0 && !leftPaddleChecked && ballX <= leftReboundX()) {
+    leftPaddleChecked = true;
+    float center=float(currentPosJ1)/paddleTravel[0]*TABLE_HEIGHT;
+    float half=SafePlay::paddleMm*.5f/TABLE_HEIGHT_MM*TABLE_HEIGHT;
+    float p1Min=center-half,p1Max=center+half;
+    if (impactY >= p1Min-SafePlay::ballMm*.5f/TABLE_HEIGHT_MM*TABLE_HEIGHT && impactY <= p1Max+SafePlay::ballMm*.5f/TABLE_HEIGHT_MM*TABLE_HEIGHT) {
+      ballX = leftReboundX();
+      const auto bounce = SafePlay::rebound(ballSpeedX,ballSpeedY,
+        (impactY-(p1Min+p1Max)*.5f)/fmaxf(1,(p1Max-p1Min)*.5f),true,advanceRally(),TABLE_WIDTH_MM,TABLE_HEIGHT_MM,TABLE_WIDTH,TABLE_HEIGHT);
+      ballSpeedX=bounce.x; ballSpeedY=bounce.y;
+      rightPaddleChecked = false;
+      astraEvent(bounce.heavy ? Sfx::PADDLE_LEFT_HARD : Sfx::PADDLE_LEFT,0);
+      astraRallyAccent();
+    }
+  }
+
+  if (!(pendingTurn&3) && ballSpeedX < 0 && leftPaddleChecked && ballX <= leftScoreX()) {
+    scoreNeedsUpdate = true;
+    if(!gameSession.goal(ballY,TABLE_HEIGHT)){
+      ballX=leftScoreX()+.1f;ballSpeedX=fabsf(ballSpeedX);rightPaddleChecked=false;
+      astraEvent(Sfx::WALL);if(gameMenu.active==makers::HOCKEY)hockeyNote(hockey_event::POST);return;
+    }
+    astraPoint(2);
+    return;
+  }
+
+  // J2 a droite : meme logique, symetrique.
+  if (!(pendingTurn&3) && ballSpeedX > 0 && !rightPaddleChecked && ballX >= rightReboundX()) {
+    rightPaddleChecked = true;
+    float center=float(currentPosJ2)/paddleTravel[1]*TABLE_HEIGHT;
+    float half=SafePlay::paddleMm*.5f/TABLE_HEIGHT_MM*TABLE_HEIGHT;
+    float p2Min=center-half,p2Max=center+half;
+    if (impactY >= p2Min-SafePlay::ballMm*.5f/TABLE_HEIGHT_MM*TABLE_HEIGHT && impactY <= p2Max+SafePlay::ballMm*.5f/TABLE_HEIGHT_MM*TABLE_HEIGHT) {
+      ballX = rightReboundX();
+      const auto bounce = SafePlay::rebound(ballSpeedX,ballSpeedY,
+        (impactY-(p2Min+p2Max)*.5f)/fmaxf(1,(p2Max-p2Min)*.5f),false,advanceRally(),TABLE_WIDTH_MM,TABLE_HEIGHT_MM,TABLE_WIDTH,TABLE_HEIGHT);
+      ballSpeedX=bounce.x; ballSpeedY=bounce.y;
+      leftPaddleChecked = false;
+      astraEvent(bounce.heavy ? Sfx::PADDLE_RIGHT_HARD : Sfx::PADDLE_RIGHT,NUM_STRIP_LEDS-1);
+      astraRallyAccent();
+    }
+  }
+
+  if (!(pendingTurn&3) && ballSpeedX > 0 && rightPaddleChecked && ballX >= rightScoreX()) {
+    scoreNeedsUpdate = true;
+    if(!gameSession.goal(ballY,TABLE_HEIGHT)){
+      ballX=rightScoreX()-.1f;ballSpeedX=-fabsf(ballSpeedX);leftPaddleChecked=false;
+      astraEvent(Sfx::WALL);if(gameMenu.active==makers::HOCKEY)hockeyNote(hockey_event::POST);return;
+    }
+    astraPoint(1);
+    return;
+  }
+
+  // Bornes de garde logicielles : ne jamais convertir une position de balle hors table en cible moteur.
+  ballX = constrain(ballX, leftScoreX(), rightScoreX());
+  ballY = constrain(ballY, topWallY(), bottomWallY());
+  // A paddle impact at a lateral corner must not aim outside the playfield.
+  if(currentBallYSteps<=int32_t(SafePlay::yInset()*80)&&ballSpeedY<0)ballSpeedY=-ballSpeedY;
+  if(currentBallYSteps>=BALL_RANGE_Y_STEPS-int32_t(SafePlay::yInset()*80)&&ballSpeedY>0)ballSpeedY=-ballSpeedY;
+  // Plan the next complete straight leg from the emitted-step position.
+  float vx=ballSpeedX/.015f/TABLE_WIDTH*BALL_RANGE_X_STEPS;
+  float vy=ballSpeedY/.015f/TABLE_HEIGHT*BALL_RANGE_Y_STEPS;
+  MinimumBallRates::constrainDirection(vx,vy);
+  // Keep bot prediction and subsequent bounces consistent with the actual leg.
+  ballSpeedX=vx*.015f*TABLE_WIDTH/BALL_RANGE_X_STEPS;
+  ballSpeedY=vy*.015f*TABLE_HEIGHT/BALL_RANGE_Y_STEPS;
+  // Allow the extra 10mm only when the swept ball/paddle corridor stays clear.
+  if(vx<0&&leftPaddleChecked&&!PointCorridor::clear(currentBallYSteps,currentPosJ1,currentBallXSteps,vx,vy)){astraPoint(2);return;}
+  if(vx>0&&rightPaddleChecked&&!PointCorridor::clear(currentBallYSteps,currentPosJ2,BALL_RANGE_X_STEPS-currentBallXSteps,vx,vy)){astraPoint(1);return;}
+  const int32_t lowX=leftPaddleChecked?0:800,highX=rightPaddleChecked?BALL_RANGE_X_STEPS:BALL_RANGE_X_STEPS-800;
+  const int32_t lowY=int32_t(SafePlay::yInset()*80),highY=BALL_RANGE_Y_STEPS-lowY;
+  float tx=fabsf(vx)<.001f?1e20f:((vx>0?highX:lowX)-currentBallXSteps)/vx;
+  float ty=fabsf(vy)<.001f?1e20f:((vy>0?highY:lowY)-currentBallYSteps)/vy;
+  float duration=fminf(tx,ty);
+  int32_t targetX=int32_t(lroundf(currentBallXSteps+vx*duration));
+  int32_t targetY=int32_t(lroundf(currentBallYSteps+vy*duration));
+  if(tx<=ty+.000001f){nextImpact|=vx>0?(rightPaddleChecked?32:2):(leftPaddleChecked?16:1);targetX=vx>0?highX:lowX;}
+  if(ty<=tx+.000001f){nextImpact|=vy>0?8:4;targetY=vy>0?highY:lowY;}
+  if(duration<=0||!isfinite(duration)||!stepEngine.startSegment(targetX,targetY,sqrtf(vx*vx+vy*vy),settings.acceleration)){
+    faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();Serial.println("ARRET: TRAJET SYNCHRONISE INVALIDE");
+  }
+
+}
+
+void updateScoreboard() {
+  if (currentMode == MODE_DEMO) {
+    if (!demoTextShown) {              // lance le texte défilant une seule fois (dispAnimate() le fait avancer)
+      dispScroll(DEMO_TEXT);
+      demoTextShown = true;
+    }
+    return;
+  }
+  if (!scoreNeedsUpdate) return;
+  dispScore(scoreJ1, scoreJ2);
+  scoreNeedsUpdate = false;
+}
+
+// ============================================================================
+//  8. SETUP / LOOP
+// ============================================================================
+#include "motion_runtime.h"
+static void invalidateBallReturn() { ballReturn.initialized = false; }
+
+static bool applyGameCurrents(){
+ digitalWrite(X_ENABLE_PIN,HIGH);digitalWrite(Y_ENABLE_PIN,HIGH);digitalWrite(Z_ENABLE_PIN,HIGH);digitalWrite(E0_ENABLE_PIN,HIGH);
+ driverY.rms_current(1200,1.0f);driverZ.rms_current(2000,1.0f);
+ uint16_t actualY=driverY.rms_current();if(driverY.CRCerror){faultLatched=true;stopAllDrivers();Serial.println("ARRET CRC COURANT Y");return false;}
+ uint16_t actualZ=driverZ.rms_current();if(driverZ.CRCerror){faultLatched=true;stopAllDrivers();Serial.println("ARRET CRC COURANT Z");return false;}
+ Serial.print("COURANTS JEU Y_CIBLE=1200 Y_QUANTIFIE=");Serial.print(actualY);Serial.print(" Z_TOTAL_CIBLE=2000 Z_QUANTIFIE=");Serial.println(actualZ);
+ return true;
+}
+#ifdef SMASH_AI_BENCH
+static void aiBenchStart(){
+ if(aiBenchStarted||calibrationRunning||faultLatched||!allDriversReadyForMotion()){Serial.println("RUN REFUSE - REDEMARRER APRES CONTROLE");return;}
+ aiBenchStarted=true;paused=true;referenceValid=false;settings.speed=22000;settings.acceleration=24000;
+ Serial.println("IA VS IA IA22000 UARTFIX SENDDELAY2 Y51755 Y1200 Z2000 TRAJETS DIRECTS SANS RAMPES BALLE : RAQUETTES 60 MM BALLE 20 MM - Y0..646.9375MM Z15..535MM - CONSIGNE BALLE FIXE 22000 PAS/S VECTORIELS");
+ #ifdef SMASH_J1_BENCH
+ Serial.println("CODEUR J1 VS IA J2 : HOMING COMPLET AVANT PARTIE");
+#else
+ Serial.println("IA VS IA : HOMING COMPLET AVANT PARTIE");
+#endif
+ if(!runCalibration(false)||faultLatched){stopAllDrivers();Serial.println("IA VS IA INTERROMPU HOME");return;}
+
+ enableGameDrivers();currentMode=MODE_1PLAYER;selectedGameMode=MODE_1PLAYER;
+ gameMenu.selected=gameMenu.active=makers::SMASH;gameMenu.stage=makers::PLAYING;gameMenu.since=millis();
+ match.reset(1);servicePlayer=1;gameSession.begin(makers::SMASH,millis());matchOver=false;pendingWinner=0;
+ pointHoldUntil=matchAlertAt=0;rallyHits=0;waitingServe=true;awaitingArm=false;paused=false;
+ resetBall(gameServer());motionStartFromCurrent();scoreNeedsUpdate=true;
+ #ifdef SMASH_J1_BENCH
+ Serial.println("CODEUR J1 VS IA J2 ACTIF - TOURNE LE CODEUR J1 - BOUTON 1P = SERVICE - IA J2 AUTOMATIQUE - STOP DISPONIBLE");
+#else
+ Serial.println("IA VS IA ACTIVE - SERVICE AUTOMATIQUE - STOP DISPONIBLE");
+#endif
+}
+// Optional live logs must never wait for USB buffer space.
+static bool iaTryLog(const char* text){
+ size_t n=strlen(text);
+ if(!Serial.dtr()||Serial.availableForWrite()<int(n))return false;
+ return Serial.write((const uint8_t*)text,n)==n;
+}
+static void aiBenchTick(){
+ static uint32_t serveAt=0;static uint16_t old1=65535,old2=65535;
+ if(!aiBenchStarted||paused||faultLatched||!referenceValid){serveAt=0;return;}
+ if(scoreJ1!=old1||scoreJ2!=old2){char msg[48];snprintf(msg,sizeof(msg),"IA SCORE %u - %u\r\n",unsigned(scoreJ1),unsigned(scoreJ2));if(iaTryLog(msg)){old1=scoreJ1;old2=scoreJ2;}}
+ static uint32_t telemetryAt=0;
+ if(uint32_t(millis()-telemetryAt)>=1000){telemetryAt=millis();char msg[120];
+  int n=snprintf(msg,sizeof(msg),"IA SUIVI J1=%ld J2=%ld Y=%ld Z=%ld REBONDS=%u ECHELLE=%u RB_MS=%lu\r\n",currentPosJ1,currentPosJ2,currentBallXSteps,currentBallYSteps,unsigned(rallyHits),unsigned(ballTimeScale*100),(unsigned long)ballLastTurnWaitMs);
+  if(n>0&&n<int(sizeof(msg))&&Serial.dtr()&&Serial.availableForWrite()>=n)Serial.write((const uint8_t*)msg,n);
+ }
+ if(matchOver){
+  if(!pointHoldUntil){match.reset(1);servicePlayer=1;matchOver=false;pendingWinner=0;rallyHits=0;waitingServe=true;gameMenu.stage=makers::PLAYING;resetBall(gameServer());iaTryLog("IA NOUVELLE PARTIE\r\n");}return;
+ }
+ #ifndef SMASH_J1_BENCH // banc J1 contre IA : service manuel avec le bouton 1P (checkButtons)
+ if(waitingServe&&!ballRepositioning&&!pointHoldUntil&&!match.betweenSets&&servePlacementReady()){
+  if(!serveAt)serveAt=millis();
+  if(uint32_t(millis()-serveAt)>=1000){paddleServeAttached=false;stepEngine.stopServeFollow();waitingServe=false;rallyHits=0;lastBallUpdate=millis();serveAt=0;iaTryLog("IA SERVICE\r\n");}
+ }else serveAt=0;
+#endif
+}
+#endif
+#include "service_runtime.h"
+#ifdef MENU_TEST
+// ---------------------------------------------------------------------------
+//  TEST MENU PAR ENCODEURS (env skr_menu_test) : aucun moteur, aucun homing.
+//  Encodeurs -> choix du jeu / des joueurs, boutons 1P/2P -> validation, l'ESP32 recoit
+//  l'etat (jeu, etape, mode) et l'affiche. Moniteur serie 115200 : trace de chaque evenement.
+//  Le match est simule : 15 s apres le lancement on passe aux RESULTATS, puis un encodeur
+//  ramene au choix du jeu. Serie : R = retour au choix du jeu.
+// ---------------------------------------------------------------------------
+static const char *menuTestAi(uint8_t players) { return players == 1 ? "IA = J2" : players == 3 ? "IA = J1" : "pas d'IA (2 humains)"; }
+static const char *menuTestStage(uint8_t s) {
+  static const char *const n[] = {"CHOIX JEU", "CHOIX JOUEURS", "INTRO", "PARTIE (simulee)", "RESULTATS"};
+  return s < 5 ? n[s] : "?";
+}
+static void menuTestRun() {
+  appMode = APP_SMASH; paused = false; faultLatched = false;
+  stopAllDrivers();
+  // Moteurs coupes : on declare l'origine "valide" UNIQUEMENT pour que l'ESP32 affiche le menu (sinon ecran REFERENCE).
+  // Aucun mouvement n'est possible en banc de test : motionControlTick n'est jamais appele.
+  referenceValid = true; remoteMessage("");
+  gameMenu = makers::Selector();
+  currentMode = MODE_DEMO; selectedGameMode = MODE_1PLAYER;
+  Serial.println(F("=== TEST MENU ENCODEURS (moteurs coupes) ==="));
+  Serial.print(F("Seuil : ")); Serial.print(MENU_ENC_STEPS); Serial.println(F(" crans par changement. J1/J2 : valider. R : retour au choix du jeu."));
+  uint32_t lastStatus = 0, lastTurn = 0, playStart = 0;
+  uint32_t lastCnt[2] = {encoderCount[0], encoderCount[1]};
+  uint8_t lastStage = 255; uint8_t lastGame = 255; uint8_t lastPlayers = 255;
+  for (;;) {
+    remoteTick(); controlsTick();
+    const uint32_t now = millis();
+    while (Serial.available()) { int c = Serial.read(); if (c == 'R' || c == 'r') { gameMenu.stage = makers::CHOOSE_GAME; gameMenu.since = now; Serial.println(F("RESET -> CHOIX JEU")); } }
+    bool menuEdge = selectModeEdge; int8_t dir = 1;
+    if (!encoderMenuActive() || uint32_t(now - gameMenu.since) < 1500) { menuTurn = 0; }
+    else {
+      noInterrupts(); int16_t t = menuTurn; interrupts();
+      if (t >= MENU_ENC_STEPS || t <= -MENU_ENC_STEPS) {
+        noInterrupts(); menuTurn = 0; interrupts();
+        if (uint32_t(now - lastTurn) >= 250) { menuEdge = true; dir = t > 0 ? 1 : -1; lastTurn = now; }
+      }
+    }
+    const auto action = gameMenu.input(menuEdge, button1Edge, button2Edge, now, dir);
+    selectedGameMode = GameMode(gameMenu.players);
+    if (action == makers::START_MATCH) { currentMode = selectedGameMode; gameSession.begin(gameMenu.active, now); visualPhaseAt = now; astraEvent(Sfx::BOOT); }
+    if (action == makers::SHOW_MENU || action == makers::SHOW_PLAYERS) currentMode = MODE_DEMO;
+    if (gameMenu.tick(now)) playStart = now;
+    if (gameMenu.stage == makers::PLAYING && playStart && uint32_t(now - playStart) > 15000) { gameMenu.result(now); playStart = 0; }
+    if (gameMenu.stage != lastStage || gameMenu.selected != lastGame || gameMenu.players != lastPlayers) {
+      lastStage = gameMenu.stage; lastGame = gameMenu.selected; lastPlayers = gameMenu.players;
+      Serial.print(F("[")); Serial.print(now); Serial.print(F(" ms] ETAPE=")); Serial.print(menuTestStage(gameMenu.stage));
+      Serial.print(F(" | JEU=")); Serial.print(makers::profile(gameMenu.selected).name);
+      Serial.print(F(" | JOUEURS=")); Serial.print(gameMenu.players == 1 ? F("SOLO J1") : gameMenu.players == 3 ? F("SOLO J2") : F("DUEL"));
+      Serial.print(F(" | ")); Serial.println(menuTestAi(gameMenu.players));
+    }
+    if (now - lastStatus > 1000) {
+      lastStatus = now;
+      noInterrupts(); uint32_t c0 = encoderCount[0], c1 = encoderCount[1]; interrupts();
+      if (c0 != lastCnt[0] || c1 != lastCnt[1]) {
+        Serial.print(F("ENC J1=")); Serial.print((int32_t)c0); Serial.print(F(" J2=")); Serial.print((int32_t)c1);
+        Serial.print(F(" | ESP32 ")); Serial.println(remotePeerReady() ? F("synchro OK") : F("NON synchronise"));
+        lastCnt[0] = c0; lastCnt[1] = c1;
+      }
+    }
+    scoreNeedsUpdate = true;
+  }
+}
+#endif
+
+void setup() {
+  // 0) Mode choisi AVANT toute configuration des drivers (StealthChop / StallGuard en dépendent).
+  //    Bouton, buzzer, afficheur et LEDs sont les seuls éléments utilisés par le menu service.
+  settings.sensitivity[0] = ENCODER_SENSITIVITY_J1; settings.sensitivity[1] = ENCODER_SENSITIVITY_J2;
+  settings.matrixBrightness = MATRIX_BRIGHTNESS;
+  loadCalibration();
+  pinMode(MODE_BTN_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(MODE_BTN_PIN),aiStopISR,FALLING);
+  pinMode(SELECT_MODE_PIN, INPUT_PULLUP);
+  digitalWrite(X_ENABLE_PIN, HIGH); pinMode(X_ENABLE_PIN, OUTPUT);
+  digitalWrite(Y_ENABLE_PIN, HIGH); pinMode(Y_ENABLE_PIN, OUTPUT);
+  digitalWrite(Z_ENABLE_PIN, HIGH); pinMode(Z_ENABLE_PIN, OUTPUT);
+  digitalWrite(E0_ENABLE_PIN, HIGH); pinMode(E0_ENABLE_PIN, OUTPUT);
+  remoteBegin();
+  thermalBegin();
+  buzzerBegin();
+  dispBegin();
+  ledsBegin();
+  delay(30);                                   // laisse le tirage haut se stabiliser
+#ifdef FORCE_APP
+  appMode = (AppMode)FORCE_APP;                // mode imposé à la compilation : pas de menu
+#else
+  if (modeBtn()) appMode = serviceMenu();      // bouton maintenu au démarrage = mode service
+#endif
+  ledsOff();                                   // la suite (jeu) repeint le bandeau à sa façon
+  dispSetColor(255, 255, 255);                 // texte blanc par défaut (le menu l'avait peut-être coloré)
+
+  Serial.begin(115200);
+  serialReady = true;
+  { uint32_t w = (appMode == APP_SMASH) ? SERIAL_WAIT_MS : 3000;   // test / homing : laisse le temps d'ouvrir le moniteur
+    uint32_t t0 = millis(); while (!Serial.dtr() && (millis() - t0) < w) { remoteTick(); delay(1); } }
+  if (appMode >= APP_COUNT) { faultLatched = true; dispPrint("ERR"); return; }
+  Serial.println(F("SMASH MAKERS FIN DEV - Y53099 ZMIN13000 ZMAX14000 - SERVICE VALIDE - PROTOCOLE 9"));
+  Serial.println(F("TMC UART PRIORITE=0 ; TIMER STEP PRIORITE=1 ; CRC NON IGNORE"));
+  Serial.print(F("SMASH MAKERS - mode : ")); Serial.println(APP_NAMES[appMode]);
+  pinMode(BTN_1P_PIN, INPUT_PULLUP); pinMode(BTN_2P_PIN, INPUT_PULLUP);
+  while (appMode == APP_SETTINGS) { settingsMenu(); appMode = serviceMenu(); }
+  if (appMode == APP_ZERO) {
+    dispPrint("ZERO?");
+    Serial.println(F("ZERO manuel : placer TOUS les axes a leur origine physique. Appui long pour confirmer."));
+    referenceValid = readPress(APP_ZERO, 0) == PRESS_LONG;
+    appMode = APP_SMASH;
+  }
+  if (appMode == APP_DISPLAY || appMode == APP_LIGHTS) return; // moteurs toujours désactivés
+
+  // 1) Broches moteurs ; ENABLE actif à l'état BAS, mis AVANT la config des drivers
+  pinMode(X_STEP_PIN, OUTPUT);  pinMode(X_DIR_PIN, OUTPUT);  pinMode(X_ENABLE_PIN, OUTPUT);
+  pinMode(Y_STEP_PIN, OUTPUT);  pinMode(Y_DIR_PIN, OUTPUT);  pinMode(Y_ENABLE_PIN, OUTPUT);
+  pinMode(Z_STEP_PIN, OUTPUT);  pinMode(Z_DIR_PIN, OUTPUT);  pinMode(Z_ENABLE_PIN, OUTPUT);
+  pinMode(E0_STEP_PIN, OUTPUT); pinMode(E0_DIR_PIN, OUTPUT); pinMode(E0_ENABLE_PIN, OUTPUT);
+  digitalWrite(X_ENABLE_PIN, HIGH);
+  digitalWrite(Y_ENABLE_PIN, HIGH);
+  digitalWrite(Z_ENABLE_PIN, HIGH);
+  digitalWrite(E0_ENABLE_PIN, HIGH);
+
+  // 2) Drivers TMC2209 (résultat du test affiché sur l'afficheur)
+  dispPrint("TMC?");
+  setupTMC2209();
+  thermalUartReady=true;
+  if (driverOK[0] && driverOK[1] && driverOK[2] && driverOK[3]) beep(1500, 100);  // bip aigu : tout répond
+  else beep(300, 600);                                                              // bip grave : un driver muet
+  idleMs(2500);                      // laisse lire les 4 chiffres (X Y Z E0)
+
+  // 3) Entrées et interruptions des encodeurs
+  pinMode(BTN_1P_PIN, INPUT_PULLUP);
+  pinMode(BTN_2P_PIN, INPUT_PULLUP);
+  pinMode(J1_ENC_A, INPUT_PULLUP); pinMode(J1_ENC_B, INPUT_PULLUP);
+  pinMode(J2_ENC_A, INPUT_PULLUP); pinMode(J2_ENC_B, INPUT_PULLUP);
+  quadDecoder[0].reset(digitalRead(J1_ENC_A) == HIGH, digitalRead(J1_ENC_B) == HIGH);
+  quadDecoder[1].reset(digitalRead(J2_ENC_A) == HIGH, digitalRead(J2_ENC_B) == HIGH);
+  attachInterrupt(digitalPinToInterrupt(J1_ENC_A), handleEncoderJ1, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(J1_ENC_B), handleEncoderJ1, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(J2_ENC_A), handleEncoderJ2, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(J2_ENC_B), handleEncoderJ2, CHANGE);
+#ifdef MENU_TEST
+  menuTestRun();   // ne revient jamais : banc de test du menu, sans moteur
+#endif
+
+  if (faultLatched) { stopAllDrivers(); dispPrint("ERR"); return; }
+
+  if (appMode == APP_ENCODER) {
+    astraAudio.stop();
+    // Seuls les deux moteurs de raquette sont activés si leur driver répond.
+    digitalWrite(X_ENABLE_PIN, driverOK[0] ? LOW : HIGH);
+    digitalWrite(E0_ENABLE_PIN, driverOK[3] ? LOW : HIGH);
+    dispPrint(driverOK[0] && driverOK[3] ? "ENC" : "ERR");
+    Serial.println(F("ENC : J1 -> X, J2 -> E0 ; pas de homing, excursion +/-32000 micro-pas, gain 16. Moteurs libres uniquement."));
+    Serial.println(F("Test a vide hors structure uniquement. Appui long : redemarrage."));
+    stopIsArmed=true;motionStartFromCurrent();
+    return; // aucun homing, resetBall ou mouvement automatique
+  }
+
+
+#ifdef SMASH_AI_BENCH
+  paused=true;referenceValid=false;stopAllDrivers();
+#ifdef SMASH_J1_BENCH
+  Serial.println("SMASH MAKERS TEST CODEUR J1 VS IA J2 - SKR SEULE - BOUTON 1P SERVICE - RUN USB POUR HOME - AUCUN MOUVEMENT AU DEMARRAGE");return;
+#else
+  Serial.println("SMASH MAKERS R4 SANS TIMEOUT IA22000 UARTFIX SENDDELAY2 Y51755 - RUN USB - AUCUN MOUVEMENT AU DEMARRAGE");return;
+#endif
+#endif
+#ifdef HOMING_SEQUENCE_BENCH
+  paused=true;referenceValid=false;stopAllDrivers();
+  Serial.println(F("TEST HOMING PAR PAIRES : ATTENTE RUN USB. AUCUN MOUVEMENT AU DEMARRAGE."));
+  Serial.println(F("X/E0 MIN ENSEMBLE -> MAX ; Y/Z MIN ENSEMBLE -> CENTRE ; X/E0 CENTRE."));
+  dispPrint("RUN USB");return;
+#endif
+  if (appMode == APP_DIAG || appMode == APP_TEST) { dispPrint(appMode == APP_DIAG ? "DIAG" : "ARM?"); return; }
+  if (appMode == APP_SMASH && !calibrationLoaded) {
+    stopAllDrivers();
+    dispPrint("CALIBRER HOME");
+    Serial.println(F("Calibration absente : service HOME ou commande CALIBRATE avant le jeu."));
+    return;
+  }
+  if (homingEnabled()) {
+#ifdef HOME_WITHOUT_SYNC
+    // Homing des la mise sous tension, sans attendre l'ESP32 (la synchronisation est attendue APRES le homing).
+    if (faultLatched) { stopAllDrivers();dispPrint("ERR");return; }
+    dispPrint("HOME");
+#else
+    const uint32_t syncStart = millis();
+    while (!gamePeerReady() && millis() - syncStart < 90000 && !faultLatched) {
+      dispPrint("SYNCHRO");modeButtonTick();delay(1);
+    }
+    if (!gamePeerReady() || faultLatched) { stopAllDrivers();dispPrint("SYNC / HOME");return; }
+#endif
+    if (!(driverOK[0] && driverOK[1] && driverOK[2] && driverOK[3])) {
+      faultLatched = true; dispPrint("ERR"); stopAllDrivers(); return;
+    }
+    digitalWrite(X_ENABLE_PIN, LOW); digitalWrite(Y_ENABLE_PIN, LOW);
+    digitalWrite(Z_ENABLE_PIN, LOW); digitalWrite(E0_ENABLE_PIN, LOW);
+  }
+  const bool manuallyReferenced = referenceValid;
+  thermalExclusive=true;fanWrite(100);
+  performHoming();
+  thermalExclusive=false;
+  referenceValid = homingEnabled() ? homingSucceeded : manuallyReferenced;
+  if (homingEnabled() && !referenceValid) { faultLatched = true; stopAllDrivers(); dispPrint("ERR"); return; }
+  if (appMode == APP_HOMING) { stopAllDrivers(); dispPrint("DONE"); return; }
+  if (!referenceValid) { stopAllDrivers(); dispPrint("REF?"); return; }
+  if (!(driverOK[0] && driverOK[1] && driverOK[2] && driverOK[3])) {
+    faultLatched = true; stopAllDrivers(); dispPrint("ERR"); return;
+  }
+#ifdef HOME_WITHOUT_SYNC
+  if (appMode == APP_SMASH && !gamePeerReady()) {   // homing fait : on laisse le temps a l'ESP32 de se synchroniser
+    const bool wasPaused = paused;
+    paused = true;                                  // aucun mouvement pendant l'attente (modeButtonTick ne doit pas piloter les axes)
+    const uint32_t syncStart = millis();
+    while (!gamePeerReady() && millis() - syncStart < 90000 && !faultLatched) {
+      dispPrint("SYNCHRO");modeButtonTick();delay(1);
+    }
+    paused = wasPaused;
+  }
+#endif
+  if(appMode==APP_SMASH&&!gamePeerReady()){paused=true;awaitingArm=true;stopAllDrivers();dispPrint("SYNC / ARM");return;}
+  digitalWrite(X_ENABLE_PIN, LOW); digitalWrite(Y_ENABLE_PIN, LOW);
+  digitalWrite(Z_ENABLE_PIN, LOW); digitalWrite(E0_ENABLE_PIN, LOW);
+  resetBall(gameServer());
+  if (appMode == APP_SMASH) { motionStartFromCurrent(); updateScoreboard(); }
+}
+
+void loop() {
+  // Service motion before preparing a DMA frame or handling the UI.
+  if (stepEngine.begun && !paused && !faultLatched) {
+    if (appMode == APP_ENCODER) motionControlTick(true);
+    else if (appMode == APP_SMASH && referenceValid) motionControlTick(false);
+  }
+  stepEngine.context=1;modeButtonTick();
+  stepEngine.context=2;controlsTick();
+  stepEngine.context=3;serialTick();
+  if (faultLatched) { stopAllDrivers(); return; }
+  if(appMode==APP_SMASH){multiGameTick();if(!paused)astraTick();}
+  switch (appMode) {
+    case APP_SMASH:
+      checkButtons();
+      if (!referenceValid || paused) { astraAudio.stop(); break; }
+#ifdef SMASH_AI_BENCH
+      stepEngine.context=5;aiBenchTick();
+#endif
+      stepEngine.context=6;updateAI();
+      stepEngine.context=7;updateBallPhysics();
+      stepEngine.context=8;updateMotors();
+      stepEngine.context=9;stallGuardTick();
+      updateLeds();
+      dispAnimate();
+      updateScoreboard();
+      break;
+
+    case APP_ENCODER:
+      encoderTestTick();
+      break;
+
+    case APP_DIAG:
+      diagnosticsTick();
+      break;
+    case APP_LIGHTS:
+      lightsTestTick();
+      break;
+    case APP_HOMING:
+      idleMs(1000);   // mode calibration du homing : tout se passe dans setup()
+      break;
+
+    case APP_DISPLAY:
+      astraDisplayDemo();
+      break;
+
+    case APP_TEST:
+    default:
+      // Un appui 2P lance un seul cycle ; chaque axe est testé séparément.
+      if (button2Edge) {
+        Serial.println(F("TEST : raquettes et balle doivent etre au milieu, excursion relative 200 micro-pas."));
+        dispPrint("TEST"); thermalExclusive=true;fanWrite(100); motorTest(); thermalExclusive=false;stopAllDrivers();dispPrint("ARM?");
+      }
+      break;
+    case APP_SETTINGS:
+    case APP_ZERO:
+      stopAllDrivers();
+      break;
+  }
+}
+
+

@@ -84,6 +84,15 @@ static bool awaitingArm = false;
 static volatile uint32_t encoderCount[2] = {0, 0};
 static volatile int8_t encoderDirection[2] = {0, 0};
 static bool button1Edge = false, button2Edge = false, selectModeEdge = false;
+// Menu par encodeurs : crans cumules (1 cran = 1 periode A/B) ; MENU_ENC_STEPS crans = un changement de choix.
+#ifndef MENU_ENC_STEPS
+#define MENU_ENC_STEPS 40
+#endif
+#ifndef MENU_ENC_INVERT
+#define MENU_ENC_INVERT 0   // 0 = sens horaire -> choix suivant ; 1 = inverse
+#endif
+static volatile int16_t menuTurn = 0; // menuTurn > 0 = sens HORAIRE = choix suivant
+static inline bool encoderMenuActive();
 static MotionRamp ramps[4];
 static void togglePause();
 static void serialTick();
@@ -199,6 +208,12 @@ static inline bool sgDebug()          { return appMode == APP_HOMING; }         
 // Encodeurs LPD3806 600 P/R : le code compte ~600 impulsions par tour.
 // Pas moteur ajoutés par impulsion : 6 -> un tour de molette traverse la table
 // (course raquette = 3600 pas) ; 12 -> un demi-tour ; 3 -> deux tours.
+#ifndef ENCODER_SENSITIVITY_J1
+  #define ENCODER_SENSITIVITY_J1 ENCODER_SENSITIVITY
+#endif
+#ifndef ENCODER_SENSITIVITY_J2
+  #define ENCODER_SENSITIVITY_J2 ENCODER_SENSITIVITY
+#endif
 #ifndef ENCODER_SENSITIVITY
   #define ENCODER_SENSITIVITY 16
 #endif
@@ -1068,11 +1083,20 @@ static void encoderTestTick() {
 // consécutives dans le même sens, donc un parasite sur une ligne (aller puis retour) s'annule.
 static makers::QuadDecoder quadDecoder[2];
 
+static inline bool encoderMenuActive() {
+#ifdef SMASH_J1_BENCH
+  return false;
+#else
+  return appMode == APP_SMASH && !faultLatched && gameMenu.stage != makers::PLAYING && gameMenu.stage != makers::INTRO;
+#endif
+}
+
 void handleEncoderJ1() {
   const int8_t step = quadDecoder[0].update(digitalRead(J1_ENC_A) == HIGH, digitalRead(J1_ENC_B) == HIGH);
   if (!step) return;
   const int direction = step * (settings.reverse[0] ? -1 : 1);
   encoderCount[0] += direction; encoderDirection[0] = direction;
+  if (encoderMenuActive()) { menuTurn += MENU_ENC_INVERT ? direction : -direction; return; }
   if (paused || faultLatched || (appMode==APP_SMASH&&gameMenu.stage!=makers::PLAYING)) return;
   if (appMode != APP_SMASH && appMode != APP_ENCODER) return;
   if (appMode == APP_ENCODER) { encoderTestInput(0, direction); return; }
@@ -1087,6 +1111,7 @@ void handleEncoderJ2() {
   if (!step) return;
   const int direction = step * (settings.reverse[1] ? -1 : 1);
   encoderCount[1] += direction; encoderDirection[1] = direction;
+  if (encoderMenuActive()) { menuTurn += MENU_ENC_INVERT ? direction : -direction; return; }
   if (paused || faultLatched || (appMode==APP_SMASH&&gameMenu.stage!=makers::PLAYING)) return;
   if (appMode != APP_SMASH && appMode != APP_ENCODER) return;
   if (appMode == APP_ENCODER) { encoderTestInput(1, direction); return; }
@@ -1170,9 +1195,20 @@ void checkButtons() {
 #ifdef SMASH_J1_BENCH
   const bool menuEdge=false; // banc J1 contre IA : pas de menu, le bouton de sélection est ignoré
 #else
-  const bool menuEdge=selectModeEdge;
+  bool menuEdge=selectModeEdge;int8_t menuDir=1;
+  {
+    static uint32_t lastMenuTurn=0;
+    if(!encoderMenuActive()||uint32_t(millis()-gameMenu.since)<1500){menuTurn=0;} // 1,5 s de garde apres chaque changement d'etape (raquettes encore tournees en fin de match)
+    else{
+      noInterrupts();int16_t t=menuTurn;interrupts();
+      if(t>=MENU_ENC_STEPS||t<=-MENU_ENC_STEPS){
+        noInterrupts();menuTurn=0;interrupts();
+        if(uint32_t(millis()-lastMenuTurn)>=250){menuEdge=true;menuDir=t>0?1:-1;lastMenuTurn=millis();}
+      }
+    }
+  }
 #endif
-  auto action=gameMenu.input(menuEdge,button1Edge&&(!canStart||ready),button2Edge&&(!canStart||ready),millis());
+  auto action=gameMenu.input(menuEdge,button1Edge&&(!canStart||ready),button2Edge&&(!canStart||ready),millis(),menuDir);
   selectedGameMode=GameMode(gameMenu.players);
   if(action==makers::SHOW_MENU){
     astraAudio.stop();
@@ -1386,10 +1422,76 @@ static void aiBenchTick(){
 }
 #endif
 #include "service_runtime.h"
+#ifdef MENU_TEST
+// ---------------------------------------------------------------------------
+//  TEST MENU PAR ENCODEURS (env skr_menu_test) : aucun moteur, aucun homing.
+//  Encodeurs -> choix du jeu / des joueurs, boutons 1P/2P -> validation, l'ESP32 recoit
+//  l'etat (jeu, etape, mode) et l'affiche. Moniteur serie 115200 : trace de chaque evenement.
+//  Le match est simule : 15 s apres le lancement on passe aux RESULTATS, puis un encodeur
+//  ramene au choix du jeu. Serie : R = retour au choix du jeu.
+// ---------------------------------------------------------------------------
+static const char *menuTestAi(uint8_t players) { return players == 1 ? "IA = J2" : players == 3 ? "IA = J1" : "pas d'IA (2 humains)"; }
+static const char *menuTestStage(uint8_t s) {
+  static const char *const n[] = {"CHOIX JEU", "CHOIX JOUEURS", "INTRO", "PARTIE (simulee)", "RESULTATS"};
+  return s < 5 ? n[s] : "?";
+}
+static void menuTestRun() {
+  appMode = APP_SMASH; paused = false; faultLatched = false;
+  stopAllDrivers();
+  // Moteurs coupes : on declare l'origine "valide" UNIQUEMENT pour que l'ESP32 affiche le menu (sinon ecran REFERENCE).
+  // Aucun mouvement n'est possible en banc de test : motionControlTick n'est jamais appele.
+  referenceValid = true; remoteMessage("");
+  gameMenu = makers::Selector();
+  currentMode = MODE_DEMO; selectedGameMode = MODE_1PLAYER;
+  Serial.println(F("=== TEST MENU ENCODEURS (moteurs coupes) ==="));
+  Serial.print(F("Seuil : ")); Serial.print(MENU_ENC_STEPS); Serial.println(F(" crans par changement. J1/J2 : valider. R : retour au choix du jeu."));
+  uint32_t lastStatus = 0, lastTurn = 0, playStart = 0;
+  uint32_t lastCnt[2] = {encoderCount[0], encoderCount[1]};
+  uint8_t lastStage = 255; uint8_t lastGame = 255; uint8_t lastPlayers = 255;
+  for (;;) {
+    remoteTick(); controlsTick();
+    const uint32_t now = millis();
+    while (Serial.available()) { int c = Serial.read(); if (c == 'R' || c == 'r') { gameMenu.stage = makers::CHOOSE_GAME; gameMenu.since = now; Serial.println(F("RESET -> CHOIX JEU")); } }
+    bool menuEdge = selectModeEdge; int8_t dir = 1;
+    if (!encoderMenuActive() || uint32_t(now - gameMenu.since) < 1500) { menuTurn = 0; }
+    else {
+      noInterrupts(); int16_t t = menuTurn; interrupts();
+      if (t >= MENU_ENC_STEPS || t <= -MENU_ENC_STEPS) {
+        noInterrupts(); menuTurn = 0; interrupts();
+        if (uint32_t(now - lastTurn) >= 250) { menuEdge = true; dir = t > 0 ? 1 : -1; lastTurn = now; }
+      }
+    }
+    const auto action = gameMenu.input(menuEdge, button1Edge, button2Edge, now, dir);
+    selectedGameMode = GameMode(gameMenu.players);
+    if (action == makers::START_MATCH) { currentMode = selectedGameMode; gameSession.begin(gameMenu.active, now); visualPhaseAt = now; astraEvent(Sfx::BOOT); }
+    if (action == makers::SHOW_MENU || action == makers::SHOW_PLAYERS) currentMode = MODE_DEMO;
+    if (gameMenu.tick(now)) playStart = now;
+    if (gameMenu.stage == makers::PLAYING && playStart && uint32_t(now - playStart) > 15000) { gameMenu.result(now); playStart = 0; }
+    if (gameMenu.stage != lastStage || gameMenu.selected != lastGame || gameMenu.players != lastPlayers) {
+      lastStage = gameMenu.stage; lastGame = gameMenu.selected; lastPlayers = gameMenu.players;
+      Serial.print(F("[")); Serial.print(now); Serial.print(F(" ms] ETAPE=")); Serial.print(menuTestStage(gameMenu.stage));
+      Serial.print(F(" | JEU=")); Serial.print(makers::profile(gameMenu.selected).name);
+      Serial.print(F(" | JOUEURS=")); Serial.print(gameMenu.players == 1 ? F("SOLO J1") : gameMenu.players == 3 ? F("SOLO J2") : F("DUEL"));
+      Serial.print(F(" | ")); Serial.println(menuTestAi(gameMenu.players));
+    }
+    if (now - lastStatus > 1000) {
+      lastStatus = now;
+      noInterrupts(); uint32_t c0 = encoderCount[0], c1 = encoderCount[1]; interrupts();
+      if (c0 != lastCnt[0] || c1 != lastCnt[1]) {
+        Serial.print(F("ENC J1=")); Serial.print((int32_t)c0); Serial.print(F(" J2=")); Serial.print((int32_t)c1);
+        Serial.print(F(" | ESP32 ")); Serial.println(remotePeerReady() ? F("synchro OK") : F("NON synchronise"));
+        lastCnt[0] = c0; lastCnt[1] = c1;
+      }
+    }
+    scoreNeedsUpdate = true;
+  }
+}
+#endif
+
 void setup() {
   // 0) Mode choisi AVANT toute configuration des drivers (StealthChop / StallGuard en dépendent).
   //    Bouton, buzzer, afficheur et LEDs sont les seuls éléments utilisés par le menu service.
-  settings.sensitivity[0] = settings.sensitivity[1] = ENCODER_SENSITIVITY;
+  settings.sensitivity[0] = ENCODER_SENSITIVITY_J1; settings.sensitivity[1] = ENCODER_SENSITIVITY_J2;
   settings.matrixBrightness = MATRIX_BRIGHTNESS;
   loadCalibration();
   pinMode(MODE_BTN_PIN, INPUT_PULLUP);
@@ -1460,6 +1562,9 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(J1_ENC_B), handleEncoderJ1, CHANGE);
   attachInterrupt(digitalPinToInterrupt(J2_ENC_A), handleEncoderJ2, CHANGE);
   attachInterrupt(digitalPinToInterrupt(J2_ENC_B), handleEncoderJ2, CHANGE);
+#ifdef MENU_TEST
+  menuTestRun();   // ne revient jamais : banc de test du menu, sans moteur
+#endif
 
   if (faultLatched) { stopAllDrivers(); dispPrint("ERR"); return; }
 

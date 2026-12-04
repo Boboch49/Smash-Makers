@@ -17,9 +17,21 @@ struct DebouncedButton {
 
 struct RuntimeSettings {
   int sensitivity[2] = {6, 6};
-  bool reverse[2] = {false, false};
+  #ifndef ENCODER_REVERSE_J1
+  #define ENCODER_REVERSE_J1 0
+#endif
+#ifndef ENCODER_REVERSE_J2
+  #define ENCODER_REVERSE_J2 0
+#endif
+  bool reverse[2] = {ENCODER_REVERSE_J1 != 0, ENCODER_REVERSE_J2 != 0};
   uint8_t matrixBrightness = 10, stripBrightness = 100;
-  uint16_t speed = 22000, acceleration = Mechanical::ACCELERATION;
+  #ifndef GAME_SPEED
+  #define GAME_SPEED 22000
+#endif
+#ifndef GAME_ACCEL
+  #define GAME_ACCEL Mechanical::ACCELERATION
+#endif
+  uint16_t speed = GAME_SPEED, acceleration = GAME_ACCEL;
   uint32_t jerk = 400000;
   uint16_t ledBudgetMa = 10000, otherLoadsMa = 2000;
 };

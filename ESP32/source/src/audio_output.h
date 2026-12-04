@@ -1,4 +1,10 @@
 #pragma once
+#ifndef AUDIO_MASTER_VOLUME
+#define AUDIO_MASTER_VOLUME 65   // volume general 0..100
+#endif
+#ifndef AUDIO_CODEC_VOLUME
+#define AUDIO_CODEC_VOLUME 85    // volume du codec ES8311 0..100
+#endif
 #include <Arduino.h>
 #include <driver/i2s.h>
 #include <freertos/queue.h>
@@ -23,7 +29,7 @@ class AudioOutput {
   };
   QueueHandle_t messages = nullptr;
   ES8311 codec;
-  std::atomic<unsigned> masterVolume{65};
+  std::atomic<unsigned> masterVolume{AUDIO_MASTER_VOLUME};
   QueueHandle_t mediaStates=nullptr;
   const strange::View* mediaView=nullptr;
   QueueHandle_t hockeyStates=nullptr;
@@ -86,7 +92,7 @@ public:
     pinMode(AUDIO_ENABLE_PIN, OUTPUT);
     digitalWrite(AUDIO_ENABLE_PIN, LOW);
     if (!codec.begin(AUDIO_SDA_PIN, AUDIO_SCL_PIN, 400000) ||
-        !codec.setVolume(85) || !codec.setBitsPerSample(16) ||
+        !codec.setVolume(AUDIO_CODEC_VOLUME) || !codec.setBitsPerSample(16) ||
         !codec.enableMicrophone(false)) return false;
     i2s_config_t config{};
     config.mode = static_cast<i2s_mode_t>(I2S_MODE_MASTER | I2S_MODE_TX);
