@@ -244,7 +244,7 @@ Projet partagé pour un **usage non commercial uniquement** : **toute vente est 
 
 ## ⚖️ Crédits et droits
 
-**Smash-Makers est le projet de Cédric Boboch.**
+**Smash-Makers est le projet de Cédric Boboch. Inspirer de Márk Polák **
 
 **© 2026 Cédric Boboch — Création, conception et développement de Smash-Makers.** Ses créations originales sont partagées sous les licences non commerciales décrites dans [LICENSE.md](LICENSE.md). Les composants, musiques, personnages ou documents provenant de tiers conservent leurs licences et droits respectifs. Ce dépôt ne donne pas d'autorisation générale de redistribution d'œuvres tierces.
 
