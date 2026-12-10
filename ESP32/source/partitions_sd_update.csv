@@ -1,7 +1,0 @@
-# Table de partitions a deux emplacements d'application (mise a jour par carte SD).
-# Flash 32 Mo : chaque emplacement fait 3 Mo (taille maximale du firmware).
-# Name,   Type, SubType, Offset,   Size,     Flags
-nvs,      data, nvs,     0x9000,   0x5000,
-otadata,  data, ota,     0xe000,   0x2000,
-app0,     app,  ota_0,   0x10000,  0x300000,
-app1,     app,  ota_1,   0x310000, 0x300000,
