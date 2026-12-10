@@ -47,6 +47,8 @@ Le classique revisité en version mécanique :
 - Victoire en **2 sets gagnants**.
 - Jeu à un ou deux joueurs.
 
+🎥 **Partie IA contre IA** (partie rapide en 2 points, rebonds arrondis à 50 cm/s), filmée le 10/12/2026 sur la mécanique, sans le meuble : [regarder la vidéo (54 s)](media/videos/Smash_Makers_IA_contre_IA_2026-12-10.mp4)
+
 ### 2. Smash Hockey — Match chronométré
 
 ![Smash Hockey V15](media/animations/02_smash_hockey_v15.gif)
