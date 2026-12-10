@@ -10,7 +10,7 @@ Ce dépôt public présente le projet **Smash-Makers V15 (18 novembre 2026)**, c
 - Documentation propre au projet.
 - Pièces du système magnétique (porte-aimants, raquettes, balle, coulisseau) en STEP/STL, dossier `mecanique/aimants-neodyme/` — à valider par essai.
 - **Sources PlatformIO et images de firmware ESP32-S3**, disponibles dans le dossier `ESP32/` et son archive ZIP.
-- **Code source PlatformIO et firmware compilé du jeu pour la SKR** (`SKR/source/` et `SKR/firmware/firmware.bin`).
+- **Code source PlatformIO et firmware compilé du jeu pour la SKR** (`outils/Smash_Makers_Studio/SKR/` ; ancien firmware V15 dans `SKR/firmware/firmware.bin`).
 
 ## Contenu exclu
 

@@ -24,7 +24,7 @@ Deux matrices LED RGB HUB75 P2.5 de 64 × 32 pixels côte à côte forment un af
 - Synchronisation série **UART**.
 - Carte fille **EXP1 V12 THT** (une couche, composants traversants), commandée et pas encore testée.
 
-**Logiciel partagé :** [sources et firmware ESP32-S3](../ESP32/README.md), y compris la [distribution V15 en ZIP](../ESP32/ESP32_V15_SOURCE_ET_FIRMWARE_SANS_SKR.zip). Le [code source et le firmware SKR Mini E3 V3](../SKR/source/) sont aussi publics.
+**Logiciel partagé :** [Smash Makers Studio](../outils/Smash_Makers_Studio/), avec toutes les sources ESP32-S3 et SKR Mini E3 V3 ; [documentation ESP32-S3](../ESP32/README.md).
 
 ## État de validation
 
