@@ -2,7 +2,7 @@
 
 **Un jeu d'arcade électromécanique imaginé par un grand enfant… qui a grandi sans perdre l'envie de jouer.** ❤️
 
-**Projet V15 — 18 novembre 2026** · *Prototype en développement*
+**Projet — 18 novembre 2026** · *Prototype en développement*
 
 **Créateur, concepteur et développeur : Cédric Boboch**
 
