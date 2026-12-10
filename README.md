@@ -244,7 +244,9 @@ Projet partagé pour un **usage non commercial uniquement** : **toute vente est 
 
 ## ⚖️ Crédits et droits
 
-**Smash-Makers est le projet de Cédric Boboch. Inspirer de Márk Polák **
+**Smash-Makers est le projet de Cédric Boboch, inspiré du travail de Márk Polák.**
+
+🙏 **Merci à Márk Polák** pour son aide sur le code de trajectoire ([projet ping](https://github.com/TheOnlyBeardedBeast/ping)) : son approche — chaque axe de la balle piloté séparément, avec des rebonds arrondis comme sur la table d'arcade Atari — a inspiré la trajectoire de la balle de Smash-Makers (rebonds arrondis, 10/12/2026).
 
 **© 2026 Cédric Boboch — Création, conception et développement de Smash-Makers.** Ses créations originales sont partagées sous les licences non commerciales décrites dans [LICENSE.md](LICENSE.md). Les composants, musiques, personnages ou documents provenant de tiers conservent leurs licences et droits respectifs. Ce dépôt ne donne pas d'autorisation générale de redistribution d'œuvres tierces.
 

@@ -14,6 +14,10 @@ Cédric Boboch est à l'origine du développement du jeu, de ses trois modes (Sm
 
 Concernant la mécanique actuelle, **Cédric Boboch précise avoir repris et redessiné entièrement la conception de A à Z**. Les plans détaillés correspondants seront publiés uniquement après vérification de leur provenance et de leur contenu.
 
+## Remerciements
+
+🙏 **Merci à Márk Polák** pour son aide sur le code de trajectoire ([projet ping](https://github.com/TheOnlyBeardedBeast/ping)) : son approche — chaque axe de la balle piloté séparément, avec des rebonds arrondis comme sur la table d'arcade Atari — a inspiré la trajectoire de la balle de Smash-Makers (rebonds arrondis, 10/12/2026).
+
 ## Droits
 
 **© 2026 Cédric Boboch — Smash-Makers.**
