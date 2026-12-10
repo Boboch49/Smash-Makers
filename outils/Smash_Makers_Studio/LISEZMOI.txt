@@ -34,10 +34,3 @@ LOGO : logo_arcade_makers.png (affiche en haut a gauche). Licence du projet : us
 ENGLISH
 Run Lancer_Studio.bat. Pick your language top right (10 available). Tabs: SKR settings, ESP32 sound, tests, final game (.bin build).
 ESP32: first flash over USB from the Studio (partition table changes), then updates by SD card: copy the .bin to <SD>\MAJ\firmware.bin, the ESP32 installs it at boot and deletes it. No file = normal start. SD media keep working.
-
---- SD de l'ESP32 : tout automatique / SD: fully automatic ---
-Onglet "Jeu final" : cochez "reecrire TOUTE la SD automatiquement". Apres chaque compilation ESP32 (variante SD),
-la SD choisie en bas est effacee puis reecrite : medias (dossier carte_sd a cote du Studio, sinon telecharges depuis
-GitHub) + MAJ\firmware.bin. Seuls les lecteurs amovibles (< 70 Go) sont touches. SD en FAT32.
-Tab "Jeu final": tick the auto-rewrite box; after each ESP32 SD-variant build the selected removable SD is wiped and
-rewritten (media from a carte_sd folder or downloaded from GitHub + MAJ\firmware.bin).
