@@ -7,18 +7,7 @@ Ce dossier est destiné **uniquement à la carte Waveshare ESP32-S3 RGB Matrix**
 ## Organisation
 
 - [`../outils/Smash_Makers_Studio/ESP32/`](../outils/Smash_Makers_Studio/ESP32/) : projet PlatformIO ESP32-S3 actuel (`platformio.ini` et `src/`, ressources intégrées comprises).
-- `firmware/` : fichiers de flashage **ESP32-S3 uniquement** de l'archive V15 (ancienne version), pas du contrôleur SKR.
 - `carte-sd/` : structure de la carte microSD.
-
-## Fichiers de firmware ESP32-S3
-
-- [Image flash complète — flash_complete.bin](firmware/flash_complete.bin)
-- [Programme — firmware.bin](firmware/firmware.bin)
-- [Bootloader — bootloader.bin](firmware/bootloader.bin)
-- [Partitions — partitions.bin](firmware/partitions.bin)
-- [boot_app0.bin](firmware/boot_app0.bin)
-
-**Ne jamais envoyer ces fichiers sur le contrôleur SKR.**
 
 ## Matériel
 
@@ -39,9 +28,7 @@ Pour les variantes de diagnostic, voir les environnements secondaires dans `outi
 
 **Attention :** un firmware incorrect ou une configuration flash incompatible peut rendre la carte temporairement inutilisable. Vérifier la référence du matériel, le port USB et les options du système avant toute opération.
 
-La version `flash_complete.bin` est une image flash complète ESP32-S3. Avec `esptool` compatible, placer l'image à l'adresse **0x0** sur l'ESP32-S3, selon les spécifications matérielles. Ne jamais utiliser ces binaires sur la SKR.
-
-Les images séparées (`bootloader.bin`, `partitions.bin`, `boot_app0.bin`, `firmware.bin`) nécessitent des adresses de flash cohérentes avec la table de partitions et les réglages PlatformIO : **ne pas deviner leurs adresses**.
+Aucun firmware précompilé n'est fourni : compiler et téléverser depuis le Studio. **Premier flash obligatoire par USB** (bouton « Téléverser l'ESP32 »), ensuite mise à jour possible par carte SD (variante `waveshare_game_sd`, voir le [LISEZMOI du Studio](../outils/Smash_Makers_Studio/LISEZMOI.txt)). Ne jamais envoyer un firmware ESP32 sur la SKR.
 
 Avant de flasher : débrancher la liaison UART vers la carte mécanique et sauvegarder les contenus nécessaires. La partie jeu intégrée utilise la **version 9 du protocole** : elle doit correspondre au logiciel déjà présent côté contrôleur mécanique, dont les sources sont dans `outils/Smash_Makers_Studio/SKR/`.
 
@@ -49,6 +36,6 @@ La structure de la carte microSD (trois thèmes) est publiée dans [carte-sd/](c
 
 ## Limites
 
-Les binaires de `firmware/` sont repris de l'archive V15. **Aucun code source ni binaire SKR** n'est compris dans le présent dossier.
+Ce dossier ne contient plus que la documentation ESP32-S3 et la structure de la carte microSD ; sources et compilation : [outils/Smash_Makers_Studio/](../outils/Smash_Makers_Studio/).
 
 © 2026 Cédric Boboch — parties originales Smash-Makers. Les bibliothèques et médias tiers restent soumis à leurs licences respectives.
