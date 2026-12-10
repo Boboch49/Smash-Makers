@@ -20,7 +20,12 @@ struct Tracker {
     float error=target-position;
     float prior=feedforwardInitialized?previousFeedforward:0;feedforwardInitialized=true;previousFeedforward=feedforward;
     float plannedAcceleration=clamp((feedforward-prior)/dt,-maxAcceleration,maxAcceleration);
-    float request=clamp(plannedAcceleration+64.f*error+16.f*(feedforward-velocity),-maxAcceleration,maxAcceleration);
+    // 64*e+16*(ff-v) = 16*(ff+4e-v). Loin de la cible, l'ecart de vitesse visee est en plus limite a ce
+    // qu'on peut encore freiner (sqrt(2*0.5*a*|e|)) : avant, a 50 cm/s avec 0,3 m/s2 la balle depassait sa
+    // cible de 10 a 20 cm et oscillait (TRACE 10/12/2026). Pres de la cible, comportement inchange.
+    const float reach=fminf(4.f*fabsf(error),sqrtf(maxAcceleration*fabsf(error)));
+    const float wanted=feedforward+(error<0?-reach:reach);
+    float request=clamp(plannedAcceleration+16.f*(wanted-velocity),-maxAcceleration,maxAcceleration);
     acceleration=approach(acceleration,request,maxJerk*dt);
     velocity=clamp(velocity+acceleration*dt,-maximum,maximum);
     // V27 test: no predictive slowing near limits; counter bounds remain active.
@@ -35,13 +40,27 @@ struct Tracker {
     dt = fminf(dt, 0.004f);
     target = clamp(target, low, high);
     const float error = target - position;
-    if (fabsf(error) < 0.45f && fabsf(feedforward) < 0.5f && fabsf(velocity) < 2) {
+    // PD direct sur l'acceleration (pas d'etage intermediaire "vitesse desiree" a rejoindre) :
+    // la version precedente calculait une vitesse cible puis limitait l'acceleration reelle pour la
+    // rejoindre - ce retard supplementaire entretenait une oscillation permanente (confirme par
+    // TRACE : cible fixe, chahut d'amplitude ~1300 pas sans aucun amortissement sur 8+ secondes).
+    // Ici l'acceleration est commandee directement depuis l'ecart ET la vitesse mesures (comme un
+    // ressort+amortisseur), sans etage de retard : a = Kp*ecart - Kd*vitesse, amorti au-dela du
+    // critique (Kd ~ 2*sqrt(Kp)*1.2) pour qu'il n'y ait structurellement pas de depassement.
+    // Loin de la cible l'ecart est enorme -> accel saturee a maxAcceleration (freinage/lancement
+    // brut, rien de visible de loin) ; pres de la cible le terme en vitesse freine fort et net.
+    if (fabsf(error) < 1.5f && fabsf(velocity) < 2) {
       reset(); return 0;
     }
-    // Correction de position sans pousser systématiquement à la vitesse maximale.
-    float desired = clamp(feedforward + 12.0f * error, -maximum, maximum);
-    // V27 test: no predictive slowing near limits.
-    const float requestedAcceleration = clamp(60.0f * (desired - velocity), -maxAcceleration, maxAcceleration);
+    // 80*e-40*v = 40*(2e-v) : on vise la vitesse 2*e, limitee a ce qu'on peut encore freiner avec la
+    // moitie de l'acceleration (marge pour le jerk). Pres de la cible : strictement le meme PD qu'avant.
+    // Loin : plus de depassement (avant : ~1 cm a 50 cm/s, bien plus avec les blocages de boucle).
+    // Gain 6 (avant 2) : pres de la cible la raquette rejoignait le codeur avec une constante de temps de
+    // 0,5 s (reaction molle). 6 = toujours sans depassement (simule), 1 cm en 0,23 s au lieu de 1,1 s.
+    // Freinage prevu a 35 % de l'acceleration (marge pour le jerk) : aucun depassement simule a 0,75 m/s2.
+    const float reach = fminf(6.0f * fabsf(error), sqrtf(0.7f * maxAcceleration * fabsf(error)));
+    const float wanted = error < 0 ? -reach : reach;
+    const float requestedAcceleration = clamp(40.0f * (wanted - velocity), -maxAcceleration, maxAcceleration);
     acceleration = approach(acceleration, requestedAcceleration, maxJerk * dt);
     velocity = clamp(velocity + acceleration * dt, -maximum, maximum);
     if ((position <= low && velocity < 0) || (position >= high && velocity > 0)) {

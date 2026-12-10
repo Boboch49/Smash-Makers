@@ -2,51 +2,90 @@
 #include <Arduino.h>
 #include <HardwareTimer.h>
 #include "motion_profile.h"
-#include "segment_line.h"
+#include "ball_motion.h"
 #include "mechanical_profile.h"
 
 // TIM2 réservé aux impulsions. TIM1 reste aux LED, TIM3/4 aux usages existants.
 class StepEngine {
 public:
-  static constexpr uint32_t frequency = 64000;
-  static_assert(2U*Mechanical::MAX_SPEED<=frequency,"STEP needs one low tick between pulses");
+  // 48 kHz (avant 64 kHz) : l'interruption mangeait la majorite du processeur (VIVANT TOURS=7..47 en 2 s).
+  // Axes en 1/8 : une impulsion physique tous les 2 pas comptes -> jusqu'a 47000 pas/s comptes (58 cm/s).
+  // Axes en 1/16 (mode codeurs, avant prise d'origine) : jusqu'a 24000 pas/s (un tick bas entre 2 impulsions).
+  static constexpr uint32_t frequency = 48000;
+  static constexpr uint32_t FULL_STEP_LIMIT = frequency / 2;
+  static constexpr uint32_t HALF_STEP_LIMIT = frequency - 1000;
+  static_assert(Mechanical::PADDLE_SPEED_LIMIT<=HALF_STEP_LIMIT&&Mechanical::BALL_SPEED_LIMIT<=HALF_STEP_LIMIT,"Vitesse 1/8 trop haute pour la frequence du moteur de pas");
   Motion::PulseAxis axes[4];
   volatile uint32_t emitted[4] = {};
   volatile bool stopRequested = false;
   volatile uint8_t context=0;
   bool begun = false;
-  Motion::SegmentLine segment;
-  uint8_t nextBallImpact=0;
+  // Balle en jeu : un profil par axe (Y = ball[0], Z = ball[1]), voir ball_motion.h.
+  Motion::BallAxisRun ball[2];
   volatile bool serveFollowMode=false;uint8_t serveOwner=0;
-  void stopServeFollow(){const uint32_t key=__get_PRIMASK();__disable_irq();serveFollowMode=false;__set_PRIMASK(key);}
-  bool startServeFollow(uint8_t player){
+  // Lisse le suivi balle/raquette : n'inverse le sens de l'axe Z (pont, plus lourd/2 moteurs) que si la
+  // raquette confirme ce nouveau sens plusieurs pas de suite, au lieu de recopier chaque micro-tremblement.
+  volatile int8_t serveFollowPendingDir=0;volatile uint8_t serveFollowPendingCount=0;
+  #ifndef SERVE_FOLLOW_HYSTERESIS
+  #define SERVE_FOLLOW_HYSTERESIS 2
+  #endif
+  void stopServeFollow(){const uint32_t key=__get_PRIMASK();__disable_irq();serveFollowMode=false;serveFollowPendingDir=0;serveFollowPendingCount=0;__set_PRIMASK(key);}
+  // expectedOffset = ecart Z balle - raquette quand la balle est en face (pas) : Z suit ensuite la raquette pas a pas.
+  bool startServeFollow(uint8_t player,int32_t expectedOffset){
     if(player!=1&&player!=2)return false;
     uint8_t axis=player==2?3:0;
     const uint32_t key=__get_PRIMASK();__disable_irq();
-    int32_t offset=axes[2].position-axes[axis].position;
-    bool ok=!segment.active&&(enabled&(1U<<axis))&&(enabled&4)&&offset>=-2&&offset<=2;
-    if(ok){segmentMode=false;serveOwner=axis;serveFollowMode=true;axes[axis].phase=0;}
+    int32_t offset=axes[2].position-axes[axis].position-expectedOffset;
+    bool ok=!ballMode&&(enabled&(1U<<axis))&&(enabled&4)&&offset>=-2&&offset<=2;
+    if(ok){serveOwner=axis;serveFollowMode=true;axes[axis].phase=0;}
     __set_PRIMASK(key);return ok;
   }
-  volatile bool segmentMode=false,segmentFault=false;
-  bool segmentBusy()const{return segment.active;}
-  void cancelSegment(){const uint32_t key=__get_PRIMASK();__disable_irq();segment.cancel();segmentMode=false;nextBallImpact=0;__set_PRIMASK(key);}
-  void advanceSegment(float dt){segment.advanceRate(dt);}
-  bool startSegment(int32_t tx,int32_t ty,float speed,float acceleration){
-    if(tx<lower[1]||tx>upper[1]||ty<lower[2]||ty>upper[2])return false;
-    int32_t x=axes[1].position,y=axes[2].position;
-    // V29 arcade test: constant vector speed through the whole leg, including junctions.
-    float cruise=fminf(speed,26076.81f);
-    const float dx=float(tx-x),dz=float(ty-y),length=sqrtf(dx*dx+dz*dz);
-    if(fabsf(dx)>.0001f)cruise=fminf(cruise,22000.f*length/fabsf(dx));
-    if(fabsf(dz)>.0001f)cruise=fminf(cruise,14000.f*length/fabsf(dz));
-    Motion::SegmentLine planned;if(!planned.begin(x,y,tx,ty,cruise,cruise,cruise,acceleration))return false;
+  // ballMode : la balle (Y/Z) est pilotee par ball[] dans l'interruption. segmentFault : pas hors limites.
+  volatile bool ballMode=false,segmentFault=false;
+  // Bit i = pilote de l'axe i reellement en 1/8 (confirme par UART) : une impulsion physique tous les
+  // 2 pas 1/16 comptes (positions paires). 0 pendant prises d'origine, tests et mode codeurs seul.
+  volatile uint8_t halfStepMask=0;
+  inline bool physicalPulse(unsigned i,int32_t position)const{return !(((halfStepMask>>i)&1U)&&(position&1));}
+  // ---- Balle : API appelee par la boucle principale (sections courtes protegees) ----
+  static uint32_t speedIncrement(float stepsPerSecond){return uint32_t(fminf(fmaxf(stepsPerSecond,0.f),float(HALF_STEP_LIMIT))*(4294967296.0f/frequency));}
+  static uint32_t accelIncrement(float stepsPerSecond2){return uint32_t(fmaxf(stepsPerSecond2,1.f)*(4294967296.0f/frequency/frequency));}
+  // Lance (ou reprend) la balle depuis l'arret ou en mouvement. Y vise yTarget (ligne de raquette), Z rebondit
+  // tout seul entre zLow et zHigh en commencant vers zTarget. Vitesses en pas 1/16 par s, acceleration en pas/s2.
+  bool ballStart(int32_t yTarget,float vy,int32_t zTarget,int32_t zLow,int32_t zHigh,float vz,float accel){
+    if(yTarget<lower[1]||yTarget>upper[1]||zLow<lower[2]||zHigh>upper[2]||zLow>=zHigh||zTarget<zLow||zTarget>zHigh)return false;
+    const uint32_t a=accelIncrement(accel);
     const uint32_t key=__get_PRIMASK();__disable_irq();
-    segment=planned;segmentMode=true;serveFollowMode=false;
-    for(unsigned j=0;j<2;++j){unsigned i=j+1;int8_t requested=segment.sign[j];GPIO_TypeDef* port=i==2?GPIOC:GPIOB;uint32_t bit=1UL<<dirBits[i];port->BSRR=((requested>0)!=inverted[i])?bit:bit<<16;axes[i].direction=requested;axes[i].phase=0;}
-    segmentDirectionDelay=true;__set_PRIMASK(key);return true;
+    serveFollowMode=false;
+    if(!ballMode){ball[0].reset();ball[1].reset();ballYCaptured=false;}
+    ball[0].configure(speedIncrement(vy),a);ball[1].configure(speedIncrement(vz),a);
+    ball[0].target=yTarget;ball[0].halt=false;ball[0].arrived=false;ballYCaptured=false;
+    ball[1].autoLow=zLow;ball[1].autoHigh=zHigh;ball[1].autoBounce=true;ball[1].target=zTarget;ball[1].halt=false;ball[1].arrived=false;
+    ballReleaseRequested=false;ballMode=true;
+    __set_PRIMASK(key);return true;
   }
+  // Nouvelle trajectoire apres une frappe : Y repart vers yTarget, Z change de vitesse et/ou de bord vise.
+  // L'interruption freine d'abord si le sens change : jamais de demi-tour instantane.
+  bool ballRedirect(int32_t yTarget,float vy,int32_t zTarget,float vz){
+    if(!ballMode||yTarget<lower[1]||yTarget>upper[1])return false;
+    const uint32_t key=__get_PRIMASK();__disable_irq();
+    ball[0].vmax=speedIncrement(vy);ball[0].target=yTarget;ball[0].arrived=false;ballYCaptured=false;
+    ball[1].vmax=speedIncrement(vz);if(zTarget==ball[1].autoLow||zTarget==ball[1].autoHigh)ball[1].target=zTarget;
+    __set_PRIMASK(key);return true;
+  }
+  // Arret doux : les deux axes freinent a l'acceleration de la balle (jamais au-dela d'une ligne, puisqu'un
+  // axe en mouvement a toujours sa distance d'arret devant lui), puis la balle est rendue au suivi normal.
+  void cancelSegment(){const uint32_t key=__get_PRIMASK();__disable_irq();if(ballMode){ball[0].halt=ball[1].halt=true;ballReleaseRequested=true;}__set_PRIMASK(key);}
+  bool ballActive()const{return ballMode;}
+  bool ballMoving()const{return ballMode&&!(ball[0].stopped()&&ball[1].stopped());}
+  // Y arrete sur sa ligne de raquette ; zAtArrival = position Z a cet instant (decision frappe/point).
+  bool ballYArrived(int32_t&zAtArrival)const{if(!ballMode||ball[0].halt||!ball[0].arrived||!ballYCaptured)return false;zAtArrival=ballYArrivalZ;return true;}
+  uint16_t ballWallBounces()const{return ball[1].bounces;}
+  int8_t ballZHeading()const{const int32_t d=ball[1].target-axes[2].position;return d>0?1:d<0?-1:0;}
+  // Vitesse vectorielle reelle de la balle (pas/s), pour les traces.
+  float ballSpeed()const{if(!ballMode)return 0;const float vy=float(ball[0].v)*(float(frequency)/4294967296.0f),vz=float(ball[1].v)*(float(frequency)/4294967296.0f);return sqrtf(vy*vy+vz*vz);}
   HardwareTimer& homingTimer(){return timer;}
+  int32_t lowerBound(unsigned i)const{return lower[i];}
+  int32_t upperBound(unsigned i)const{return upper[i];}
   void begin(const int32_t positions[4], const int32_t lows[4], const int32_t highs[4], uint8_t mask) {
     { // Restore TIM2 ownership after the homing timer borrowed it.
       owner = this;
@@ -55,7 +94,7 @@ public:
       begun = true;
     }
     const uint32_t key = __get_PRIMASK(); __disable_irq();
-    running = false;serveFollowMode=false;segment.cancel();segmentMode=false;nextBallImpact=0;segmentFault=false;
+    running = false;serveFollowMode=false;ballHardReset();segmentFault=false;
     for (int i = 0; i < 4; ++i) {
       axes[i].position = positions[i]; axes[i].phase = 0; axes[i].direction = 0;
       lower[i] = lows[i]; upper[i] = highs[i]; increment[i] = 0; direction[i] = 0; emitted[i] = 0;
@@ -66,19 +105,35 @@ public:
   }
   void halt() {
     const uint32_t key = __get_PRIMASK(); __disable_irq();
-    running = false;serveFollowMode=false;segment.cancel();segmentMode=false;nextBallImpact=0;
+    running = false;serveFollowMode=false;ballHardReset();
     for (auto &rate : increment) rate = 0;
     __set_PRIMASK(key);
   }
+  // Securite si la boucle principale se bloque (vu jusqu'a 470 ms) : sans nouvelle consigne depuis
+  // 50 ms, les vitesses sont reduites progressivement (3 m/s2) au lieu de continuer a pleine vitesse.
+  static constexpr uint32_t WATCHDOG_TICKS = frequency / 20;
+  static constexpr uint32_t WATCHDOG_DECREMENT = uint32_t(3.0f * 80000.0f / frequency * (4294967296.0f / frequency));
+  volatile uint32_t sinceCommand = 0;
   void publish(const float rates[4]) {
     uint32_t magnitudes[4]; int8_t signs[4];
     for (int i = 0; i < 4; ++i) {
-      const float speed = fminf(Mechanical::AXIS_MAX_SPEED[i], fabsf(rates[i]));
+#ifdef BOUNCE_TEST_APP
+      float limit = float(HALF_STEP_LIMIT); // firmware skr_rebond : pas de plafond de jeu, le test cherche la limite
+#else
+      float limit = Mechanical::AXIS_MAX_SPEED[i];
+#endif
+      // Pilote encore en 1/16 (prise d'origine non faite, mode codeurs) : une impulsion par pas compte,
+      // donc jamais plus de FULL_STEP_LIMIT pas/s (un tick bas entre deux impulsions).
+      const float axisLimit = ((halfStepMask >> i) & 1U) ? float(HALF_STEP_LIMIT) : float(FULL_STEP_LIMIT);
+      if (limit > axisLimit) limit = axisLimit;
+      if (serveFollowMode && i == serveOwner && limit > Mechanical::AXIS_MAX_SPEED[2]) limit = Mechanical::AXIS_MAX_SPEED[2];
+      const float speed = fminf(limit, fabsf(rates[i]));
       magnitudes[i] = (uint32_t)(speed * (4294967296.0f / frequency));
       signs[i] = rates[i] > 0 ? 1 : rates[i] < 0 ? -1 : 0;
     }
     const uint32_t key = __get_PRIMASK(); __disable_irq();
     for (int i = 0; i < 4; ++i) { increment[i] = magnitudes[i]; direction[i] = signs[i]; }
+    sinceCommand = 0;
     running = !stopRequested;
     __set_PRIMASK(key);
   }
@@ -96,30 +151,61 @@ private:
   uint8_t enabled = 0;
   volatile bool running = false;
   uint32_t highMask = 0;
-  bool segmentDirectionDelay=false;
+  volatile bool ballReleaseRequested=false,ballYCaptured=false;volatile int32_t ballYArrivalZ=0;
+  void ballHardReset(){ball[0].reset();ball[1].reset();ballMode=false;ballReleaseRequested=false;ballYCaptured=false;}
   const uint8_t stepBits[4] = {13, 10, 0, 3}; // X/Y/Z/E0, tous sur GPIOB
   const uint8_t dirBits[4] = {12, 2, 5, 4};
   const bool inverted[4] = {INVERT_X_DIR, INVERT_Y_DIR, INVERT_Z_DIR, INVERT_E0_DIR};
-  static void interrupt() { if (owner) owner->tick(); }
+  // Diagnostic : duree max de l'interruption, mesuree 1 fois sur 64 (affichee dans VIVANT).
+  static volatile uint32_t isrMaxUs, isrSample, isrSumUs, isrSamples;
+  static void interrupt() {
+    if (!owner) return;
+    if ((++isrSample & 63U) == 0) { const uint32_t t0 = micros(); owner->tick(); const uint32_t d = micros() - t0; if (d > isrMaxUs) isrMaxUs = d; isrSumUs += d; ++isrSamples; }
+    else owner->tick();
+  }
+public:
+  static uint32_t takeIsrMaxUs() { const uint32_t v = isrMaxUs; isrMaxUs = 0; return v; }
+  // Part du processeur prise par l'interruption (%), estimee sur les echantillons (duree moyenne x frequence).
+  static uint32_t takeIsrLoadPct() { const uint32_t s = isrSumUs, n = isrSamples; isrSumUs = 0; isrSamples = 0; return n ? uint32_t(uint64_t(s) * frequency / n / 10000U) : 0; }
+private:
   void tick() {
     GPIOB->BSRR = highMask << 16; // largeur STEP de 25 µs
     highMask = 0;
     if(aiStopRequested){running=false;stopRequested=true;GPIOB->BSRR=(1UL<<14)|(1UL<<11)|(1UL<<1);GPIOD->BSRR=1UL<<1;return;}
     if (!running) return;
+    // Chemin rapide : rien ne bouge (attente de service, balle en place) -> presque rien a faire.
+    if (!ballMode && !serveFollowMode && !(increment[0] | increment[1] | increment[2] | increment[3])) { sinceCommand = 0; return; }
+    if (++sinceCommand > WATCHDOG_TICKS) {
+      for (int i = 0; i < 4; ++i) increment[i] = increment[i] > WATCHDOG_DECREMENT ? increment[i] - WATCHDOG_DECREMENT : 0;
+      sinceCommand = WATCHDOG_TICKS;
+    }
     // Dedicated user-requested bench: no command-age timeout. STOP and bounds remain.
+    bool serveFollowHold=false;
     if(serveFollowMode){
       int8_t requested=direction[serveOwner];
-      if(requested!=axes[2].direction){const uint32_t bit=1UL<<dirBits[2];GPIOC->BSRR=((requested>0)!=inverted[2])?bit:bit<<16;axes[2].direction=requested;}
+      if(requested!=axes[2].direction){
+        if(requested==serveFollowPendingDir){
+          if(++serveFollowPendingCount>=SERVE_FOLLOW_HYSTERESIS){
+            const uint32_t bit=1UL<<dirBits[2];GPIOC->BSRR=((requested>0)!=inverted[2])?bit:bit<<16;axes[2].direction=requested;
+            serveFollowPendingCount=0;serveFollowPendingDir=0;
+          } else serveFollowHold=true;
+        } else { serveFollowPendingDir=requested;serveFollowPendingCount=1;serveFollowHold=true; }
+      } else { serveFollowPendingCount=0;serveFollowPendingDir=0; }
     }
-    if(segmentMode){
-      uint8_t mask=0;if(segmentDirectionDelay)segmentDirectionDelay=false;else mask=segment.tick();
-      bool invalid=false;
-      for(unsigned j=0;j<2;++j)if(mask&(1U<<j)){unsigned i=j+1;int32_t next=axes[i].position+segment.sign[j];if(!(enabled&(1U<<i))||next<lower[i]||next>upper[i])invalid=true;}
-      if(invalid){segment.cancel();segmentFault=true;running=false;GPIOB->BSRR=(1UL<<14)|(1UL<<11)|(1UL<<1);GPIOD->BSRR=1UL<<1;return;}
-      for(unsigned j=0;j<2;++j)if(mask&(1U<<j)){unsigned i=j+1;axes[i].position+=segment.sign[j];++emitted[i];highMask|=1UL<<stepBits[i];}
+    if(ballMode){
+      for(unsigned j=0;j<2;++j){
+        const unsigned i=j+1;int8_t newDir;const int8_t stepDir=ball[j].tick(axes[i].position,newDir);
+        if(newDir){GPIO_TypeDef* port=i==2?GPIOC:GPIOB;const uint32_t bit=1UL<<dirBits[i];port->BSRR=((newDir>0)!=inverted[i])?bit:bit<<16;axes[i].direction=newDir;}
+        if(!stepDir)continue;
+        const int32_t next=axes[i].position+stepDir;
+        if(!(enabled&(1U<<i))||next<lower[i]||next>upper[i]){ballHardReset();segmentFault=true;running=false;GPIOB->BSRR=(1UL<<14)|(1UL<<11)|(1UL<<1);GPIOD->BSRR=1UL<<1;return;}
+        axes[i].position=next;++emitted[i];if(physicalPulse(i,next))highMask|=1UL<<stepBits[i];
+      }
+      if(ball[0].arrived&&!ballYCaptured){ballYArrivalZ=axes[2].position;ballYCaptured=true;}
+      if(ballReleaseRequested&&ball[0].stopped()&&ball[1].stopped()){ballMode=false;ballReleaseRequested=false;}
     }
     for (int i = 0; i < 4; ++i) {
-      if((segmentMode||serveFollowMode)&&(i==1||i==2))continue;
+      if((ballMode||serveFollowMode)&&(i==1||i==2))continue;
       if (!(enabled & (1U << i))) continue;
       const int8_t requested = direction[i];
       if (requested != axes[i].direction) {
@@ -128,15 +214,20 @@ private:
         port->BSRR = ((requested > 0) != inverted[i]) ? bit : bit << 16;
       }
       if (axes[i].tick(increment[i], requested, lower[i], upper[i])) {
-        if(serveFollowMode&&i==serveOwner){
-          int32_t next=axes[2].position+requested;
+        if(serveFollowMode&&i==serveOwner&&!serveFollowHold){
+          const int8_t zDir=axes[2].direction;
+          int32_t next=axes[2].position+zDir;
           if(next<lower[2]||next>upper[2]){running=false;serveFollowMode=false;segmentFault=true;GPIOB->BSRR=(1UL<<14)|(1UL<<11)|(1UL<<1);GPIOD->BSRR=1UL<<1;return;}
-          axes[2].position=next;++emitted[2];highMask|=1UL<<stepBits[2];
+          axes[2].position=next;++emitted[2];if(physicalPulse(2,next))highMask|=1UL<<stepBits[2];
         }
-        highMask |= 1UL << stepBits[i]; ++emitted[i];
+        // Raquettes en 1/8 : impulsion seulement sur les positions paires (un pas 1/8 = 2 pas 1/16).
+        // La position comptee reste en 1/16 ; l'ecart physique est au plus d'un pas 1/16 (0,0125 mm).
+        if(physicalPulse(i,axes[i].position))highMask |= 1UL << stepBits[i];
+        ++emitted[i];
       }
     }
     GPIOB->BSRR = highMask;
   }
 };
 StepEngine *StepEngine::owner = nullptr;
+volatile uint32_t StepEngine::isrMaxUs = 0, StepEngine::isrSample = 0, StepEngine::isrSumUs = 0, StepEngine::isrSamples = 0;

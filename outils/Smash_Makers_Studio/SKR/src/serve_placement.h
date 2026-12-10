@@ -3,8 +3,9 @@
 #include <math.h>
 namespace ServePlacement {
 struct Target {int32_t x,z;};
-inline Target target(uint8_t server,int32_t paddle,int32_t paddleTravel,int32_t xTravel,int32_t zTravel,int32_t xInset,int32_t zInset){
-  int32_t z=paddleTravel>0?int32_t((int64_t(paddle)*zTravel+paddleTravel/2)/paddleTravel):zTravel/2;
+// ballZ = position Z de la balle en face de la raquette (pas), calculee par le jeu (paddleToBallZ).
+inline Target target(uint8_t server,int32_t ballZ,int32_t xTravel,int32_t zTravel,int32_t xInset,int32_t zInset){
+  int32_t z=ballZ;
   z=z<zInset?zInset:z>zTravel-zInset?zTravel-zInset:z;
   return {server==2?xTravel-xInset:xInset,z};
 }
