@@ -199,12 +199,11 @@ Les autres médias et les fichiers STEP/STL de la version mécanique actuelle ne
 
 - [Documentation ESP32-S3 et instructions de compilation](ESP32/README.md)
 - [Projet PlatformIO et fichiers source ESP32-S3 (dans le Studio)](outils/Smash_Makers_Studio/ESP32/)
-- [Firmwares ESP32-S3 V15 disponibles individuellement (5 fichiers, ancienne version)](ESP32/firmware/)
 - [Carte microSD des trois thèmes (partielle : animations, structure et sons HOCKEY ; sans sons ni intro Strange)](ESP32/carte-sd/)
 
 Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). Les ressources de tiers gardent leurs propres droits.
 
-Les **5 images de flashage ESP32-S3** du dossier `ESP32/firmware/` (`flash_complete.bin`, `firmware.bin`, `bootloader.bin`, `partitions.bin` et `boot_app0.bin`) viennent de la version V15. Pour la version actuelle, compiler le firmware ESP32 depuis le Studio.
+**Aucun firmware précompilé n'est fourni** : le firmware ESP32-S3 se compile et se téléverse depuis le Studio (premier flash par USB, ensuite mise à jour possible par carte SD).
 
 **Précaution :** images prévues exclusivement pour la carte ESP32-S3 indiquée dans la documentation. Vérifier la version du matériel et sauvegarder les données avant flashage. La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel.
 
@@ -212,7 +211,7 @@ Les **5 images de flashage ESP32-S3** du dossier `ESP32/firmware/` (`flash_compl
 
 - **Sources PlatformIO complètes** : [outils/Smash_Makers_Studio/SKR/](outils/Smash_Makers_Studio/SKR/) — `platformio.ini`, carte `skr_mini_e3_v3`, variante `SKR_MINI_E3_V3`, scripts de compilation et code du jeu (`src/`). Environnement principal : `pio run -e skr_smash` (ou bouton « Jeu final » du Studio).
 - **Nouveautés du 10/12/2026** : raquettes et balle à **50 cm/s** en 1/8 SpreadCycle, **rebonds arrondis** (chaque axe de la balle freine puis repart à 5 m/s², plus aucun demi-tour instantané), centrage au homing sur les courses mesurées, écart balle/raquette réglable dans le Studio.
-- **Firmware compilé du jeu** : [SKR/firmware/firmware.bin](SKR/firmware/firmware.bin) est l'**ancienne version V15** (famille **STM32G0**) ; pour la version actuelle, compiler avec le Studio.
+- **Firmware du jeu** : aucun firmware précompilé ; le Studio compile le `.bin` (famille **STM32G0**) et le copie sur la carte SD de la SKR.
 - Notes de développement : [correctif encodeur](outils/Smash_Makers_Studio/SKR/CORRECTIF_ENCODEUR.md), [homing au démarrage](outils/Smash_Makers_Studio/SKR/HOMING_AU_DEMARRAGE.md), [banc J1 contre IA](outils/Smash_Makers_Studio/SKR/BANC_J1_CONTRE_IA.md), [profil mécanique](outils/Smash_Makers_Studio/SKR/PROFIL_MECANIQUE.md).
 
 > ⚠️ La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel. Code sous licence PolyForm Noncommercial 1.0.0 ; les fichiers de tiers (cœur et variante STM32) gardent leurs licences d'origine.
