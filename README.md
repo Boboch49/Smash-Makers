@@ -10,7 +10,7 @@
 
 Smash-Makers mêle la passion du jeu d'arcade, la mécanique motorisée, l'impression 3D, l'électronique et les animations LED. Deux raquettes mobiles, une balle guidée, des moteurs pas à pas et deux matrices RGB transforment une idée de gamin en machine bien réelle.
 
-> 🔓 **Le code source et les firmwares de l'ESP32-S3 sont partagés.** **Le code source et le firmware du jeu de la carte SKR Mini E3 V3 sont aussi partagés** (dossier `SKR/`).
+> 🔓 **Le code source et les firmwares de l'ESP32-S3 sont partagés.** **Le code source du jeu de la carte SKR Mini E3 V3 est aussi partagé.** Toutes les sources (ESP32-S3 et SKR) sont réunies dans le logiciel [**Smash Makers Studio**](outils/Smash_Makers_Studio/), qui les compile et prépare les firmwares.
 >
 > 🧪 **État du projet :** les validations logicielles documentées ne remplacent pas les essais physiques de la V15 complète.
 
@@ -191,31 +191,31 @@ Commandée chez JLCPCB, **pas encore montée ni testée** ; vérifiée géométr
 
 *Plan d'implantation : une couche de cuivre (rouge), sérigraphie blanche, vue du dessus.*
 
-Les autres médias et les fichiers STEP/STL de la version mécanique actuelle ne sont pas tous publiés. **Le code de l'ESP32-S3 et celui de la SKR Mini E3 V3 sont publics (dossiers `ESP32/` et `SKR/`).**
+Les autres médias et les fichiers STEP/STL de la version mécanique actuelle ne sont pas tous publiés. **Le code de l'ESP32-S3 et celui de la SKR Mini E3 V3 sont publics, dans le dossier [`outils/Smash_Makers_Studio/`](outils/Smash_Makers_Studio/).**
 
 ## 🧠 ESP32-S3 — code source et firmware V15
 
 **Créateur : Cédric Boboch.** Le programme du contrôleur **Waveshare ESP32-S3 RGB Matrix** gère l'affichage LED HUB75, les animations et la partie audio.
 
 - [Documentation ESP32-S3 et instructions de compilation](ESP32/README.md)
-- [Projet PlatformIO et fichiers source (46 fichiers)](ESP32/source/)
-- [Firmwares ESP32-S3 disponibles individuellement (5 fichiers)](ESP32/firmware/)
+- [Projet PlatformIO et fichiers source ESP32-S3 (dans le Studio)](outils/Smash_Makers_Studio/ESP32/)
+- [Firmwares ESP32-S3 V15 disponibles individuellement (5 fichiers, ancienne version)](ESP32/firmware/)
 - [Carte microSD des trois thèmes (partielle : animations, structure et sons HOCKEY ; sans sons ni intro Strange)](ESP32/carte-sd/)
-- [Télécharger le pack complet ESP32-S3 V15 (sources + firmwares)](ESP32/ESP32_V15_SOURCE_ET_FIRMWARE_SANS_SKR.zip)
 
 Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). Les ressources de tiers gardent leurs propres droits.
 
-Le pack contient le **projet ESP32 complet** (`platformio.ini` et sources C/C++) ainsi que **5 images de flashage ESP32-S3** : `flash_complete.bin`, `firmware.bin`, `bootloader.bin`, `partitions.bin` et `boot_app0.bin`. Les sources et les cinq images binaires sont aussi disponibles séparément dans les dossiers ci-dessus.
+Les **5 images de flashage ESP32-S3** du dossier `ESP32/firmware/` (`flash_complete.bin`, `firmware.bin`, `bootloader.bin`, `partitions.bin` et `boot_app0.bin`) viennent de la version V15. Pour la version actuelle, compiler le firmware ESP32 depuis le Studio.
 
 **Précaution :** images prévues exclusivement pour la carte ESP32-S3 indiquée dans la documentation. Vérifier la version du matériel et sauvegarder les données avant flashage. La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel.
 
 ## 🎛️ SKR Mini E3 V3 — code source et firmware du jeu
 
-- **Sources PlatformIO complètes** : [SKR/source/](SKR/source/) — `platformio.ini`, carte `skr_mini_e3_v3`, variante `SKR_MINI_E3_V3`, scripts de compilation et code du jeu (`src/`). Environnement principal : `pio run -e skr_smash`.
-- **Firmware compilé du jeu** : [SKR/firmware/firmware.bin](SKR/firmware/firmware.bin), pour la famille **STM32G0** (cœur Arduino STM32, drivers TMC2209 en UART).
-- Notes de développement : [correctif encodeur](SKR/source/CORRECTIF_ENCODEUR.md), [homing au démarrage](SKR/source/HOMING_AU_DEMARRAGE.md), [banc J1 contre IA](SKR/source/BANC_J1_CONTRE_IA.md), [profil mécanique](SKR/source/PROFIL_MECANIQUE.md).
+- **Sources PlatformIO complètes** : [outils/Smash_Makers_Studio/SKR/](outils/Smash_Makers_Studio/SKR/) — `platformio.ini`, carte `skr_mini_e3_v3`, variante `SKR_MINI_E3_V3`, scripts de compilation et code du jeu (`src/`). Environnement principal : `pio run -e skr_smash` (ou bouton « Jeu final » du Studio).
+- **Nouveautés du 10/12/2026** : raquettes et balle à **50 cm/s** en 1/8 SpreadCycle, **rebonds arrondis** (chaque axe de la balle freine puis repart à 5 m/s², plus aucun demi-tour instantané), centrage au homing sur les courses mesurées, écart balle/raquette réglable dans le Studio.
+- **Firmware compilé du jeu** : [SKR/firmware/firmware.bin](SKR/firmware/firmware.bin) est l'**ancienne version V15** (famille **STM32G0**) ; pour la version actuelle, compiler avec le Studio.
+- Notes de développement : [correctif encodeur](outils/Smash_Makers_Studio/SKR/CORRECTIF_ENCODEUR.md), [homing au démarrage](outils/Smash_Makers_Studio/SKR/HOMING_AU_DEMARRAGE.md), [banc J1 contre IA](outils/Smash_Makers_Studio/SKR/BANC_J1_CONTRE_IA.md), [profil mécanique](outils/Smash_Makers_Studio/SKR/PROFIL_MECANIQUE.md).
 
-> ⚠️ Les sources viennent du paquet de développement du 24/11/2026. Elles n'ont **pas été recompilées pour cette publication** : le firmware publié n'est pas garanti identique octet pour octet. La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel. Code sous licence PolyForm Noncommercial 1.0.0 ; les fichiers de tiers (cœur et variante STM32) gardent leurs licences d'origine.
+> ⚠️ La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel. Code sous licence PolyForm Noncommercial 1.0.0 ; les fichiers de tiers (cœur et variante STM32) gardent leurs licences d'origine.
 
 Les ressources audio et graphiques provenant de tiers restent soumises à leurs propres droits, y compris lorsqu'elles sont intégrées dans un fichier source ESP32.
 
@@ -229,6 +229,7 @@ Pour éviter d'installer PlatformIO et de taper des commandes, un outil Windows 
 - **Carte SD** : récupère les médias du jeu (dossier `carte_sd` local, sinon téléchargés depuis ce dépôt) et peut réécrire la SD automatiquement après chaque compilation ESP32 (option à cocher, réservée aux lecteurs amovibles).
 - **Interface en 10 langues** (fr, en, es, de, it, pt, nl, pl, tr, ru).
 - **Panneau d'erreurs** : repère les lignes en cause dans les messages du compilateur et propose une piste de correction.
+- **Onglets de test** : *Test vitesse*, *Test micro-pas* et *Test rebonds* (firmwares de test séparés, le jeu n'est pas modifié) pour mesurer la vitesse et l'accélération maximales de chaque axe avec contrôle des pas perdus.
 
 ⚠️ **Premier flash de l'ESP32-S3 obligatoire par USB.** La mise à jour par carte SD ne fait que remplacer le programme : elle suppose que la table de partitions (variante `waveshare_game_sd`) est déjà en place. Sur une carte neuve ou déjà flashée avec la variante USB normale, le premier flash doit passer par USB (bouton *Compiler et uploader* du Studio) ; ensuite seulement la mise à jour par SD peut être utilisée. Le Studio signale cette variante par un bandeau orange tant que la case correspondante est cochée.
 

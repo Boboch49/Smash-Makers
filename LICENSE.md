@@ -21,6 +21,6 @@ Le projet est partagé pour être étudié, copié, modifié et réutilisé **à
 
 - Les **éléments de tiers** (bibliothèques logicielles, musiques, personnages, composants) gardent leurs propres licences et droits ; ces licences ne les couvrent pas.
 - Le **logo, la mascotte et le nom « Smash Makers »** ne sont pas concédés par ces licences : ne les réutilisez pas pour un autre produit ou projet sans accord de l'auteur.
-- Les fichiers de tiers présents dans `SKR/source/` (cœur et variante Arduino STM32 de STMicroelectronics, bibliothèques) gardent leurs licences d'origine et leurs en-têtes ; ils ne sont pas relicenciés.
+- Les fichiers de tiers présents dans `outils/Smash_Makers_Studio/SKR/` (cœur et variante Arduino STM32 de STMicroelectronics, bibliothèques) gardent leurs licences d'origine et leurs en-têtes ; ils ne sont pas relicenciés.
 
 Ce résumé n'est pas un avis juridique ; en cas de différence, ce sont les textes complets des licences qui s'appliquent.

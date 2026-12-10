@@ -22,4 +22,4 @@ Tous droits réservés sur les créations originales de l'auteur, sauf indicatio
 
 **Le code source et le firmware des contrôleurs ESP32-S3 et SKR Mini E3 V3 sont publics.**
 
-[Documentation ESP32-S3](ESP32/README.md) · [Pack complet ESP32 V15](ESP32/ESP32_V15_SOURCE_ET_FIRMWARE_SANS_SKR.zip)
+[Documentation ESP32-S3](ESP32/README.md) · [Smash Makers Studio et sources](outils/Smash_Makers_Studio/)
