@@ -47,7 +47,7 @@ Le classique revisité en version mécanique :
 - Victoire en **2 sets gagnants**.
 - Jeu à un ou deux joueurs.
 
-🎥 **Partie IA contre IA** (partie rapide en 2 points, rebonds arrondis à 50 cm/s), filmée le 10/12/2026 sur la mécanique, sans le meuble : [regarder la vidéo (54 s)](media/videos/Smash_Makers_IA_contre_IA_2026-12-10.mp4)
+🎥 **Partie IA contre IA** (partie rapide en 2 points, rebonds arrondis à 50 cm/s), filmée le 10/12/2026 sur la mécanique, sans le meuble : [voir la vidéo plus bas](#️-principe-mécanique) ou [télécharger le fichier (54 s)](media/videos/Smash_Makers_IA_contre_IA_2026-12-10.mp4)
 
 ### 2. Smash Hockey — Match chronométré
 
@@ -130,9 +130,9 @@ Prix relevés le 29/11/2026, susceptibles de changer.
 | Résistance d'isolement | 100 MΩ min. (500 V DC) |
 | Classe d'isolation | Classe B |
 
-🎥 **Essai de la mécanique** (17 s) : le châssis, les moteurs pas à pas et le déplacement de la barre de raquette, **sans les matrices LED ni le jeu complet**.
+🎥 **Partie IA contre IA sur la mécanique** (54 s, 10/12/2026) : le châssis sans le meuble, les raquettes et la balle à **50 cm/s** avec les **rebonds arrondis** (5 m/s²), l'afficheur LED et le son. Partie rapide en 2 points avec le firmware de démonstration `skr_film`.
 
-https://github.com/user-attachments/assets/04fdd2c2-03a1-49e9-82ee-56790de7c4aa
+https://github.com/user-attachments/assets/851dd8ce-2bb9-41d3-9e59-05efdbf1923e
 
 ## 🪑 Meuble table basse
 
