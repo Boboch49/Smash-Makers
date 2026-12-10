@@ -2,19 +2,96 @@
 #include <stdint.h>
 // Validated bench21Nov2026: Y53099steps, Ymax22000, Z13000..14000.
 // General game integration retains these measured limits and requested currents.
-#ifndef TRAVEL_STEPS
-#define TRAVEL_STEPS 44000     // course X/Z/E0 en micro-pas (80 pas/mm : 44000 = 550 mm)
+#ifndef TRAVEL_X_STEPS
+#define TRAVEL_X_STEPS 44000   // course X (raquette J1) en micro-pas (80 pas/mm : 44000 = 550 mm), reglable depuis Studio (mesure dediee)
 #endif
 #ifndef TRAVEL_Y_STEPS
-#define TRAVEL_Y_STEPS 53099   // course Y en micro-pas (663,7 mm)
+#define TRAVEL_Y_STEPS 53099   // course Y (balle, axe long) en micro-pas (663,7 mm), reglable depuis Studio (mesure dediee)
 #endif
+#ifndef TRAVEL_Z_STEPS
+#define TRAVEL_Z_STEPS 44000   // course Z/PONT_DOUBLE (balle, axe largeur) en micro-pas, reglable depuis Studio (mesure dediee)
+#endif
+#ifndef TRAVEL_E0_STEPS
+#define TRAVEL_E0_STEPS 44000  // course E0 (raquette J2) en micro-pas, reglable depuis Studio (mesure dediee)
+#endif
+// Vitesses max de la balle par axe en jeu (pas/s), validees au banc : Y 22000, Z 14000.
+// Reglables depuis le Studio (onglet Reglages SKR) apres un test de vitesse reussi.
+#ifndef BALL_Y_MAX_STEPS
+#define BALL_Y_MAX_STEPS 40000   // 50 cm/s comme les raquettes (banc : Y OK 50 a 1500 mA ; en jeu 40 tenait)
+#endif
+#ifndef BALL_Z_MAX_STEPS
+#define BALL_Z_MAX_STEPS 40000   // 50 cm/s comme les raquettes (banc : Z OK 60 ; en jeu 40 tenait)
+#endif
+// Vitesse max des raquettes (pas/s), reglable depuis le Studio. Definie ici pour que la limite
+// appliquee aux moteurs soit la MEME que celle du calcul du mouvement : avant, le calcul visait
+// jusqu'a 15000/22000 pas/s mais les moteurs restaient plafonnes a 10000 -> le calcul se trompait sur
+// la vitesse reelle, freinait au mauvais moment et la raquette traversait la table en va-et-vient.
+#ifndef PADDLE_SPEED_STEPS
+#define PADDLE_SPEED_STEPS 40000  // 50 cm/s (banc : X valide 50, E0 57,5 cm/s, 1200 mA)
+#endif
+// Raquettes en jeu : micro-pas reel des pilotes X/E0 (8 ou 16). TOUT le firmware continue de compter en
+// pas 1/16 (80 pas/mm) ; en 1/8, le moteur de pas n'envoie une impulsion qu'un pas 1/16 sur deux.
+// Valide au banc (10/12/2026) : 1/8 + SpreadCycle tient 47,5 cm/s (X) et ~57-61 cm/s (E0) ; en 1/16
+// StealthChop, X decrochait a 37,5 cm/s. Prise d'origine et tests restent en 1/16.
+#ifndef PADDLE_MICROSTEPS
+#define PADDLE_MICROSTEPS 8
+#endif
+static_assert(PADDLE_MICROSTEPS==8||PADDLE_MICROSTEPS==16,"PADDLE_MICROSTEPS : 8 ou 16");
+// Balle (Y et Z) : meme principe. Valide au banc (10/12/2026) en SpreadCycle : Y 50 cm/s (1800 mA),
+// Z 60 cm/s (2000 mA) ; en 1/16 StealthChop la balle etait limitee a Y 27,5 / Z 17,5 cm/s.
+#ifndef BALL_MICROSTEPS
+#define BALL_MICROSTEPS 8
+#endif
+static_assert(BALL_MICROSTEPS==8||BALL_MICROSTEPS==16,"BALL_MICROSTEPS : 8 ou 16");
+#ifndef BALL_SPREADCYCLE_STEPS
+#define BALL_SPREADCYCLE_STEPS 16000
+#endif
+// Z (pont, 2 moteurs sur un pilote) : en 1/8 avec bascule auto StealthChop/SpreadCycle a 20 cm/s il vibrait
+// et partait en butee (sa vitesse de croisiere tombait pile sur le seuil -> bascule permanente). Desormais :
+// 1/8 + SpreadCycle PERMANENT en jeu (aucune bascule), comme Y. BALL_Z_MICROSTEPS=16 + SPREADCYCLE_ALWAYS=0
+// redonne le reglage d'origine (1/16 StealthChop, 24000 pas/s max).
+#ifndef BALL_Z_MICROSTEPS
+#define BALL_Z_MICROSTEPS 8
+#endif
+#ifndef BALL_Z_SPREADCYCLE_ALWAYS
+#define BALL_Z_SPREADCYCLE_ALWAYS 1
+#endif
+static_assert(BALL_Z_MICROSTEPS==8||BALL_Z_MICROSTEPS==16,"BALL_Z_MICROSTEPS : 8 ou 16");
+#ifndef BALL_Z_SPREADCYCLE_STEPS
+#define BALL_Z_SPREADCYCLE_STEPS 0
+#endif
+// Au-dessus de cette vitesse (pas 1/16 par s), les pilotes des raquettes passent seuls en SpreadCycle
+// (couple a haute vitesse) ; en dessous ils restent en StealthChop (silencieux). 0 = jamais SpreadCycle.
+#ifndef PADDLE_SPREADCYCLE_STEPS
+#define PADDLE_SPREADCYCLE_STEPS 16000
+#endif
+// Acceleration et jerk des raquettes en jeu (pas 1/16 par s2 / s3). 60000 = 0,75 m/s2, valide au banc sur X/E0.
+#ifndef PADDLE_ACCEL
+#define PADDLE_ACCEL 60000
+#endif
+#ifndef PADDLE_JERK
+#define PADDLE_JERK 800000
+#endif
+// Acceleration de la balle en jeu, la meme sur Y et Z (pas 1/16 par s2). 400000 = 5 m/s2 : valide au banc le
+// 10/12/2026 (firmware skr_rebond, 2 essais + reperes au centre) a 50 cm/s, Y 1200 mA, Z 2000 mA. Chaque rebond
+// s'arrondit sur v^2/(2a) = 25 mm. Reglable depuis le Studio.
+#ifndef BALL_ACCEL
+#define BALL_ACCEL 400000
+#endif
+static_assert(BALL_ACCEL>=20000&&BALL_ACCEL<=800000,"Acceleration balle : 20000..800000 pas/s2 (0,25..10 m/s2)");
 namespace Mechanical {
+constexpr uint32_t PADDLE_SPEED_LIMIT=PADDLE_MICROSTEPS==8?46000:24000;
+static_assert(PADDLE_SPEED_STEPS>=1000&&PADDLE_SPEED_STEPS<=PADDLE_SPEED_LIMIT,"Vitesse raquettes : 1000..24000 pas/s en 1/16, 1000..46000 en 1/8");
 constexpr uint16_t MAX_SPEED=30000,ACCELERATION=24000;
-constexpr uint16_t AXIS_MAX_SPEED[4]={10000,22000,14000,10000};
-constexpr int32_t MIN_POSITION=800,TRAVEL=TRAVEL_STEPS,CENTER=TRAVEL_STEPS/2,SEEK_LIMIT=65000;
-constexpr int32_t AXIS_TRAVEL[4]={TRAVEL_STEPS,TRAVEL_Y_STEPS,TRAVEL_STEPS,TRAVEL_STEPS}; // X/Y/Z/E0; Y663.7375mm
-constexpr int32_t AXIS_CENTER[4]={TRAVEL_STEPS/2,TRAVEL_Y_STEPS/2,TRAVEL_STEPS/2,TRAVEL_STEPS/2};
-constexpr uint16_t DETECTION_CURRENT[4]={50,50,100,50}; // X / Y / shared Z / E0
+constexpr uint16_t AXIS_MAX_SPEED[4]={PADDLE_SPEED_STEPS,BALL_Y_MAX_STEPS,BALL_Z_MAX_STEPS,PADDLE_SPEED_STEPS};
+constexpr uint32_t BALL_SPEED_LIMIT=BALL_MICROSTEPS==8?46000:24000;
+constexpr uint32_t BALL_Z_SPEED_LIMIT=BALL_Z_MICROSTEPS==8?46000:24000;
+static_assert(BALL_Y_MAX_STEPS>=1000&&BALL_Y_MAX_STEPS<=BALL_SPEED_LIMIT,"Vitesse balle Y : 1000..24000 pas/s en 1/16, 1000..46000 en 1/8");
+static_assert(BALL_Z_MAX_STEPS>=1000&&BALL_Z_MAX_STEPS<=BALL_Z_SPEED_LIMIT,"Vitesse balle Z : 1000..24000 pas/s en 1/16, 1000..46000 en 1/8");
+constexpr int32_t MIN_POSITION=800,TRAVEL=TRAVEL_X_STEPS,CENTER=TRAVEL_X_STEPS/2,SEEK_LIMIT=65000;
+constexpr int32_t AXIS_TRAVEL[4]={TRAVEL_X_STEPS,TRAVEL_Y_STEPS,TRAVEL_Z_STEPS,TRAVEL_E0_STEPS}; // X/Y/Z/E0 : chaque axe a desormais sa propre course mesuree
+constexpr int32_t AXIS_CENTER[4]={TRAVEL_X_STEPS/2,TRAVEL_Y_STEPS/2,TRAVEL_Z_STEPS/2,TRAVEL_E0_STEPS/2};
+constexpr uint16_t DETECTION_CURRENT[4]={50,50,100,50}; // X / Y / Z / E0
 constexpr uint16_t HOME_PERIOD_US=500,BACKOFF_PERIOD_US=2000;
 inline float ballPosition(float coordinate,float extent,int32_t travel){
  float position=coordinate/extent*travel;

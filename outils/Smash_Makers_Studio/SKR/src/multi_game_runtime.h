@@ -7,6 +7,9 @@ static void multiGameTick(){
  // requires the existing pause button/command and a usable return channel.
  if(!paused&&!faultLatched&&referenceValid&&!gamePeerReady()){
   paused=true;motionStopAndSync();astraAudio.stop();dispPrint("SYNC PERDUE");
+  // Message non bloquant : explique une pause que personne n'a demandee.
+  {static const char m[]="PAUSE AUTO: LIEN AFFICHEUR ESP32 PERDU (pas de reponse depuis 600 ms)\r\n";
+   if(Serial.dtr()&&Serial.availableForWrite()>=(int)(sizeof(m)-1))Serial.write((const uint8_t*)m,sizeof(m)-1);}
  }
  // A paused/interrupted introduction restarts completely after re-arming.
  if(gameMenu.stage==makers::INTRO&&(paused||faultLatched||!referenceValid||!gamePeerReady()))gameMenu.since=now;

@@ -1,5 +1,9 @@
 #pragma once
 
+// Calibration codeurs (commande ENC 1/0, voir executeCommand).
+static bool encStream = false;
+static uint32_t encStreamLastMs = 0, encStreamKeepMs = 0;
+
 // Small notices during active motion must never wait for the USB host.
 static void motionUsbNotice(const char *message) {
   const size_t length = strlen(message);
@@ -114,7 +118,7 @@ static void printStatus() {
 }
 
 static bool settingValue(const char *name, long value) {
-  if ((strcmp(name, "S1") == 0 || strcmp(name, "S2") == 0) && value >= 1 && value <= 24)
+  if ((strcmp(name, "S1") == 0 || strcmp(name, "S2") == 0) && value >= 1 && value <= 500)
     settings.sensitivity[name[1] == '1' ? 0 : 1] = value;
   else if ((strcmp(name, "I1") == 0 || strcmp(name, "I2") == 0) && value >= 0 && value <= 1)
     settings.reverse[name[1] == '1' ? 0 : 1] = value;
@@ -195,18 +199,32 @@ static void executeCommand(char *line) {
     motionUsbNotice("CALIBRATION EN COURS : seul STOP est accepte.\r\n");return;
   }
   if (stepEngine.begun && !paused && (appMode == APP_ENCODER || (appMode == APP_SMASH && referenceValid))) {
-    if (strcmp(line, "PAUSE") && strcmp(line, "STOP")) {
+    if (strcmp(line, "PAUSE") && strcmp(line, "STOP") && strcmp(line, "TRACE 1") && strcmp(line, "TRACE 0") && strcmp(line, "ENC 1") && strcmp(line, "ENC 0")) {
       motionUsbNotice("PAUSE avant cette commande.\r\n"); return;
     }
   }
+  if (!strcmp(line, "TRACE 1")) { traceMotion = true; Serial.println(F("TRACE ON")); return; }
+  if (!strcmp(line, "TRACE 0")) { traceMotion = false; Serial.println(F("TRACE OFF")); return; }
+  // Calibration codeurs (Studio) : envoi des compteurs bruts ~20 fois/s. Le Studio renvoie "ENC 1"
+  // toutes les 2 s ; sans ce renouvellement l'envoi s'arrete seul au bout de 5 s (Studio ferme,
+  // cable debranche) pour ne jamais remplir le port USB.
+  if (!strcmp(line, "ENC 1")) { if (!encStream) Serial.println(F("ENC ON")); encStream = true; encStreamKeepMs = millis(); return; }
+  if (!strcmp(line, "ENC 0")) { encStream = false; Serial.println(F("ENC OFF")); return; }
   if (!strcmp(line, "HELP")) {
-    Serial.println(F("HELP STATUS PAUSE RESUME STOP ZERO ARM HOME CALIBRATE"));
+    Serial.println(F("HELP STATUS PAUSE RESUME STOP ZERO ARM HOME CALIBRATE MEASURE TRACE 1/0 ENC 1/0"));
     Serial.println(F("MODE: jeu puis joueurs ; J1/J2: valider ; apres match MODE revient au choix du jeu."));
-    Serial.println(F("SET S1|S2 1..24 ; I1|I2 0..1 ; MB 1..100 ; SB 1..150"));
+    Serial.println(F("SET S1|S2 1..500 ; I1|I2 0..1 ; MB 1..100 ; SB 1..150"));
     Serial.println(F("SET VEL 100..30000 ; ACC 500..24000 ; JRK 50000..3200000 ; BUD 3000..12000 ; OTH 0..5000"));
     Serial.println(F("SET SGX|SGY|SGZ|SGE 1..255 : sensibilite avant CALIBRATE."));
-    Serial.println(F("HOME : X/E0 MIN ensemble puis MAX logiciel ; Y/Z MIN ensemble puis centrage X/Y/Z/E0 simultane a10000 pas/s. Y=663.7375 mm, centre 331.8625 ; X/Z/E0=550 mm, centre 275."));
+    Serial.println(F("HOME : X/E0 MIN ensemble puis MAX utile (course - 10 mm) ; Y/Z MIN ensemble puis centrage X/Y/Z/E0 simultane a 10000 pas/s, au centre des courses mesurees (Studio)."));
     Serial.println(F("Profil mecanique fixe. Reglages USB en RAM. ZERO retire : utiliser HOME."));
+    Serial.println(F("MEASURE X|Y|Z|E0 : mesure la longueur reelle de l'axe isole (butee basse puis haute, StallGuard). PAUSE requis, HOME requis apres."));
+#ifdef SPEED_TEST_APP
+    Serial.println(F("VT X|Y|Z|E0 <pas/s> <pas/s2> <course mm> <cycles> [16|8|4] [0|1 SpreadCycle] [mA] : test de vitesse avec controle des pas perdus (firmware skr_speed)."));
+#endif
+#ifdef BOUNCE_TEST_APP
+    Serial.println(F("VR <vY> <vZ> <aY> <aZ> <course Y mm> <course Z mm> <secondes> [mA Y] [mA Z] : rebonds arrondis Y+Z en 1/8 SpreadCycle, pas perdus controles (firmware skr_rebond)."));
+#endif
     return;
   }
   if (!strcmp(line, "STATUS")) { printStatus();Serial.print("HOME_DRV_STATUS_VALIDE=");Serial.println(calibrationFaultStatusValid); return; }
@@ -243,6 +261,73 @@ static void executeCommand(char *line) {
     Serial.println(ok?F("TERMINE : ARM pour activer le jeu."):F("ECHEC : controler mecanique et seuils avant redemarrage."));
     return;
   }
+  if (!strncmp(line, "MEASURE ", 8)) {
+    if (faultLatched || !allDriversReady()) { Serial.println(F("MESURE REFUSEE : defaut verrouille ou driver indisponible.")); return; }
+    if (!paused) { Serial.println(F("PAUSE requise pour mesurer un axe.")); return; }
+    const char *ax = line + 8;
+    unsigned axisN = 255;
+    if (!strcmp(ax, "X")) axisN = 0; else if (!strcmp(ax, "Y")) axisN = 1;
+    else if (!strcmp(ax, "Z")) axisN = 2; else if (!strcmp(ax, "E0")) axisN = 3;
+    if (axisN == 255) { Serial.println(F("MESURE : AXE INCONNU (X Y Z E0)")); return; }
+    const bool ok = runAxisMeasure(axisN);
+    Serial.println(ok ? F("MESURE OK") : F("MESURE ECHEC : controler mecanique et seuils."));
+    return;
+  }
+#ifdef SPEED_TEST_APP
+  // Test de vitesse (firmware skr_speed uniquement) : VT <X|Y|Z|E0> <pas/s> <pas/s2> <course mm> <cycles>
+  if (!strncmp(line, "VT ", 3)) {
+    char ax[4]; long vmax, accel, strokeMm, cycles, ms = 16, chop = 0, testMa = 0;
+    // 6e parametre facultatif : micro-pas des allers-retours (16, 8 ou 4). Vitesses toujours en pas 1/16 (80 pas/mm).
+    // 7e parametre facultatif : 0 = StealthChop (comme le jeu), 1 = SpreadCycle pendant les allers-retours.
+    // 8e parametre facultatif : courant moteur pendant les allers-retours en mA (0 = courant de jeu).
+    const int fields = sscanf(line, "VT %3s %ld %ld %ld %ld %ld %ld %ld", ax, &vmax, &accel, &strokeMm, &cycles, &ms, &chop, &testMa);
+    if (fields < 5 || fields > 8 || chop < 0 || chop > 1) {
+      Serial.println(F("VT ECHEC : syntaxe VT <X|Y|Z|E0> <pas/s> <pas/s2> <course mm> <cycles>")); return;
+    }
+    unsigned axisN = 255;
+    if (!strcmp(ax, "X")) axisN = 0; else if (!strcmp(ax, "Y")) axisN = 1;
+    else if (!strcmp(ax, "Z")) axisN = 2; else if (!strcmp(ax, "E0")) axisN = 3;
+    if (axisN == 255) { Serial.println(F("VT ECHEC : AXE INCONNU (X Y Z E0)")); return; }
+    const long stroke = strokeMm * 80;
+    const long maxStroke = Mechanical::AXIS_TRAVEL[axisN] - 1600;
+    if (testMa != 0 && (testMa < 200 || testMa > 2000)) { Serial.println(F("VT ECHEC : courant 200..2000 mA (0 = courant de jeu)")); return; }
+    if (ms != 16 && ms != 8 && ms != 4) { Serial.println(F("VT ECHEC : micro-pas 16, 8 ou 4")); return; }
+    const long div = 16 / ms;
+    if (vmax < 1000 || vmax / div > 50000 || vmax > 120000) { Serial.print(F("VT ECHEC : vitesse 1000..")); Serial.print(min(50000L * div, 120000L)); Serial.println(F(" pas/s (equivalent 1/16) pour ce micro-pas")); return; }
+    if (accel < 20000 || accel > 2000000) { Serial.println(F("VT ECHEC : acceleration 20000..2000000 pas/s2")); return; }
+    if (stroke < 1600 || stroke > maxStroke) { Serial.print(F("VT ECHEC : course 20.."));Serial.print(maxStroke / 80);Serial.println(F(" mm pour cet axe")); return; }
+    if (cycles < 1 || cycles > 50) { Serial.println(F("VT ECHEC : cycles 1..50")); return; }
+    const float rampSteps = (float(vmax) * vmax - 1e6f) / (2.0f * accel);
+    if (rampSteps * 2 > stroke) { Serial.print(F("VT ATTENTION : course trop courte pour atteindre la vitesse, il faudrait "));Serial.print(long(rampSteps * 2 / 80));Serial.println(F(" mm")); }
+    if (rampSteps / div > 32768) { Serial.println(F("VT ATTENTION : acceleration trop faible, la rampe sera tronquee")); }
+    Serial.print(F("VT DEBUT AXE=")); Serial.print(ax); Serial.print(F(" VITESSE=")); Serial.print(vmax);
+    Serial.print(F(" ACCEL=")); Serial.print(accel); Serial.print(F(" COURSE_MM=")); Serial.print(strokeMm);
+    Serial.print(F(" CYCLES=")); Serial.print(cycles); Serial.print(F(" MICROPAS=1/")); Serial.print(ms);
+    Serial.print(chop ? F(" HACHEUR=SPREADCYCLE") : F(" HACHEUR=STEALTHCHOP"));
+    Serial.print(F(" COURANT_MA=")); if (testMa) Serial.println(testMa); else Serial.println(F("JEU"));
+    if (!runSpeedTest(axisN, vmax, accel, stroke, cycles, (unsigned)ms, chop != 0, (uint16_t)testMa)) Serial.println(F("VT ECHEC : voir les lignes ARRET ci-dessus"));
+    return;
+  }
+#endif
+#ifdef BOUNCE_TEST_APP
+  // Rebonds arrondis (firmware skr_rebond) : VR <vY> <vZ> <aY> <aZ> <course Y mm> <course Z mm> <secondes> [mA Y] [mA Z]
+  if (!strncmp(line, "VR ", 3)) {
+    long vY, vZ, aY, aZ, cY, cZ, sec, maY = 0, maZ = 0;
+    const int fields = sscanf(line, "VR %ld %ld %ld %ld %ld %ld %ld %ld %ld", &vY, &vZ, &aY, &aZ, &cY, &cZ, &sec, &maY, &maZ);
+    if (fields < 7) { Serial.println(F("VR ECHEC : syntaxe VR <vY> <vZ> <aY> <aZ> <course Y mm> <course Z mm> <secondes> [mA Y] [mA Z]")); return; }
+    if (faultLatched || !allDriversReady()) { Serial.println(F("VR ECHEC : defaut verrouille ou driver indisponible (REFUSE)")); return; }
+    if (vY < 1000 || vY > 46000 || vZ < 1000 || vZ > 46000) { Serial.println(F("VR ECHEC : vitesses 1000..46000 pas/s (57,5 cm/s)")); return; }
+    if (aY < 20000 || aY > 2000000 || aZ < 20000 || aZ > 2000000) { Serial.println(F("VR ECHEC : accelerations 20000..2000000 pas/s2")); return; }
+    const long maxY = 2L * (Mechanical::AXIS_CENTER[1] - 3600) / 80, maxZ = 2L * (Mechanical::AXIS_CENTER[2] - 3600) / 80;
+    if (cY < 50 || cY > maxY || cZ < 50 || cZ > maxZ) { Serial.print(F("VR ECHEC : course Y 50..")); Serial.print(maxY); Serial.print(F(" mm, course Z 50..")); Serial.print(maxZ); Serial.println(F(" mm")); return; }
+    if (sec < 5 || sec > 300) { Serial.println(F("VR ECHEC : duree 5..300 s")); return; }
+    if ((maY != 0 && (maY < 200 || maY > 2000)) || (maZ != 0 && (maZ < 200 || maZ > 2000))) { Serial.println(F("VR ECHEC : courant 200..2000 mA (0 = courant de jeu)")); return; }
+    Serial.print(F("VR DEBUT VY=")); Serial.print(vY); Serial.print(F(" VZ=")); Serial.print(vZ); Serial.print(F(" AY=")); Serial.print(aY); Serial.print(F(" AZ=")); Serial.print(aZ);
+    Serial.print(F(" COURSE_Y_MM=")); Serial.print(cY); Serial.print(F(" COURSE_Z_MM=")); Serial.print(cZ); Serial.print(F(" DUREE_S=")); Serial.println(sec);
+    if (!runBounceTest((uint32_t)vY, (uint32_t)vZ, (uint32_t)aY, (uint32_t)aZ, (int32_t)(cY * 80), (int32_t)(cZ * 80), (uint32_t)sec, (uint16_t)maY, (uint16_t)maZ)) Serial.println(F("VR ECHEC : voir les lignes ARRET ci-dessus"));
+    return;
+  }
+#endif
   if (!strcmp(line, "ZERO")) { Serial.println(F("ZERO retire : HOME pour retrouver le MIN physique.")); return; }
   if (!strcmp(line, "ARM")) {
     if(!gamePeerReady()){Serial.println(F("REFUSE : synchronisation ESP32 requise."));return;}
@@ -268,7 +353,21 @@ static void executeCommand(char *line) {
   Serial.println(F("COMMANDE INVALIDE : HELP"));
 }
 
+static void encStreamTick() {
+  if (!encStream) return;
+  const uint32_t ms = millis();
+  if (ms - encStreamKeepMs > 5000) { encStream = false; return; }
+  if (ms - encStreamLastMs < 50) return;
+  if (Serial.availableForWrite() < 64) return;   // jamais bloquant : on saute l'envoi si le port est plein
+  encStreamLastMs = ms;
+  noInterrupts(); const int32_t c0 = (int32_t)encoderCount[0], c1 = (int32_t)encoderCount[1]; interrupts();
+  Serial.print(F("ENC J1=")); Serial.print(c0); Serial.print(F(" J2=")); Serial.print(c1);
+  Serial.print(F(" S1=")); Serial.print(settings.sensitivity[0]); Serial.print(F(" S2=")); Serial.print(settings.sensitivity[1]);
+  Serial.print(F(" I1=")); Serial.print(settings.reverse[0]); Serial.print(F(" I2=")); Serial.println(settings.reverse[1]);
+}
+
 static void serialTick() {
+  encStreamTick();
   static char line[64]; static uint8_t length = 0; static bool overflow = false;
   // Travail borné : ne pas affamer les moteurs avec un flot série continu.
   for (uint8_t n = 0; n < 16 && Serial.available(); ++n) {
