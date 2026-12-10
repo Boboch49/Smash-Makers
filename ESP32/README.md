@@ -2,15 +2,13 @@
 
 **Créateur : Cédric Boboch · Projet : Smash-Makers V15**
 
-Ce dossier est destiné **uniquement à la carte Waveshare ESP32-S3 RGB Matrix** (affichage et audio). La source du contrôleur SKR Mini E3 V3 et son firmware ne sont **pas** publiés ici.
+Ce dossier est destiné **uniquement à la carte Waveshare ESP32-S3 RGB Matrix** (affichage et audio). **Les sources (ESP32-S3 et SKR) sont dans [Smash_Makers_Studio/](../outils/Smash_Makers_Studio/)** : le Studio les compile.
 
 ## Organisation
 
-- `source/` : projet PlatformIO ESP32-S3 avec `platformio.ini` et `src/`, incluant les ressources intégrées aux sources.
-- `firmware/` : fichiers de flashage **ESP32-S3 uniquement** provenant de l'archive V15, pas du contrôleur SKR.
-- [**Pack ZIP complet ESP32-S3 V15 — sources et firmware**](ESP32_V15_SOURCE_ET_FIRMWARE_SANS_SKR.zip) : contient l'intégralité des sources et les 5 binaires ESP32.
-- Les **46 fichiers du projet source** et les **5 fichiers de firmware** sont également disponibles individuellement dans GitHub.
-- [Consulter les sources](source/) · [Consulter les images de firmware](firmware/).
+- [`../outils/Smash_Makers_Studio/ESP32/`](../outils/Smash_Makers_Studio/ESP32/) : projet PlatformIO ESP32-S3 actuel (`platformio.ini` et `src/`, ressources intégrées comprises).
+- `firmware/` : fichiers de flashage **ESP32-S3 uniquement** de l'archive V15 (ancienne version), pas du contrôleur SKR.
+- `carte-sd/` : structure de la carte microSD.
 
 ## Fichiers de firmware ESP32-S3
 
@@ -31,11 +29,11 @@ Ce dossier est destiné **uniquement à la carte Waveshare ESP32-S3 RGB Matrix**
 
 ## Compilation
 
-Ouvrir `source/` dans Visual Studio Code + PlatformIO, puis choisir l'environnement `waveshare_game`. Le fichier `platformio.ini` définit la version de la plateforme ESP32, le Framework Arduino, la mémoire PSRAM et les bibliothèques HUB75/Adafruit.
+Le plus simple : bouton « Compiler le firmware ESP32 » du Studio. Sinon, ouvrir `outils/Smash_Makers_Studio/ESP32/` dans Visual Studio Code + PlatformIO, puis choisir l'environnement `waveshare_game`. Le fichier `platformio.ini` définit la version de la plateforme ESP32, le Framework Arduino, la mémoire PSRAM et les bibliothèques HUB75/Adafruit.
 
-`platformio run -d source -e waveshare_game`
+`platformio run -d ../outils/Smash_Makers_Studio/ESP32 -e waveshare_game`
 
-Pour les variantes de diagnostic, voir les environnements secondaires dans `source/platformio.ini`.
+Pour les variantes de diagnostic, voir les environnements secondaires dans `outils/Smash_Makers_Studio/ESP32/platformio.ini`.
 
 ## Installation (ESP32-S3 seulement)
 
@@ -45,12 +43,12 @@ La version `flash_complete.bin` est une image flash complète ESP32-S3. Avec `es
 
 Les images séparées (`bootloader.bin`, `partitions.bin`, `boot_app0.bin`, `firmware.bin`) nécessitent des adresses de flash cohérentes avec la table de partitions et les réglages PlatformIO : **ne pas deviner leurs adresses**.
 
-Avant de flasher : débrancher la liaison UART vers la carte mécanique et sauvegarder les contenus nécessaires. La partie jeu intégrée utilise la **version 9 du protocole** : elle doit correspondre au logiciel déjà présent côté contrôleur mécanique, qui n'est pas fourni dans ce dépôt.
+Avant de flasher : débrancher la liaison UART vers la carte mécanique et sauvegarder les contenus nécessaires. La partie jeu intégrée utilise la **version 9 du protocole** : elle doit correspondre au logiciel déjà présent côté contrôleur mécanique, dont les sources sont dans `outils/Smash_Makers_Studio/SKR/`.
 
 La structure de la carte microSD (trois thèmes) est publiée dans [carte-sd/](carte-sd/), **de façon partielle**. Le fonctionnement complet des modes Hockey et Strange requiert aussi des fichiers sur microSD, **non tous diffusés ici**, notamment parce que les droits de certains médias restent à confirmer. Sans la microSD correspondante, certaines séquences ne fonctionneront pas.
 
 ## Limites
 
-Les fichiers sont repris de l'archive V15. Aucun reflash matériel ni nouvelle compilation n'a été exécuté pour cette publication. Les références SKR visibles dans le **code ESP32** sont uniquement les noms de connexion UART et de protocole ; **aucun code source ni binaire SKR** n'est compris dans le présent dossier.
+Les binaires de `firmware/` sont repris de l'archive V15. **Aucun code source ni binaire SKR** n'est compris dans le présent dossier.
 
 © 2026 Cédric Boboch — parties originales Smash-Makers. Les bibliothèques et médias tiers restent soumis à leurs licences respectives.
