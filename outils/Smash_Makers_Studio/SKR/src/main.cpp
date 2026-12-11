@@ -203,18 +203,18 @@ static inline bool sgDebug()          { return appMode == APP_HOMING; }         
 #endif
 // Courant moteur Z pendant le jeu (mA) : axe Z/PONT_DOUBLE, deux moteurs sur un seul driver, reglable depuis Studio.
 #ifndef GAME_CURRENT_Z_MA
-  #define GAME_CURRENT_Z_MA 2000
+  #define GAME_CURRENT_Z_MA 2000   // valide a 60 cm/s le 11/12/2026 (le pilote donne 1991 mA reels)
 #endif
 // Courants des autres axes pendant le jeu (mA), reglables depuis Studio. Valeurs par defaut = valeurs
 // validees : X et E0 (raquettes) 600, Y (balle) 1200. Le homing garde ses propres courants (StallGuard).
 #ifndef GAME_CURRENT_X_MA
-  #define GAME_CURRENT_X_MA 1200
+  #define GAME_CURRENT_X_MA 1000   // valide a 60 cm/s le 11/12/2026
 #endif
 #ifndef GAME_CURRENT_Y_MA
-  #define GAME_CURRENT_Y_MA 1200
+  #define GAME_CURRENT_Y_MA 1000
 #endif
 #ifndef GAME_CURRENT_E0_MA
-  #define GAME_CURRENT_E0_MA 1200
+  #define GAME_CURRENT_E0_MA 1000
 #endif
 static_assert(GAME_CURRENT_X_MA>=200&&GAME_CURRENT_X_MA<=2000&&GAME_CURRENT_Y_MA>=200&&GAME_CURRENT_Y_MA<=2000&&GAME_CURRENT_E0_MA>=200&&GAME_CURRENT_E0_MA<=2000&&GAME_CURRENT_Z_MA<=2000,"Courant TMC2209 : 200..2000 mA");
 #ifndef E0_SGTHRS

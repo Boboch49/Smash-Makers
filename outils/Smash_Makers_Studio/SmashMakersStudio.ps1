@@ -37,14 +37,14 @@ $script:Cfg = [ordered]@{
   menuSteps = 40; menuInvert = 0
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
-  ballYSteps = 40000; ballZSteps = 40000; paddleSteps = 40000; ballAccelMs2 = 5; filmGame = 0
+  ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
   matchTarget = 11; setsToWin = 2
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
   zOffsetJ1mm = 0; zOffsetJ2mm = 0; reboundExtraJ1mm = 0; reboundExtraJ2mm = 0
   gameCurrentZma = 2000
-  gameCurrentXma = 1200; gameCurrentYma = 1200; gameCurrentE0ma = 1200
+  gameCurrentXma = 1000; gameCurrentYma = 1000; gameCurrentE0ma = 1000
   forceZSpreadCycle = 0
   sgPctX = 78; sgPctY = 84; sgPctZ = 78; sgPctE0 = 78
   audioMaster = 65; audioCodec = 85
@@ -53,11 +53,11 @@ $script:Cfg = [ordered]@{
   espSd = 1
 }
 # Couleurs et effets de la bande LED par jeu (0 Smash Makers, 1 Smash Hockey, 2 Strange Makers) : memes valeurs que SKR/src/led_theme.h.
-$script:LedKeys = @('bgMode','bg','j1','j2','wall','hitMode','hitMs','width','pointMode')
+$script:LedKeys = @('bgMode','bg','j1','j2','wall','hitMode','hitMs','width','pointMode','level')
 $script:LedDefaults = @(
-  [ordered]@{ bgMode = 0; bg = '100A01'; j1 = 'FF1A00'; j2 = 'FFA000'; wall = 'FFA020'; hitMode = 1; hitMs = 200; width = 5; pointMode = 0 },
-  [ordered]@{ bgMode = 0; bg = '041014'; j1 = '80E0FF'; j2 = '80E0FF'; wall = 'FFFFFF'; hitMode = 1; hitMs = 200; width = 5; pointMode = 0 },
-  [ordered]@{ bgMode = 0; bg = '140008'; j1 = 'FF0040'; j2 = 'FF0040'; wall = 'B000FF'; hitMode = 1; hitMs = 250; width = 6; pointMode = 0 }
+  [ordered]@{ bgMode = 0; bg = '100A01'; j1 = 'FF1A00'; j2 = 'FFA000'; wall = 'FFA020'; hitMode = 1; hitMs = 200; width = 5; pointMode = 0; level = 100 },
+  [ordered]@{ bgMode = 0; bg = '041014'; j1 = '80E0FF'; j2 = '80E0FF'; wall = 'FFFFFF'; hitMode = 1; hitMs = 200; width = 5; pointMode = 0; level = 100 },
+  [ordered]@{ bgMode = 0; bg = '140008'; j1 = 'FF0040'; j2 = 'FF0040'; wall = 'B000FF'; hitMode = 1; hitMs = 250; width = 6; pointMode = 0; level = 100 }
 )
 for ($g = 0; $g -lt 3; $g++) { foreach ($k in $script:LedKeys) { $script:Cfg["led$($g)_$k"] = $script:LedDefaults[$g][$k] } }
 function Get-LedFlags {
@@ -65,7 +65,7 @@ function Get-LedFlags {
   for ($g = 0; $g -lt 3; $g++) {
     foreach ($k in $script:LedKeys) {
       $v = $script:Cfg["led$($g)_$k"]
-      $name = switch ($k) { 'bgMode' { 'BG_MODE' } 'bg' { 'BG' } 'j1' { 'J1' } 'j2' { 'J2' } 'wall' { 'WALL' } 'hitMode' { 'HIT_MODE' } 'hitMs' { 'HIT_MS' } 'width' { 'WIDTH' } 'pointMode' { 'POINT_MODE' } }
+      $name = switch ($k) { 'bgMode' { 'BG_MODE' } 'bg' { 'BG' } 'j1' { 'J1' } 'j2' { 'J2' } 'wall' { 'WALL' } 'hitMode' { 'HIT_MODE' } 'hitMs' { 'HIT_MS' } 'width' { 'WIDTH' } 'pointMode' { 'POINT_MODE' } 'level' { 'LEVEL' } }
       if ($k -in @('bg','j1','j2','wall')) { $v = '0x' + ([string]$v).ToUpper() } else { $v = [int]$v }
       $parts += "-DLED_G$($g)_$name=$v"
     }
@@ -301,13 +301,13 @@ $nSets = New-Num $tR 655 702 1 5 0 $script:Cfg.setsToWin
 
 New-Label $tR (T 'sec_gamespeeds') 10 736 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 New-Label $tR (T 'lbl_ballysteps') 10 760 330 | Out-Null
-$nBallY = New-Num $tR 345 758 1000 47000 0 $script:Cfg.ballYSteps
+$nBallY = New-Num $tR 345 758 1000 50000 0 $script:Cfg.ballYSteps
 New-Label $tR (T 'lbl_ballzsteps') 450 760 200 | Out-Null
-# Z en 1/8 + SpreadCycle permanent en jeu : jusqu'a 47000 pas/s (monter par paliers : demi-tours secs a chaque rebond).
-$nBallZ = New-Num $tR 655 758 1000 47000 0 $script:Cfg.ballZSteps
+# Z en 1/8 + SpreadCycle permanent en jeu : jusqu'a 50000 pas/s (monter par paliers : demi-tours secs a chaque rebond).
+$nBallZ = New-Num $tR 655 758 1000 50000 0 $script:Cfg.ballZSteps
 New-Label $tR (T 'lbl_paddlesteps') 10 792 330 | Out-Null
-# Raquettes et balle en 1/8 + SpreadCycle en jeu (firmware) : jusqu'a 47000 pas/s comptes en 1/16 (58,75 cm/s), limite du moteur de pas a 48 kHz.
-$nPaddleSteps = New-Num $tR 345 790 1000 47000 0 $script:Cfg.paddleSteps
+# Raquettes et balle en 1/8 + SpreadCycle en jeu (firmware) : jusqu'a 50000 pas/s comptes en 1/16 (62,5 cm/s), comptage direct 1/8 a 26 kHz.
+$nPaddleSteps = New-Num $tR 345 790 1000 50000 0 $script:Cfg.paddleSteps
 # Acceleration de la balle (Y et Z) : rebonds arrondis, valide au banc a 5 m/s2 (onglet Test rebonds).
 New-Label $tR (T 'lbl_ballaccel') 450 792 200 | Out-Null
 $nBallAccel = New-Num $tR 655 790 0.25 10 2 $script:Cfg.ballAccelMs2
@@ -723,20 +723,40 @@ $ledRows = @(
   @('hitMode', 'lbl_ledhitmode', 'combo', @('led_hit0', 'led_hit1', 'led_hit2', 'led_hit3')),
   @('hitMs', 'lbl_ledhitms', 'num', @(50, 2000)),
   @('width', 'lbl_ledwidth', 'num', @(1, 60)),
-  @('pointMode', 'lbl_ledpoint', 'combo', @('led_point0', 'led_point1'))
+  @('pointMode', 'lbl_ledpoint', 'combo', @('led_point0', 'led_point1')),
+  @('level', 'lbl_ledlevel', 'num', @(5, 100))
 )
 $ledColX = @(250, 480, 710)
 for ($g = 0; $g -lt 3; $g++) {
   New-Label $tL $ledGames[$g] $ledColX[$g] 70 210 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 }
-$ledColorClick = {
-  $g = $this.Tag[0]; $k = $this.Tag[1]
-  $dlg = New-Object System.Windows.Forms.ColorDialog
-  $dlg.FullOpen = $true; $dlg.Color = Hex-ToColor ([string]$script:Cfg["led$($g)_$k"])
-  if ($dlg.ShowDialog() -eq 'OK') {
-    $hex = '{0:X2}{1:X2}{2:X2}' -f $dlg.Color.R, $dlg.Color.G, $dlg.Color.B
-    $script:Cfg["led$($g)_$k"] = $hex; Save-Cfg; Set-LedColorButton $this $hex
+# Choix d'une couleur : couleurs toutes pretes pour la bande LED (pas de noir : une LED noire est eteinte), ou couleur libre.
+$script:LedPresets = @(@('led_c_white','FFFFFF'), @('led_c_red','FF0000'), @('led_c_orange','FF6000'), @('led_c_yellow','FFC000'), @('led_c_green','00FF00'),
+  @('led_c_cyan','00FFFF'), @('led_c_blue','0000FF'), @('led_c_purple','8000FF'), @('led_c_pink','FF0080'))
+function Set-LedColor($btn, [string]$hex) {
+  $c = Hex-ToColor $hex
+  if ($c.R -lt 16 -and $c.G -lt 16 -and $c.B -lt 16) {   # noir = LED eteinte : remplace par du blanc
+    [System.Windows.Forms.MessageBox]::Show((T 'msg_ledblack'), 'Smash Makers Studio') | Out-Null; $hex = 'FFFFFF'
   }
+  $script:Cfg["led$($btn.Tag[0])_$($btn.Tag[1])"] = $hex.ToUpper(); Save-Cfg; Set-LedColorButton $btn $hex
+}
+$ledColorClick = {
+  $btn = $this
+  $menu = New-Object System.Windows.Forms.ContextMenuStrip
+  foreach ($pc in $script:LedPresets) {
+    $it = New-Object System.Windows.Forms.ToolStripMenuItem((T $pc[0]))
+    $it.Image = New-Object System.Drawing.Bitmap(16, 16); $gr = [System.Drawing.Graphics]::FromImage($it.Image); $gr.Clear((Hex-ToColor $pc[1])); $gr.DrawRectangle([System.Drawing.Pens]::Gray, 0, 0, 15, 15); $gr.Dispose()
+    $it.Tag = @($btn, $pc[1]); $it.Add_Click({ Set-LedColor $this.Tag[0] $this.Tag[1] }); [void]$menu.Items.Add($it)
+  }
+  [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+  $other = New-Object System.Windows.Forms.ToolStripMenuItem((T 'led_c_other')); $other.Tag = $btn
+  $other.Add_Click({
+    $b = $this.Tag; $dlg = New-Object System.Windows.Forms.ColorDialog
+    $dlg.FullOpen = $true; $dlg.Color = Hex-ToColor ([string]$script:Cfg["led$($b.Tag[0])_$($b.Tag[1])"])
+    if ($dlg.ShowDialog() -eq 'OK') { Set-LedColor $b ('{0:X2}{1:X2}{2:X2}' -f $dlg.Color.R, $dlg.Color.G, $dlg.Color.B) }
+  })
+  [void]$menu.Items.Add($other)
+  $menu.Show($btn, (New-Object System.Drawing.Point(0, $btn.Height)))
 }
 $ledComboChange = { $script:Cfg["led$($this.Tag[0])_$($this.Tag[1])"] = $this.SelectedIndex; Save-Cfg }
 $ledNumChange = { $script:Cfg["led$($this.Tag[0])_$($this.Tag[1])"] = [int]$this.Value; Save-Cfg }
@@ -1069,7 +1089,7 @@ $tV.Controls.Add($cmbSpeedAxis)
 $script:SpeedAxisCodes = @('X', 'E0', 'Y', 'Z')
 
 New-Label $tV (T 'lbl_speedvel') 10 146 200 | Out-Null
-$nSpeedVel = New-Num $tV 215 144 1 62 1 30
+$nSpeedVel = New-Num $tV 215 144 1 80 1 30
 $lblSpeedVelConv = New-Label $tV '' 315 146 160
 New-Label $tV (T 'lbl_speedacc') 490 146 200 | Out-Null
 $nSpeedAcc = New-Num $tV 695 144 0.3 25 1 1
@@ -1127,13 +1147,14 @@ function Run-SpeedTest {
   $axis = $script:SpeedAxisCodes[$cmbSpeedAxis.SelectedIndex]
   $vel = [int][math]::Round([double]$nSpeedVel.Value * 800)
   $acc = [int][math]::Round([double]$nSpeedAcc.Value * 80000)
-  $cmd = 'VT {0} {1} {2} {3} {4}' -f $axis, $vel, $acc, [int]$nSpeedStroke.Value, [int]$nSpeedCycles.Value
+  # Comme en jeu : pilote en 1/8 (une impulsion = 2 pas 1/16) et hacheur SpreadCycle.
+  $cmd = 'VT {0} {1} {2} {3} {4} 8 1' -f $axis, $vel, $acc, [int]$nSpeedStroke.Value, [int]$nSpeedCycles.Value
   Set-Busy $true
   $lblSpeedResult.Text = (T 'speed_running'); $lblSpeedResult.ForeColor = [System.Drawing.Color]::DarkOrange
   $txtLog.Clear(); $txtLog.AppendText('> ' + $cmd + "`r`n")
   try { $sp.DiscardInBuffer(); $sp.WriteLine($cmd) } catch { Set-Busy $false; $lblSpeedResult.Text = (T 'speed_fail'); $lblSpeedResult.ForeColor = [System.Drawing.Color]::DarkRed; return }
   $deadline = (Get-Date).AddMinutes(15)
-  $final = $null
+  $final = $null; $near = $null
   while ((Get-Date) -lt $deadline) {
     [System.Windows.Forms.Application]::DoEvents()
     $line = $null
@@ -1141,13 +1162,17 @@ function Run-SpeedTest {
     if ([string]::IsNullOrEmpty($line)) { continue }
     $line = $line.TrimEnd("`r")
     $txtLog.AppendText($line + "`r`n")
-    if ($line -like 'VT RESULTAT*') { $final = $line; break }
+    if ($line -like 'VT RESULTAT*') { $final = $line; continue }
+    if ($line -like 'VT ECART_PROCHE=*') { $near = $line; continue }
+    if ($final -and $line -like 'VT NOTE*') { break }
     if ($line -like 'VT ECHEC*' -or $line -like 'ARRET*' -or $line -like '*REFUSE*' -or $line -like 'COMMANDE INVALIDE*') { break }
   }
   Set-Busy $false
   Close-SkrPort
   if ($final -and ($final -match 'ATTEINT_PAS_S=(\d+).*PAS_PERDUS=(-?\d+)')) {
     $reached = [int]$Matches[1]; $lost = [int]$Matches[2]
+    # Verdict sur l'ecart au contact de reference le plus proche (le contact de butee a deux positions possibles).
+    if ($near -and ($near -match 'ECART_PROCHE=(-?\d+)')) { $lost = [int]$Matches[1] }
     # Un decrochage perd au moins 4 pas entiers = 64 micro-pas ; en dessous = dispersion du contact StallGuard.
     $ok = [math]::Abs($lost) -lt 64
     $verdict = if ($ok) { (T 'speed_ok') } else { (T 'speed_lost') }
@@ -1161,7 +1186,7 @@ New-Btn $tV (T 'btn_speedrun') 10 220 200 32 { Run-SpeedTest } | Out-Null
 function Apply-SpeedToGame {
   $code = $script:SpeedAxisCodes[$cmbSpeedAxis.SelectedIndex]
   $steps = [int][math]::Round([double]$nSpeedVel.Value * 800)
-  $limit = 47000  # 1/8 en jeu, comptage direct (interruption moteurs a 24 kHz)
+  $limit = 50000  # 1/8 en jeu, comptage direct (interruption moteurs a 26 kHz, plafond firmware 51000)
   if ($steps -gt $limit) { [System.Windows.Forms.MessageBox]::Show((T 'msg_speedtoohigh' $steps), 'Smash Makers Studio') | Out-Null; return }
   $axisName = $cmbSpeedAxis.SelectedItem
   $r = [System.Windows.Forms.MessageBox]::Show((T 'msg_speedapplyq' @($steps, (Fmt ($steps / 800.0)), $axisName)), 'Smash Makers Studio', 'YesNo', 'Question')
@@ -1191,9 +1216,9 @@ $tB.Controls.Add($script:cmbPortB)
 New-Btn $tB (T 'btn_refreshport') 585 69 150 24 { Refresh-SkrPorts } | Out-Null
 
 New-Label $tB (T 'lbl_bouncevy') 10 112 200 | Out-Null
-$nBounceVy = New-Num $tB 215 110 1.25 58.75 2 50
+$nBounceVy = New-Num $tB 215 110 1.25 62.5 2 50
 New-Label $tB (T 'lbl_bouncevz') 490 112 200 | Out-Null
-$nBounceVz = New-Num $tB 695 110 1.25 58.75 2 50
+$nBounceVz = New-Num $tB 695 110 1.25 62.5 2 50
 New-Label $tB (T 'lbl_bounceay') 10 146 200 | Out-Null
 $nBounceAy = New-Num $tB 215 144 0.25 25 2 1.5
 New-Label $tB (T 'lbl_bounceaz') 490 146 200 | Out-Null
@@ -1230,8 +1255,8 @@ function Update-BounceRound {
 # Valeurs de depart = vitesses et courants du jeu (onglet Reglages SKR).
 function Set-BounceDefaults {
   Update-BounceLimits
-  $nBounceVy.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallY.Value / 800.0, 2), 1.25), 58.75)
-  $nBounceVz.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallZ.Value / 800.0, 2), 1.25), 58.75)
+  $nBounceVy.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallY.Value / 800.0, 2), 1.25), 62.5)
+  $nBounceVz.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallZ.Value / 800.0, 2), 1.25), 62.5)
   $nBounceMaY.Value = [decimal][math]::Min([math]::Max([double]$nYCurrent.Value, 200), 2000)
   $nBounceMaZ.Value = [decimal][math]::Min([math]::Max([double]$nZCurrent.Value, 200), 2000)
   if ([double]$nBounceCy.Value -gt [double]$nBounceCy.Maximum) { $nBounceCy.Value = $nBounceCy.Maximum }
