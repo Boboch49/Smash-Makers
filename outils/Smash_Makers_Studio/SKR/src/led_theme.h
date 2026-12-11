@@ -88,15 +88,26 @@
 #ifndef LED_G2_POINT_MODE
 #define LED_G2_POINT_MODE 0
 #endif
+// LEVEL : intensite de la bande pendant la partie de ce jeu, en % (5..100), en plus de la luminosite generale.
+#ifndef LED_G0_LEVEL
+#define LED_G0_LEVEL 100
+#endif
+#ifndef LED_G1_LEVEL
+#define LED_G1_LEVEL 100
+#endif
+#ifndef LED_G2_LEVEL
+#define LED_G2_LEVEL 100
+#endif
 namespace smash_lights {
-struct Theme {uint8_t bgMode;uint32_t bg,j1,j2,wall;uint8_t hitMode;uint16_t hitMs;uint8_t width,pointMode;};
+struct Theme {uint8_t bgMode;uint32_t bg,j1,j2,wall;uint8_t hitMode;uint16_t hitMs;uint8_t width,pointMode,level;};
 static constexpr Theme THEMES[3]={
- {LED_G0_BG_MODE,LED_G0_BG,LED_G0_J1,LED_G0_J2,LED_G0_WALL,LED_G0_HIT_MODE,LED_G0_HIT_MS,LED_G0_WIDTH,LED_G0_POINT_MODE},
- {LED_G1_BG_MODE,LED_G1_BG,LED_G1_J1,LED_G1_J2,LED_G1_WALL,LED_G1_HIT_MODE,LED_G1_HIT_MS,LED_G1_WIDTH,LED_G1_POINT_MODE},
- {LED_G2_BG_MODE,LED_G2_BG,LED_G2_J1,LED_G2_J2,LED_G2_WALL,LED_G2_HIT_MODE,LED_G2_HIT_MS,LED_G2_WIDTH,LED_G2_POINT_MODE}};
+ {LED_G0_BG_MODE,LED_G0_BG,LED_G0_J1,LED_G0_J2,LED_G0_WALL,LED_G0_HIT_MODE,LED_G0_HIT_MS,LED_G0_WIDTH,LED_G0_POINT_MODE,LED_G0_LEVEL},
+ {LED_G1_BG_MODE,LED_G1_BG,LED_G1_J1,LED_G1_J2,LED_G1_WALL,LED_G1_HIT_MODE,LED_G1_HIT_MS,LED_G1_WIDTH,LED_G1_POINT_MODE,LED_G1_LEVEL},
+ {LED_G2_BG_MODE,LED_G2_BG,LED_G2_J1,LED_G2_J2,LED_G2_WALL,LED_G2_HIT_MODE,LED_G2_HIT_MS,LED_G2_WIDTH,LED_G2_POINT_MODE,LED_G2_LEVEL}};
 static_assert(LED_G0_BG_MODE<=3&&LED_G1_BG_MODE<=3&&LED_G2_BG_MODE<=3,"LED : fond 0..3");
 static_assert(LED_G0_HIT_MODE<=3&&LED_G1_HIT_MODE<=3&&LED_G2_HIT_MODE<=3,"LED : effet frappe 0..3");
 static_assert(LED_G0_HIT_MS>=50&&LED_G0_HIT_MS<=2000&&LED_G1_HIT_MS>=50&&LED_G1_HIT_MS<=2000&&LED_G2_HIT_MS>=50&&LED_G2_HIT_MS<=2000,"LED : duree effet 50..2000 ms");
+static_assert(LED_G0_LEVEL>=5&&LED_G0_LEVEL<=100&&LED_G1_LEVEL>=5&&LED_G1_LEVEL<=100&&LED_G2_LEVEL>=5&&LED_G2_LEVEL<=100,"LED : intensite 5..100 %");
 static_assert(LED_G0_WIDTH>=1&&LED_G0_WIDTH<=60&&LED_G1_WIDTH>=1&&LED_G1_WIDTH<=60&&LED_G2_WIDTH>=1&&LED_G2_WIDTH<=60,"LED : largeur 1..60");
 // Derniere frappe / dernier rebond, note par le jeu (astraEvent) avec la vraie position de la balle sur la bande.
 // kind : 1 = frappe J1, 2 = frappe J2, 3 = rebond sur un bord.

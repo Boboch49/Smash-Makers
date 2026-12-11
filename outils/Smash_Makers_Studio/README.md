@@ -25,7 +25,7 @@ Les firmwares de test ne modifient pas le jeu : après les essais, recompiler le
 
 ## Optimisations du firmware SKR (validées en jeu le 11/12/2026)
 
-- **Comptage direct 1/8** : chaque impulsion fait avancer l'axe de 2 pas 1/16, l'interruption moteurs tourne à 24 kHz au lieu de 48 pour la même vitesse maximale.
+- **Comptage direct 1/8** : chaque impulsion fait avancer l'axe de 2 pas 1/16 ; l'interruption moteurs tourne à 26 kHz au lieu de 48 (jusqu'à 51 000 pas/s).
 - **Interruption moteurs en RAM** et compilation en **-O2** au lieu de -Os.
 
 Mesure en partie (onglet Debug, ligne `VIVANT`) : interruption moteurs 66–73 % → 29–34 % du processeur, boucle principale environ 20 fois plus rapide, plus long blocage 125 ms → 6 ms.
@@ -34,8 +34,8 @@ Mesure en partie (onglet Debug, ligne `VIVANT`) : interruption moteurs 66–73 %
 
 English version: [SKR_CPU_load_comparison.png](../../media/images/SKR_CPU_load_comparison.png)
 
-## Valeurs validées au banc (10/12/2026)
+## Valeurs validées (11/12/2026)
 
-Raquettes X/E0 et balle Y/Z à 50 cm/s en 1/8 SpreadCycle, accélération de la balle 7,5 m/s² validée (rebonds arrondis sur 17 mm), courants X/Y/E0 1200 mA et Z 2000 mA (pont à deux moteurs).
+Raquettes X/E0 et balle Y/Z à **60 cm/s (48 000 pas/s)** en 1/8 SpreadCycle, comptage direct à 26 kHz, accélération de la balle **7,5 m/s²** (rebonds arrondis sur 17 mm), courants X/Y/E0 1000 mA et Z 2000 mA (pont à deux moteurs). Validé par les tests vitesse (verdict sur l'écart au contact de référence le plus proche) et une série de parties IA contre IA (interruption moteurs 28–38 % du processeur, 32 µs au plus).
 
 Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). © 2026 Cédric Boboch.

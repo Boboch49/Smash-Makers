@@ -69,6 +69,7 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
       else v=pulse(dist,0,t.width)*fade/255;                                    // eclat autour du point d impact
       r=high(r,int((c>>16)&255)*v/255);g=high(g,int((c>>8)&255)*v/255);b=high(b,int(c&255)*v/255);
     }
+    if(t.level<100){r=r*t.level/100;g=g*t.level/100;b=b*t.level/100;} // intensite reglee pour ce jeu
   }
   out[i]={uint8_t(r>255?255:r),uint8_t(g>255?255:g),uint8_t(b>255?255:b)};
  }

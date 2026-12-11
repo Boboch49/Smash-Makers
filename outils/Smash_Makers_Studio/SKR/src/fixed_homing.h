@@ -326,7 +326,13 @@ static bool speedTestAxis(unsigned axisN,uint32_t vmax,uint32_t accel,uint32_t s
  Serial.print("VT DISPERSION REF=");Serial.print(refHit[0]);Serial.print("/");Serial.print(refHit[1]);Serial.print("/");Serial.print(refHit[2]);
  Serial.print("/");Serial.print(afterHit[1]);Serial.print("/");Serial.print(afterHit[2]);Serial.print(" (mediane ");Serial.print(ref);
  Serial.print(") CONTROLE=");Serial.println(afterHit[0]);
- Serial.println("VT NOTE : |ecart| < 64 = OK. Le controle est une mesure unique : un contact tardif isole peut ajouter jusqu'a ~200 pas ; entre 64 et 250, refaire le test avant de conclure.");
+ // Verdict comme le test rebonds : ecart au contact de reference le plus proche (le contact StallGuard du Z
+ // tombe sur deux valeurs, ~920 et ~1080 : comparer a la mediane peut annoncer ~160 pas perdus a tort).
+ int32_t nearV=pool[0];for(int i=1;i<5;++i)if(abs(after-pool[i])<abs(after-nearV))nearV=pool[i];
+ const int32_t nearGap=after-nearV;
+ Serial.print("VT ECART_PROCHE=");Serial.print(nearGap);Serial.print(" (");Serial.print(nearGap/80.0f,2);Serial.print(" mm, contact de reference ");Serial.print(nearV);
+ Serial.println(abs(nearGap)<64?") VERDICT=OK":") VERDICT=A_REFAIRE");
+ Serial.println("VT NOTE : verdict sur ECART_PROCHE : |ecart| < 64 = OK. PAS_PERDUS (mediane) peut sauter de ~160-260 pas car le contact de butee a deux positions possibles.");
  return true;
 }
 #endif
@@ -434,7 +440,7 @@ static bool bounceTest(uint32_t vY,uint32_t vZ,uint32_t aY,uint32_t aZ,int32_t c
  const bool wasBegun=stepEngine.begun;
  stepEngine.halfStepMask=0b0110;stepEngine.begin(start,lows,highs,0b0110);
  Serial.print("VR : REBONDS ARRONDIS Y=");Serial.print(vY);Serial.print(" pas/s ");Serial.print(aY);Serial.print(" pas/s2 COURANT_MA=");Serial.print(runY);
- Serial.print(" | Z=");Serial.print(vZ);Serial.print(" pas/s ");Serial.print(aZ);Serial.print(" pas/s2 COURANT_MA=");Serial.print(runZ);Serial.println(" | 1/8 SPREADCYCLE");
+ Serial.print(" | Z=");Serial.print(vZ);Serial.print(" pas/s ");Serial.print(aZ);Serial.print(" pas/s2 COURANT_MA=");Serial.print(runZ);Serial.print(" | 1/8 SPREADCYCLE | MOTEUR DE PAS ");Serial.print(StepEngine::frequency/1000);Serial.println(StepEngine::NATIVE8?" kHz COMPTAGE DIRECT 1/8":" kHz");
  Serial.print("VR : ARRONDI Y=");Serial.print(float(vY)*vY/(2.f*aY)/80.f,1);Serial.print(" mm (");Serial.print(2000.f*vY/aY,0);Serial.print(" ms) ARRONDI Z=");
  Serial.print(float(vZ)*vZ/(2.f*aZ)/80.f,1);Serial.print(" mm (");Serial.print(2000.f*vZ/aZ,0);Serial.println(" ms)");
  uint32_t t0=millis(),last=micros(),lastLog=millis(),lastStatus=millis();uint8_t phase=0;bool ok=true;uint8_t statusAxis=0;

@@ -5,12 +5,12 @@ constexpr float stepsPerMm=80, paddleMm=60,ballMm=20,clearanceMm=5,paddleFaceMm=
 // Vitesse de trajectoire de la balle = combinaison des deux maxima par axe (sqrt(22000^2+14000^2)).
 // Calculee par le Studio a partir des vitesses Y et Z ; valeur par defaut = valeur validee.
 #ifndef BALL_SPEED_STEPS
-#define BALL_SPEED_STEPS 56568.54f  // sqrt(40000^2+40000^2)
+#define BALL_SPEED_STEPS 67882.25f  // sqrt(48000^2+48000^2)
 #endif
 constexpr float trajectoryStepsPerSecond=BALL_SPEED_STEPS;
 constexpr float startSpeedMm=trajectoryStepsPerSecond/stepsPerMm,maxSpeedMm=startSpeedMm;
 #ifndef PADDLE_SPEED_STEPS
-#define PADDLE_SPEED_STEPS 40000
+#define PADDLE_SPEED_STEPS 48000
 #endif
 constexpr float paddleSpeedSteps=PADDLE_SPEED_STEPS;
 static_assert(PADDLE_SPEED_STEPS>=1000&&PADDLE_SPEED_STEPS<=55000,"Vitesse raquettes : 1000..55000 pas/s (limite exacte selon PADDLE_MICROSTEPS dans mechanical_profile.h)");
