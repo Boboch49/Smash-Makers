@@ -28,7 +28,6 @@ Script de génération avec contrôle intégré : isolation mini mesurée 0,46 m
 | `CARTE_EXP1_V13_THT.kicad_pcb` | Fichier KiCad (généré par script ; appuyer sur B pour remplir la zone GND) |
 | `01_Implantation_V13.png` | Vue d'implantation avec sérigraphie et remplissage de masse |
 | `Nomenclature_V13.csv` | Liste des composants |
-| `gen_v13.py`, `logo_lines.txt` | Script de génération et de contrôle (Python 3, matplotlib, numpy, scipy) |
 
 Conçue par **Cédric Boboch**. Ce dossier ne contient ni code de jeu ni firmware.
 
