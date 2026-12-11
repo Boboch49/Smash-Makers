@@ -185,7 +185,7 @@ Les **trois GIF de démonstration**, la vidéo de l'horloge, les aperçus élect
 - Connecteur **EXP1 descendu de 3 mm** pour libérer le centre ; **C4 dégagé** du corps de EXP1 ; trous du **bouton RESET agrandis** (1,2 mm).
 - Pistes 5V / GND à **1 mm**, **remplissage de masse** sur la couche cuivre (pastilles GND à rayons pour la soudure).
 
-⚠️ **Pas encore commandée ni testée.** Contrôles faits par le script de génération (isolation, connectivité, pistes à 45°, sérigraphie), **pas** avec le DRC officiel de KiCad : à vérifier dans KiCad ou dans la visionneuse Gerber avant fabrication.
+✅ **Validée le 11/12/2026.**
 - [Dossier de la carte EXP1 V13 THT](electronique/carte-fille-exp1-v13-tht/)
 - [Archive Gerber V13](electronique/carte-fille-exp1-v13-tht/CARTE_EXP1_V13_THT_GERBER.zip)
 - [Fichier KiCad V13](electronique/carte-fille-exp1-v13-tht/CARTE_EXP1_V13_THT.kicad_pcb)

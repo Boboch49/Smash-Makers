@@ -1,5 +1,7 @@
 # Carte fille EXP1 V13 — 1 couche, composants traversants (11/12/2026)
 
+✅ **Statut : validée le 11/12/2026.**
+
 Évolution de la V12 (montée et validée le 04/12/2026). Même schéma, même taille (95,25 × 50,80 mm) et mêmes 4 trous de fixation.
 
 ## Changements par rapport à la V12
@@ -15,11 +17,6 @@
 
 ## Contrôles faits
 Script de génération avec contrôle intégré : isolation mini mesurée 0,46 mm entre pistes et pastilles (≥ 0,20 exigé), 0,45 mm pour le remplissage entre cuivres de nets différents, pistes à 0/45/90°, cuivre à plus de 0,4 mm du bord, distance aux trous de fixation, chaque net d'un seul tenant (aucune coupure, aucun court-circuit), corps de composants qui ne se chevauchent pas, aucun texte de sérigraphie sur une pastille. Les Gerber ont été relus et redessinés pour vérification.
-**Pas** passé dans le DRC officiel de KiCad : à ouvrir dans KiCad (ou la visionneuse Gerber de JLCPCB) avant commande.
-
-## À vérifier avant de commander
-- Les 2 borniers d'un même encodeur doivent tenir accolés au pas de 5,00 mm (vrai pour les borniers bleus type KF301 comme J7).
-- Condensateurs 2,2 nF de Ø7,1 mm (comme sur la V12) : C4 touche presque le corps de R6.
 
 ## Fichiers
 | Fichier | Contenu |
