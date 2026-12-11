@@ -1,0 +1,17 @@
+References;Quantite;Valeur;Empreinte;Montage
+J1;1;IDC mâle vertical détrompé 2×5 pas 2,54 mm;Traversant;EXP1 SKR (centré sur la carte, inchangé)
+J5 J6;4;Bornier à vis 2 points pas 5,00 mm, même modèle que J7 (2 par encodeur, accolés);Traversant Ø1,5;Encodeurs : J5 = ENC1 (A-B puis GND-5V), J6 = ENC2 (5V-GND puis A-B), entrée des fils vers le bord du haut
+J3 J4;2;Barrette sécable 1×3 pas 2,54 mm (mâle);Traversant Ø1,0;SKR TFT (J4) et Waveshare (J3)
+JP1 JP2;2;Barrette sécable 1×2 pas 2,54 mm + 2 cavaliers;Traversant Ø1,0;Cavalier posé = shunt de R1 / R2
+R3 R4 R5 R6;4;100 Ω 1/4 W 1 %;Axiale traversante, entraxe 7,62;Série encodeur → broche EXP1 (R5 / R6 debout)
+R1 R2;2;47 Ω 1/4 W 1 %;Axiale traversante, entraxe 7,62;Série UART 3,3 V, shuntable par JP1 / JP2
+J7;1;Bornier à vis 2 points pas 5,00 mm;Traversant Ø1,5;5V ENCOD / GND (inchangé)
+J9;1;Bornier à vis 2 points pas 5,00 mm, même modèle que J7;Traversant Ø1,5;Alim ESP32 5V / GND, entrée des fils vers le bord du haut
+J8;1;Faisceau;Pastilles traversantes Ø2,55 / perçage Ø1,2;Extension (PA9, PA10, PB8, RESET), inchangée
+H1 H3 H4 H5;4;Vis M3;Trou Ø3,2 mm;4 coins (positions inchangées)
+C1 C2 C3 C4;4;2,2 nF céramique;Disque Ø5, entraxe 5;C4 éloigné du connecteur EXP1 (2,2 mm du corps)
+C5;1;100 µF 16 V radial;Découplage 5V ENCOD;Près du bornier J7
+C6;1;100 nF céramique;Découplage 5V ENCOD;Près du bornier J7
+SW1;1;Bouton tactile 2 pattes, entraxe 6,5 mm;Perçage Ø1,2 (au lieu de 0,8);Reset SKR, vers GND
+R7;1;1 kΩ 1/4 W 1 %;Debout;5V ENCOD → LED
+D1;1;LED 3 mm;Traversant;Cathode (carré) côté GND
