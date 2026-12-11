@@ -19,7 +19,7 @@ Double-clic sur `Lancer_Studio.bat`. Au premier lancement, PlatformIO est instal
 - **Calibration codeurs** : sens et sensibilité en temps réel.
 - **Test vitesse** (firmware `skr_speed`) : vitesse maximale par axe avec contrôle des pas perdus.
 - **Test rebonds** (firmware `skr_rebond`) : la balle rebondit sur Y et Z en même temps, chaque axe freinant puis repartant à sa propre accélération.
-- **Test course** (firmware du jeu) : mesure la course réelle de chaque axe, de la butée MIN à la butée MAX (StallGuard), et la recopie dans Réglages SKR en un clic.
+- **Test course** (firmware du jeu) : mesure la course réelle de chaque axe, de la butée MIN à la butée MAX (StallGuard), et la recopie dans Réglages SKR en un clic. Les raquettes vont d'abord au centre et le pont en butée basse, pour que la balle ne les croise jamais. Réglage du placement balle / raquette **en direct** : la balle se place devant J1 ou J2, le recul de chaque côté s'ajuste et la balle bouge tout de suite, puis les valeurs sont enregistrées dans Réglages SKR.
 - **Jeu final** : jeu SKR (`skr_smash`), firmware ESP32, et firmware FILM IA contre IA (`skr_film`, partie en 2 points, choix du jeu).
 
 Les firmwares de test ne modifient pas le jeu : après les essais, recompiler le jeu depuis l'onglet « Jeu final ».
@@ -27,6 +27,10 @@ Les firmwares de test ne modifient pas le jeu : après les essais, recompiler le
 ## Effet de point
 
 Quand une raquette est ratée, la balle file jusqu'au fond du terrain derrière la raquette, reste posée un instant, puis revient devant la raquette qui sert. Si le raté est certain avant même que la balle commence à freiner, elle passe la raquette sans s'arrêter sur la ligne de frappe. Les raquettes s'arrêtent net. Par sécurité, la sortie n'a lieu que si la balle ne peut pas toucher le flanc d'une raquette ; sinon la balle reste sur la ligne. Plus il y a de place entre la ligne de frappe et les butées Y, plus l'effet est visible (régler alors le recul J1 / J2 de la même valeur et mesurer la course Y dans *Test course*).
+
+## Centre réel du terrain
+
+Le centre de la balle sur Y n'est plus le milieu de la course mais le milieu des deux lignes de frappe : course / 2 + (recul J1 − recul J2) / 2. Il sert au centrage après le HOME, au retour au centre et aux tests.
 
 ## Optimisations du firmware SKR (validées en jeu le 11/12/2026)
 

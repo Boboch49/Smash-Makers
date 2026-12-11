@@ -199,7 +199,8 @@ static void executeCommand(char *line) {
     motionUsbNotice("CALIBRATION EN COURS : seul STOP est accepte.\r\n");return;
   }
   if (stepEngine.begun && !paused && (appMode == APP_ENCODER || (appMode == APP_SMASH && referenceValid))) {
-    if (strcmp(line, "PAUSE") && strcmp(line, "STOP") && strcmp(line, "TRACE 1") && strcmp(line, "TRACE 0") && strcmp(line, "ENC 1") && strcmp(line, "ENC 0")) {
+    if (strcmp(line, "PAUSE") && strcmp(line, "STOP") && strcmp(line, "TRACE 1") && strcmp(line, "TRACE 0") && strcmp(line, "ENC 1") && strcmp(line, "ENC 0") &&
+        strncmp(line, "PLACE ", 6) && strncmp(line, "RECUL ", 6)) {   // reglage du placement : en jeu, attente de service
       motionUsbNotice("PAUSE avant cette commande.\r\n"); return;
     }
   }
@@ -236,6 +237,34 @@ static void executeCommand(char *line) {
     faultLatched = true; referenceValid = false; paused = true;
     stopAllDrivers(); dispPrint("STOP");
     Serial.println(F("STOP verrouille : moteurs desactives. Redemarrage puis nouveau referencement requis.")); return;
+  }
+  // Reglage du placement balle / raquette en direct (Studio, onglet Test course) :
+  //   PLACE J1|J2        : en attente de service, la balle se place devant la raquette de ce joueur
+  //   RECUL J1|J2 <0..300> : recul de la ligne de frappe en dixiemes de mm, applique tout de suite
+  if (!strncmp(line, "PLACE ", 6) || !strncmp(line, "RECUL ", 6)) {
+    const bool place = line[0] == 'P';
+    const char *p = line + 6;
+    uint8_t player = 0;
+    if (!strncmp(p, "J1", 2)) player = 1; else if (!strncmp(p, "J2", 2)) player = 2;
+    if (!player) { Serial.println(F("PLACEMENT ECHEC : joueur J1 ou J2")); return; }
+    if (!place) {
+      const long tenths = strtol(p + 2, nullptr, 10);
+      if (tenths < 0 || tenths > 300) { Serial.println(F("PLACEMENT ECHEC : recul 0..300 dixiemes de mm")); return; }
+      SafePlay::reboundExtraTenths()[player - 1] = int16_t(tenths);
+    }
+    const bool ready = referenceValid && !faultLatched && !paused && gameMenu.stage == makers::PLAYING && waitingServe &&
+                       !pointHoldUntil && !matchOver && !match.betweenSets && currentMode != MODE_DEMO;
+    if (place) {
+      if (!ready) { Serial.println(F("PLACEMENT ECHEC : jeu arme, en attente de service, hors pause")); return; }
+      servicePlayer = player; if (gameMenu.active == makers::HOCKEY) gameSession.server = player;
+    }
+    if (ready) { stepEngine.stopServeFollow(); resetBall(gameServer()); scoreNeedsUpdate = true; }
+    Serial.print(F("PLACEMENT SERVICE=J")); Serial.print(gameServer());
+    Serial.print(F(" RECUL_J1=")); Serial.print(SafePlay::reboundExtraTenths()[0]);
+    Serial.print(F(" RECUL_J2=")); Serial.print(SafePlay::reboundExtraTenths()[1]);
+    Serial.print(F(" LIGNE_J1=")); Serial.print(SafePlay::reboundInsetSteps(1));
+    Serial.print(F(" LIGNE_J2=")); Serial.println(BALL_RANGE_X_STEPS - SafePlay::reboundInsetSteps(2));
+    return;
   }
   if (!strcmp(line, "PAUSE")) { if (!paused) togglePause(); return; }
   if (!strcmp(line, "RESUME")) { if (paused) togglePause(); return; }

@@ -194,20 +194,28 @@ static bool prepCenter(const Axis&a,int32_t centerSteps){
  if(!waitChecked(a,150))return false;
  return true;
 }
+// Preparation securisee avant une mesure ou un test d'axe isole. Depuis que les butees Y sont reculees, la
+// balle peut aller DERRIERE la ligne des raquettes quand Y cherche une butee : il faut que les raquettes
+// soient hors de son couloir. Ordre (comme le HOME normal) : raquettes X / E0 au centre, puis pont Z en
+// butee basse (couloir de la balle loin des raquettes), puis Y et Z selon l'axe a mesurer.
+static bool prepSafe(unsigned axisN,const char*tag){
+ Serial.print(tag);Serial.println(" : RAQUETTES AU CENTRE PUIS PONT (Z) EN BUTEE BASSE");
+ if(axisN!=0&&!prepCenter(paddleAxes[0],Mechanical::AXIS_CENTER[0]))return false;
+ if(axisN!=3&&!prepCenter(paddleAxes[1],Mechanical::AXIS_CENTER[3]))return false;
+ if(axisN==0&&!prepCenter(paddleAxes[1],Mechanical::AXIS_CENTER[3]))return false;
+ if(axisN==3&&!prepCenter(paddleAxes[0],Mechanical::AXIS_CENTER[0]))return false;
+ if(!prepSeekMin(ballAxes[1]))return false;                       // Z en bas : couloir de la balle degage
+ if(axisN==1)return true;                                          // mesure de Y : tout est pret
+ Serial.print(tag);Serial.println(" : CENTRAGE DE LA BALLE (Y)");
+ if(!prepCenter(ballAxes[0],Mechanical::AXIS_CENTER[1]))return false;
+ if(axisN==2)return true;                                          // mesure de Z : balle au centre en Y
+ Serial.print(tag);Serial.println(" : CENTRAGE DU PONT (Z)");
+ return prepCenter(ballAxes[1],Mechanical::AXIS_CENTER[2]);        // mesure d'une raquette : balle au centre
+}
 static bool measureAxisTravel(unsigned axisN){
  if(axisN>3)return false;
  fullSequence=false;
- if(axisN==0||axisN==3){
-  Serial.println("MESURE RAQUETTE : CENTRAGE PREALABLE DE LA BALLE (Y) PUIS DU PONT (Z)");
-  if(!prepCenter(ballAxes[0],Mechanical::AXIS_CENTER[1]))return false;
-  if(!prepCenter(ballAxes[1],Mechanical::AXIS_CENTER[2]))return false;
- } else if(axisN==1){
-  Serial.println("MESURE Y : MISE DU PONT (Z) EN BUTEE BASSE AU PREALABLE");
-  if(!prepSeekMin(ballAxes[1]))return false;
- } else if(axisN==2){
-  Serial.println("MESURE Z : CENTRAGE PREALABLE DE LA BALLE (Y)");
-  if(!prepCenter(ballAxes[0],Mechanical::AXIS_CENTER[1]))return false;
- }
+ if(!prepSafe(axisN,"MESURE"))return false;
  axisCount=1;
  axes[0]=axisN==0?paddleAxes[0]:axisN==1?ballAxes[0]:axisN==2?ballAxes[1]:paddleAxes[1];
  const Axis&a=axes[0];
@@ -249,17 +257,7 @@ static bool speedTestAxis(unsigned axisN,uint32_t vmax,uint32_t accel,uint32_t s
  if(ms!=16&&ms!=8&&ms!=4)return false;
  const uint32_t div=16/ms;
  fullSequence=false;
- if(axisN==0||axisN==3){
-  Serial.println("VT : CENTRAGE PREALABLE DE LA BALLE (Y) PUIS DU PONT (Z)");
-  if(!prepCenter(ballAxes[0],Mechanical::AXIS_CENTER[1]))return false;
-  if(!prepCenter(ballAxes[1],Mechanical::AXIS_CENTER[2]))return false;
- } else if(axisN==1){
-  Serial.println("VT : PONT (Z) EN BUTEE BASSE AU PREALABLE");
-  if(!prepSeekMin(ballAxes[1]))return false;
- } else {
-  Serial.println("VT : CENTRAGE PREALABLE DE LA BALLE (Y)");
-  if(!prepCenter(ballAxes[0],Mechanical::AXIS_CENTER[1]))return false;
- }
+ if(!prepSafe(axisN,"VT"))return false;
  axisCount=1;
  axes[0]=axisN==0?paddleAxes[0]:axisN==1?ballAxes[0]:axisN==2?ballAxes[1]:paddleAxes[1];
  const Axis&a=axes[0];
@@ -416,8 +414,7 @@ static bool bounceTest(uint32_t vY,uint32_t vZ,uint32_t aY,uint32_t aZ,int32_t c
  const int32_t centerY=Mechanical::AXIS_CENTER[1],centerZ=Mechanical::AXIS_CENTER[2];
  const int32_t TY=centerY-800,TZ=centerZ-800;
  // 1. Z (pont) en butee basse, puis Y : contact + 3 references (Y mesure avec Z en bas, comme VT Y).
- Serial.println("VR : PONT (Z) EN BUTEE BASSE");
- if(!prepSeekMin(axZ))return false;
+ if(!prepSafe(1,"VR"))return false;                    // raquettes au centre, pont (Z) en butee basse
  Serial.println("VR : Y BUTEE BASSE PUIS REFERENCES");
  if(!bounceFirstContact(axY))return false;
  int32_t refY[3]={0,0,0},refZ[3]={0,0,0};

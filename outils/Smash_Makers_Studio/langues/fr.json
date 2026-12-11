@@ -278,5 +278,17 @@
   "ai_level1": "Easy",
   "ai_level2": "Medium",
   "ai_level3": "Hard",
-  "lbl_ailevelnote": "Plus le niveau est bas, plus l'IA réagit tard, bouge lentement et vise mal (elle rate plus souvent). Vaut aussi en IA contre IA. Recompiler le jeu après changement."
+  "lbl_ailevelnote": "Plus le niveau est bas, plus l'IA réagit tard, bouge lentement et vise mal (elle rate plus souvent). Vaut aussi en IA contre IA. Recompiler le jeu après changement.",
+  "sec_place": "Réglage du placement balle / raquette en direct",
+  "lbl_placehint": "Firmware du jeu flashé, HOME fait, partie lancée en mode 2 joueurs et en attente de service. Connecte, place la balle devant J1 ou J2, mesure l'écart balle / raquette et ajuste le recul : la balle bouge tout de suite. « Enregistrer » recopie les valeurs dans Réglages SKR (recompiler pour les garder).",
+  "place_idle": "Non connecté.",
+  "place_notconnected": "Connecte-toi d'abord à la carte.",
+  "place_fail": "Échec d'envoi à la carte.",
+  "place_noreply": "Pas de réponse de la carte (firmware du jeu à jour ?).",
+  "btn_placeconnect": "Connecter à la carte",
+  "btn_placedisconnect": "Déconnecter",
+  "btn_placej1": "Placer devant J1",
+  "btn_placej2": "Placer devant J2",
+  "btn_placesave": "Enregistrer dans Réglages SKR",
+  "place_saved": "Enregistré : recul J1 = {0} mm, J2 = {1} mm. Recompiler le jeu pour les garder."
 }
