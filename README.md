@@ -178,9 +178,25 @@ Ces bibliothèques conservent leurs propres licences, indépendantes de celles d
 
 Les **trois GIF de démonstration**, la vidéo de l'horloge, les aperçus électroniques et les fichiers de fabrication de la carte fille V12 sont accessibles ici. Les plans de la version mécanique actuelle restent à remettre en ligne après vérification des fichiers.
 
+## 📐 Carte fille EXP1 V13 (traversante, 1 couche — 11/12/2026)
+
+Évolution de la V12 : même schéma, même taille (95,25 × 50,8 mm) et mêmes trous de fixation.
+- **Borniers à vis** pour les deux encodeurs (2 borniers 2 points pas 5,00 mm par encodeur, avec un espace pour le montage) et pour l'alimentation de l'ESP32, tous **côte à côte sur le bord du haut**, fils vers l'extérieur.
+- Connecteur **EXP1 descendu de 3 mm** pour libérer le centre ; **C4 dégagé** du corps de EXP1 ; trous du **bouton RESET agrandis** (1,2 mm).
+- Pistes 5V / GND à **1 mm**, **remplissage de masse** sur la couche cuivre (pastilles GND à rayons pour la soudure).
+
+⚠️ **Pas encore commandée ni testée.** Contrôles faits par le script de génération (isolation, connectivité, pistes à 45°, sérigraphie), **pas** avec le DRC officiel de KiCad : à vérifier dans KiCad ou dans la visionneuse Gerber avant fabrication.
+- [Dossier de la carte EXP1 V13 THT](electronique/carte-fille-exp1-v13-tht/)
+- [Archive Gerber V13](electronique/carte-fille-exp1-v13-tht/CARTE_EXP1_V13_THT_GERBER.zip)
+- [Fichier KiCad V13](electronique/carte-fille-exp1-v13-tht/CARTE_EXP1_V13_THT.kicad_pcb)
+
+![Implantation de la carte fille EXP1 V13](electronique/carte-fille-exp1-v13-tht/01_Implantation_V13.png)
+
+*V13 : une couche de cuivre (dessous) avec remplissage de masse, sérigraphie blanche, vue du dessus.*
+
 ## 📐 Fichiers de la carte fille V12 (traversante, 1 couche — 28/11/2026)
 
-Commandée chez JLCPCB, **pas encore montée ni testée** ; vérifiée géométriquement mais pas avec le DRC officiel de KiCad.
+Commandée chez JLCPCB, **montée et validée le 04/12/2026** (version utilisée actuellement).
 - [Dossier de la carte EXP1 V12 THT](electronique/carte-fille-exp1-v12-tht/)
 - [Archive Gerber V12](electronique/carte-fille-exp1-v12-tht/CARTE_EXP1_V12_THT_GERBER.zip)
 - [Fichier KiCad V12](electronique/carte-fille-exp1-v12-tht/CARTE_EXP1_V12_THT.kicad_pcb)

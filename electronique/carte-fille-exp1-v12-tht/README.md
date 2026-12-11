@@ -2,7 +2,8 @@
 
 Carte fille de Smash-Makers entre la **SKR Mini E3 V3** (connecteur EXP1), les deux encodeurs, l'**ESP32-S3** et l'écran SKR TFT. Conçue par **Cédric Boboch** — 28/11/2026.
 
-> ⚠️ **Statut : commandée, pas encore montée ni testée.** Les fichiers ont été vérifiés géométriquement (distances, connectivité, pistes à 0/45/90°) mais **pas** avec le DRC officiel de KiCad. À contrôler avant toute fabrication.
+> ✅ **Statut : montée et validée le 04/12/2026.** Une version V13 (borniers à vis, EXP1 descendu, remplissage de masse) est dans [`../carte-fille-exp1-v13-tht/`](../carte-fille-exp1-v13-tht/).
+> Ancienne note : Les fichiers ont été vérifiés géométriquement (distances, connectivité, pistes à 0/45/90°) mais **pas** avec le DRC officiel de KiCad. À contrôler avant toute fabrication.
 
 ## Caractéristiques
 - Dimensions : **95,25 × 50,80 mm**, **1 couche cuivre**, FR-4 1,6 mm, composants **traversants uniquement**.
