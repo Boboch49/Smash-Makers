@@ -19,7 +19,8 @@ static uint16_t remoteSeq=0,remoteEventId=0;
 static uint8_t remoteLastEvent=255,remotePriority=0;
 static bool remoteReady=false,remoteDirty=true;
 static void remoteBegin(){
-#ifndef SMASH_AI_BENCH
+// Banc IA seul : pas de liaison ESP32. Firmware film (SMASH_FILM) : liaison ESP32 active (affichage, son, LED).
+#if !defined(SMASH_AI_BENCH) || defined(SMASH_FILM)
  displaySerial.begin(115200);
 #ifndef DISPLAY_LINK_TFT_UART
  displayReturn.begin(115200);
@@ -29,7 +30,7 @@ static void remoteBegin(){
 }
 static bool remotePeerReady(){return remoteReady&&displayPeer.usable(millis());}
 static bool gamePeerReady(){
-#ifdef SMASH_AI_BENCH
+#if defined(SMASH_AI_BENCH) && !defined(SMASH_FILM)
  return true; // Explicit standalone bench policy; DISPLAY_SYNC remains actual link status.
 #else
  return remotePeerReady();

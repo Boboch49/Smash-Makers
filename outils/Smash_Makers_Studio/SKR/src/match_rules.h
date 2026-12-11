@@ -1,5 +1,16 @@
 #pragma once
 #include <stdint.h>
+// Firmware skr_film (IA contre IA pour filmer) : partie rapide en 2 points, 1 set, quels que soient les reglages du Studio.
+#ifdef SMASH_FILM
+#undef MATCH_TARGET
+#undef MATCH_SETS_TO_WIN
+#define MATCH_TARGET 2
+#define MATCH_SETS_TO_WIN 1
+#ifndef FILM_GAME
+#define FILM_GAME 0
+#endif
+static_assert(FILM_GAME>=0&&FILM_GAME<=2,"FILM_GAME : 0 Smash Makers, 1 Smash Hockey, 2 Strange Makers");
+#endif
 #ifndef MATCH_TARGET
 #define MATCH_TARGET 11
 #endif

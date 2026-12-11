@@ -37,7 +37,7 @@ $script:Cfg = [ordered]@{
   menuSteps = 40; menuInvert = 0
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
-  ballYSteps = 40000; ballZSteps = 40000; paddleSteps = 40000; ballAccelMs2 = 5
+  ballYSteps = 40000; ballZSteps = 40000; paddleSteps = 40000; ballAccelMs2 = 5; filmGame = 0; isr56k = 0
   matchTarget = 11; setsToWin = 2
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
@@ -48,10 +48,29 @@ $script:Cfg = [ordered]@{
   forceZSpreadCycle = 0
   sgPctX = 78; sgPctY = 84; sgPctZ = 78; sgPctE0 = 78
   audioMaster = 65; audioCodec = 85
-  okMenu = $false; okEnc = $false
   lang = ''
   topMost = 1
   espSd = 1
+}
+# Couleurs et effets de la bande LED par jeu (0 Smash Makers, 1 Smash Hockey, 2 Strange Makers) : memes valeurs que SKR/src/led_theme.h.
+$script:LedKeys = @('bgMode','bg','j1','j2','wall','hitMode','hitMs','width','pointMode')
+$script:LedDefaults = @(
+  [ordered]@{ bgMode = 0; bg = '100A01'; j1 = 'FF1A00'; j2 = 'FFA000'; wall = 'FFA020'; hitMode = 1; hitMs = 200; width = 5; pointMode = 0 },
+  [ordered]@{ bgMode = 0; bg = '041014'; j1 = '80E0FF'; j2 = '80E0FF'; wall = 'FFFFFF'; hitMode = 1; hitMs = 200; width = 5; pointMode = 0 },
+  [ordered]@{ bgMode = 0; bg = '140008'; j1 = 'FF0040'; j2 = 'FF0040'; wall = 'B000FF'; hitMode = 1; hitMs = 250; width = 6; pointMode = 0 }
+)
+for ($g = 0; $g -lt 3; $g++) { foreach ($k in $script:LedKeys) { $script:Cfg["led$($g)_$k"] = $script:LedDefaults[$g][$k] } }
+function Get-LedFlags {
+  $parts = @()
+  for ($g = 0; $g -lt 3; $g++) {
+    foreach ($k in $script:LedKeys) {
+      $v = $script:Cfg["led$($g)_$k"]
+      $name = switch ($k) { 'bgMode' { 'BG_MODE' } 'bg' { 'BG' } 'j1' { 'J1' } 'j2' { 'J2' } 'wall' { 'WALL' } 'hitMode' { 'HIT_MODE' } 'hitMs' { 'HIT_MS' } 'width' { 'WIDTH' } 'pointMode' { 'POINT_MODE' } }
+      if ($k -in @('bg','j1','j2','wall')) { $v = '0x' + ([string]$v).ToUpper() } else { $v = [int]$v }
+      $parts += "-DLED_G$($g)_$name=$v"
+    }
+  }
+  $parts -join ' '
 }
 function Load-Cfg {
   if (Test-Path $script:CfgFile) {
@@ -108,8 +127,8 @@ function Get-SkrFlags {
   "-DFORCE_Z_SPREADCYCLE=$([int]$c.forceZSpreadCycle) " +
   "-DSG_CONTACT_PCT_X=$([int]$c.sgPctX) -DSG_CONTACT_PCT_Y=$([int]$c.sgPctY) -DSG_CONTACT_PCT_Z=$([int]$c.sgPctZ) -DSG_CONTACT_PCT_E0=$([int]$c.sgPctE0) " +
   "-DBALL_Y_MAX_STEPS=$([int]$c.ballYSteps) -DBALL_Z_MAX_STEPS=$([int]$c.ballZSteps) -DPADDLE_SPEED_STEPS=$([int]$c.paddleSteps) " +
-  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) " +
-  "-DBALL_SPEED_STEPS=$(([math]::Sqrt([double]$c.ballYSteps * [double]$c.ballYSteps + [double]$c.ballZSteps * [double]$c.ballZSteps)).ToString('0.00', $inv))f"
+  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DSTEP_ISR_HZ=$(if ([int]$c.isr56k -eq 1) { 56000 } else { 48000 }) " +
+  "-DBALL_SPEED_STEPS=$(([math]::Sqrt([double]$c.ballYSteps * [double]$c.ballYSteps + [double]$c.ballZSteps * [double]$c.ballZSteps)).ToString('0.00', $inv))f" + " " + (Get-LedFlags)
 }
 function Get-EspFlags { "-DAUDIO_MASTER_VOLUME=$($script:Cfg.audioMaster) -DAUDIO_CODEC_VOLUME=$($script:Cfg.audioCodec)" }
 
@@ -275,32 +294,40 @@ $nSets = New-Num $tR 655 672 1 5 0 $script:Cfg.setsToWin
 
 New-Label $tR (T 'sec_gamespeeds') 10 706 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 New-Label $tR (T 'lbl_ballysteps') 10 730 330 | Out-Null
-$nBallY = New-Num $tR 345 728 1000 46000 0 $script:Cfg.ballYSteps
+$nBallY = New-Num $tR 345 728 1000 55000 0 $script:Cfg.ballYSteps
 New-Label $tR (T 'lbl_ballzsteps') 450 730 200 | Out-Null
-# Z en 1/8 + SpreadCycle permanent en jeu : jusqu'a 46000 pas/s (monter par paliers : demi-tours secs a chaque rebond).
-$nBallZ = New-Num $tR 655 728 1000 46000 0 $script:Cfg.ballZSteps
+# Z en 1/8 + SpreadCycle permanent en jeu : jusqu'a 47000 pas/s (monter par paliers : demi-tours secs a chaque rebond).
+$nBallZ = New-Num $tR 655 728 1000 55000 0 $script:Cfg.ballZSteps
 New-Label $tR (T 'lbl_paddlesteps') 10 762 330 | Out-Null
-# Raquettes et balle en 1/8 + SpreadCycle en jeu (firmware) : jusqu'a 46000 pas/s comptes en 1/16 (57,5 cm/s), limite du moteur de pas a 48 kHz.
-$nPaddleSteps = New-Num $tR 345 760 1000 46000 0 $script:Cfg.paddleSteps
+# Raquettes et balle en 1/8 + SpreadCycle en jeu (firmware) : jusqu'a 47000 pas/s comptes en 1/16 (58,75 cm/s), limite du moteur de pas a 48 kHz.
+$nPaddleSteps = New-Num $tR 345 760 1000 55000 0 $script:Cfg.paddleSteps
 # Acceleration de la balle (Y et Z) : rebonds arrondis, valide au banc a 5 m/s2 (onglet Test rebonds).
 New-Label $tR (T 'lbl_ballaccel') 450 762 200 | Out-Null
 $nBallAccel = New-Num $tR 655 760 0.25 10 2 $script:Cfg.ballAccelMs2
 New-Label $tR (T 'lbl_gamespeedsnote') 10 792 900 36 | Out-Null
+# ESSAI : moteur de pas a 56 kHz pour depasser 47000 pas/s (jusqu'a 55000). Le processeur est plus charge.
+$cIsr56 = New-Chk $tR (T 'chk_isr56k') 10 822 900 ([int]$script:Cfg.isr56k -eq 1)
+function Update-SpeedMax {
+  $m = if ($cIsr56.Checked) { 55000 } else { 47000 }
+  foreach ($n in @($nBallY, $nBallZ, $nPaddleSteps)) { if ($n.Value -gt $m) { $n.Value = $m }; $n.Maximum = $m }
+}
+$cIsr56.Add_CheckedChanged({ Update-SpeedMax })
+Update-SpeedMax
 
 # Seuil de contact StallGuard par axe (prises d'origine et tests de vitesse).
-New-Label $tR (T 'sec_sgcontact') 10 836 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-New-Label $tR (T 'lbl_sgpctx') 10 862 330 | Out-Null
-$nSgPctX = New-Num $tR 345 860 60 92 0 $script:Cfg.sgPctX
-New-Label $tR (T 'lbl_sgpcte0') 450 862 200 | Out-Null
-$nSgPctE0 = New-Num $tR 655 860 60 92 0 $script:Cfg.sgPctE0
-New-Label $tR (T 'lbl_sgpcty') 10 888 330 | Out-Null
-$nSgPctY = New-Num $tR 345 886 60 92 0 $script:Cfg.sgPctY
-New-Label $tR (T 'lbl_sgpctz') 450 888 200 | Out-Null
-$nSgPctZ = New-Num $tR 655 886 60 92 0 $script:Cfg.sgPctZ
-New-Label $tR (T 'lbl_sgpctnote') 10 916 900 52 | Out-Null
+New-Label $tR (T 'sec_sgcontact') 10 866 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tR (T 'lbl_sgpctx') 10 892 330 | Out-Null
+$nSgPctX = New-Num $tR 345 890 60 92 0 $script:Cfg.sgPctX
+New-Label $tR (T 'lbl_sgpcte0') 450 892 200 | Out-Null
+$nSgPctE0 = New-Num $tR 655 890 60 92 0 $script:Cfg.sgPctE0
+New-Label $tR (T 'lbl_sgpcty') 10 918 330 | Out-Null
+$nSgPctY = New-Num $tR 345 916 60 92 0 $script:Cfg.sgPctY
+New-Label $tR (T 'lbl_sgpctz') 450 918 200 | Out-Null
+$nSgPctZ = New-Num $tR 655 916 60 92 0 $script:Cfg.sgPctZ
+New-Label $tR (T 'lbl_sgpctnote') 10 946 900 52 | Out-Null
 # Le contenu de cet onglet depasse la hauteur visible de la zone d'onglets : forcer la barre de
 # defilement verticale (AutoScroll seul ne la fait pas toujours apparaitre de façon fiable).
-$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 980)
+$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1010)
 
 # ---------------- onglet Son ESP32 ----------------
 $tS = New-Tab (T 'tab_sound')
@@ -316,7 +343,7 @@ function Read-UiToCfg {
   $c.revJ1 = [int]$cRevJ1.Checked; $c.revJ2 = [int]$cRevJ2.Checked
   $c.menuSteps = [int]$nMenuSteps.Value; $c.menuInvert = [int]$cMenuInv.Checked
   $c.speed = [int]$nSpeed.Value; $c.accel = [int]$nAccel.Value
-  $c.ballYSteps = [int]$nBallY.Value; $c.ballZSteps = [int]$nBallZ.Value; $c.paddleSteps = [int]$nPaddleSteps.Value; $c.ballAccelMs2 = [double]$nBallAccel.Value
+  $c.ballYSteps = [int]$nBallY.Value; $c.ballZSteps = [int]$nBallZ.Value; $c.paddleSteps = [int]$nPaddleSteps.Value; $c.ballAccelMs2 = [double]$nBallAccel.Value; $c.isr56k = [int]$cIsr56.Checked
   $c.travelXmm = [double]$nTx.Value; $c.travelYmm = [double]$nTy.Value
   $c.travelZmm = [double]$nTz.Value; $c.travelE0mm = [double]$nTe0.Value
   $c.serveMarginMm = [double]$nServeMargin.Value
@@ -541,7 +568,6 @@ function Install-Pio {
 # ---------------- moteur de compilation ----------------
 function Set-Busy([bool]$busy) {
   foreach ($b in $script:Btns) { $b.Enabled = -not $busy }
-  if (-not $busy) { Refresh-Gate }
 }
 function Start-Build($dir, $envName, $outName, $flags, $target) {
   if ($script:Proc -and -not $script:Proc.HasExited) { return }
@@ -647,36 +673,7 @@ $timer.Add_Tick({
   if ($script:Proc.HasExited) { $timer.Stop(); Finish-Build }
 })
 
-# ---------------- onglet Tests ----------------
-$tT = New-Tab (T 'tab_tests')
-$tests = @(
-  @((T 'test_0_name'), 'skr_menu_test', 'TEST_menu',      (T 'test_0_desc')),
-  @((T 'test_1_name'),        'skr_encoder',   'TEST_encodeurs', (T 'test_1_desc')),
-  @((T 'test_2_name'),              'skr_diag',      'TEST_diag',      (T 'test_2_desc')),
-  @((T 'test_3_name'),                        'skr_leds',      'TEST_led',       (T 'test_3_desc')),
-  @((T 'test_4_name'),               'skr_display',   'TEST_affichage', (T 'test_4_desc')),
-  @((T 'test_5_name'),        'skr_test',      'TEST_meca',      (T 'test_5_desc'))
-)
-$y = 8
-foreach ($t in $tests) {
-  $h = { $a = $this.Tag; Start-Build $script:SkrDir $a[0] $a[1] 'SKR' '' }
-  $tb = New-Btn $tT (T 'btn_compile' $t[0]) 10 $y 290 30 $h
-  $tb.Tag = @($t[1], $t[2])
-  $l = New-Label $tT $t[3] 310 ($y + 6) 620 20
-  if ($t[1] -eq 'skr_test') { $l.ForeColor = [System.Drawing.Color]::DarkRed }
-  $y += 38
-}
-$cOkMenu = New-Chk $tT (T 'chk_okmenu') 10 ($y + 8) 200 $script:Cfg.okMenu
-$cOkEnc  = New-Chk $tT (T 'chk_okenc') 220 ($y + 8) 220 $script:Cfg.okEnc
-New-Label $tT (T 'lbl_gatehint') 450 ($y + 10) 480 | Out-Null
-
-# ---------------- mesure reelle des axes (liaison serie avec la carte deja flashee) ----------------
-New-Label $tT (T 'sec_measure') 10 300 500 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-New-Label $tT (T 'lbl_measureport') 10 328 100 | Out-Null
-$cmbPort = New-Object System.Windows.Forms.ComboBox
-$cmbPort.Location = New-Object System.Drawing.Point(115, 325); $cmbPort.Size = New-Object System.Drawing.Size(140, 22)
-$cmbPort.DropDownStyle = 'DropDownList'
-$tT.Controls.Add($cmbPort)
+# ---------------- liaison serie avec la carte (utilisee par la calibration des codeurs) ----------------
 function Refresh-PortCombo($combo) {
   if (-not $combo) { return }
   $cur = $combo.SelectedItem
@@ -685,12 +682,9 @@ function Refresh-PortCombo($combo) {
   if ($cur -and $combo.Items.Contains($cur)) { $combo.SelectedItem = $cur }
   elseif ($combo.Items.Count -gt 0) { $combo.SelectedIndex = 0 }
 }
-function Refresh-SkrPorts { Refresh-PortCombo $cmbPort; Refresh-PortCombo $script:cmbPortD; Refresh-PortCombo $script:cmbPortC; Refresh-PortCombo $script:cmbPortV; Refresh-PortCombo $script:cmbPortM; if ($script:cmbPortB) { Refresh-PortCombo $script:cmbPortB } }
-New-Btn $tT (T 'btn_refreshport') 265 324 150 24 { Refresh-SkrPorts } | Out-Null
-Refresh-SkrPorts
+function Refresh-SkrPorts { Refresh-PortCombo $script:cmbPortD; Refresh-PortCombo $script:cmbPortC; Refresh-PortCombo $script:cmbPortV; Refresh-PortCombo $script:cmbPortB }
 function Close-SkrPort { if ($script:SkrPort) { try { if ($script:SkrPort.IsOpen) { $script:SkrPort.Close() } } catch {}; $script:SkrPort = $null } }
-function Open-SkrPort([string]$portNameOverride = $null) {
-  $portName = if ($portNameOverride) { $portNameOverride } elseif ($cmbPort.SelectedItem) { [string]$cmbPort.SelectedItem } else { $null }
+function Open-SkrPort([string]$portName) {
   if (-not $portName) { [System.Windows.Forms.MessageBox]::Show((T 'msg_noport'), 'Smash Makers Studio') | Out-Null; return $null }
   if ($script:SkrPort -and $script:SkrPort.IsOpen -and $script:SkrPort.PortName -eq $portName) { return $script:SkrPort }
   Close-SkrPort
@@ -705,73 +699,86 @@ function Open-SkrPort([string]$portNameOverride = $null) {
   $script:SkrPort = $sp
   return $sp
 }
-function Measure-Axis([string]$axisCode, $resultLbl) {
-  if ($script:CalActive) { Stop-EncCal }
-  $wasDebugOn = [bool]$script:DebugActive
-  if ($wasDebugOn -and $script:DebugTimer) { try { $script:DebugTimer.Stop() } catch {} }
-  try {
-  Measure-AxisCore $axisCode $resultLbl
-  } finally {
-    if ($wasDebugOn -and $script:SkrPort -and $script:SkrPort.IsOpen -and $script:DebugTimer) {
-      try { $script:SkrPort.DiscardInBuffer() } catch {}
-      try { $script:DebugTimer.Start() } catch {}
+
+# ---------------- onglet Couleurs LED (bande NeoPixel, reglages par jeu, compiles dans le firmware SKR) ----------------
+$tL = New-Tab (T 'tab_led')
+New-Label $tL (T 'sec_led') 10 8 900 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tL (T 'lbl_ledhint') 10 28 960 34 | Out-Null
+function Hex-ToColor([string]$h) {
+  $h = ($h -replace '[^0-9A-Fa-f]', '').PadLeft(6, '0')
+  [System.Drawing.Color]::FromArgb(255, [Convert]::ToInt32($h.Substring(0, 2), 16), [Convert]::ToInt32($h.Substring(2, 2), 16), [Convert]::ToInt32($h.Substring(4, 2), 16))
+}
+function Set-LedColorButton($b, [string]$hex) {
+  $c = Hex-ToColor $hex
+  $b.BackColor = $c; $b.Text = '#' + $hex.ToUpper()
+  $b.ForeColor = if (($c.R * 299 + $c.G * 587 + $c.B * 114) / 1000 -gt 140) { [System.Drawing.Color]::Black } else { [System.Drawing.Color]::White }
+}
+$script:LedCtl = @(@{}, @{}, @{})
+$ledGames = @('Smash Makers', 'Smash Hockey', 'Strange Makers')
+$ledRows = @(
+  @('bgMode', 'lbl_ledbgmode', 'combo', @('led_bg0', 'led_bg1', 'led_bg2', 'led_bg3')),
+  @('bg', 'lbl_ledbg', 'color', $null),
+  @('j1', 'lbl_ledj1', 'color', $null),
+  @('j2', 'lbl_ledj2', 'color', $null),
+  @('wall', 'lbl_ledwall', 'color', $null),
+  @('hitMode', 'lbl_ledhitmode', 'combo', @('led_hit0', 'led_hit1', 'led_hit2', 'led_hit3')),
+  @('hitMs', 'lbl_ledhitms', 'num', @(50, 2000)),
+  @('width', 'lbl_ledwidth', 'num', @(1, 60)),
+  @('pointMode', 'lbl_ledpoint', 'combo', @('led_point0', 'led_point1'))
+)
+$ledColX = @(250, 480, 710)
+for ($g = 0; $g -lt 3; $g++) {
+  New-Label $tL $ledGames[$g] $ledColX[$g] 70 210 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+}
+$ledColorClick = {
+  $g = $this.Tag[0]; $k = $this.Tag[1]
+  $dlg = New-Object System.Windows.Forms.ColorDialog
+  $dlg.FullOpen = $true; $dlg.Color = Hex-ToColor ([string]$script:Cfg["led$($g)_$k"])
+  if ($dlg.ShowDialog() -eq 'OK') {
+    $hex = '{0:X2}{1:X2}{2:X2}' -f $dlg.Color.R, $dlg.Color.G, $dlg.Color.B
+    $script:Cfg["led$($g)_$k"] = $hex; Save-Cfg; Set-LedColorButton $this $hex
+  }
+}
+$ledComboChange = { $script:Cfg["led$($this.Tag[0])_$($this.Tag[1])"] = $this.SelectedIndex; Save-Cfg }
+$ledNumChange = { $script:Cfg["led$($this.Tag[0])_$($this.Tag[1])"] = [int]$this.Value; Save-Cfg }
+$y = 96
+foreach ($row in $ledRows) {
+  $k = $row[0]
+  New-Label $tL (T $row[1]) 10 ($y + 3) 235 | Out-Null
+  for ($g = 0; $g -lt 3; $g++) {
+    $x = $ledColX[$g]; $val = $script:Cfg["led$($g)_$k"]
+    switch ($row[2]) {
+      'combo' {
+        $cb = New-Object System.Windows.Forms.ComboBox; $cb.DropDownStyle = 'DropDownList'
+        $cb.Location = New-Object System.Drawing.Point($x, $y); $cb.Size = New-Object System.Drawing.Size(210, 22)
+        foreach ($o in $row[3]) { [void]$cb.Items.Add((T $o)) }
+        $cb.SelectedIndex = [math]::Min([math]::Max([int]$val, 0), $row[3].Count - 1)
+        $cb.Tag = @($g, $k); $cb.Add_SelectedIndexChanged($ledComboChange); $tL.Controls.Add($cb); $ctl = $cb
+      }
+      'color' {
+        $b = New-Btn $tL '' $x ($y - 1) 210 26 $ledColorClick; $b.Tag = @($g, $k); $b.FlatStyle = 'Flat'
+        Set-LedColorButton $b ([string]$val); $ctl = $b
+      }
+      'num' {
+        $n = New-Num $tL $x $y $row[3][0] $row[3][1] 0 $val; $n.Tag = @($g, $k); $n.Add_ValueChanged($ledNumChange); $ctl = $n
+      }
+    }
+    $script:LedCtl[$g][$k] = $ctl
+  }
+  $y += 32
+}
+function Reset-LedDefaults {
+  for ($g = 0; $g -lt 3; $g++) {
+    foreach ($row in $ledRows) {
+      $k = $row[0]; $v = $script:LedDefaults[$g][$k]; $script:Cfg["led$($g)_$k"] = $v; $ctl = $script:LedCtl[$g][$k]
+      switch ($row[2]) { 'combo' { $ctl.SelectedIndex = [int]$v } 'color' { Set-LedColorButton $ctl ([string]$v) } 'num' { $ctl.Value = [int]$v } }
     }
   }
+  Save-Cfg
 }
-function Measure-AxisCore([string]$axisCode, $resultLbl) {
-  $sp = Open-SkrPort
-  if (-not $sp) { return }
-  Set-Busy $true
-  $resultLbl.Text = (T 'measure_running')
-  $resultLbl.ForeColor = [System.Drawing.Color]::DarkOrange
-  $txtLog.Clear()
-  $txtLog.AppendText((T 'log_measure_pause') + "`r`n")
-  try { $sp.DiscardInBuffer(); $sp.WriteLine("PAUSE") } catch {}
-  $pauseDeadline = (Get-Date).AddSeconds(3)
-  while ((Get-Date) -lt $pauseDeadline) {
-    [System.Windows.Forms.Application]::DoEvents()
-    $pl = $null
-    try { $pl = $sp.ReadLine() } catch [System.TimeoutException] { continue } catch { break }
-    if ([string]::IsNullOrEmpty($pl)) { continue }
-    $txtLog.AppendText($pl.TrimEnd("`r") + "`r`n")
-  }
-  $txtLog.AppendText((T 'log_measure_start' $axisCode) + "`r`n")
-  try { $sp.WriteLine("MEASURE $axisCode") } catch {
-    $txtLog.AppendText((T 'log_measure_sendfail') + "`r`n"); $resultLbl.Text = (T 'measure_fail'); $resultLbl.ForeColor = [System.Drawing.Color]::DarkRed
-    Set-Busy $false; return
-  }
-  $deadline = (Get-Date).AddSeconds(130)
-  $final = $null
-  while ((Get-Date) -lt $deadline) {
-    [System.Windows.Forms.Application]::DoEvents()
-    $line = $null
-    try { $line = $sp.ReadLine() } catch [System.TimeoutException] { continue } catch { break }
-    if ([string]::IsNullOrEmpty($line)) { continue }
-    $line = $line.TrimEnd("`r")
-    $txtLog.AppendText($line + "`r`n")
-    if ($line -like 'MESURE RESULTAT*') { $final = $line; break }
-    if ($line -like 'MESURE ECHEC*' -or $line -like 'ARRET*' -or $line -like '*REFUSE*') { break }
-  }
-  Set-Busy $false
-  if ($final -and ($final -match 'MM=([0-9\.,]+)')) {
-    $mm = [double]::Parse(($Matches[1] -replace ',', '.'), $inv)
-    $resultLbl.Text = (T 'measure_result' (Fmt $mm))
-    $resultLbl.ForeColor = [System.Drawing.Color]::DarkGreen
-    $txtLog.AppendText("`r`n" + (T 'log_measure_done' @($axisCode, (Fmt $mm))) + "`r`n")
-  } else {
-    $resultLbl.Text = (T 'measure_fail')
-    $resultLbl.ForeColor = [System.Drawing.Color]::DarkRed
-    $txtLog.AppendText("`r`n" + (T 'log_measure_timeout') + "`r`n")
-  }
-}
-$axisRow = @(@('X', 10), @('Y', 230), @('Z', 450), @('E0', 670))
-$measureHandler = { $a = $this.Tag; Measure-Axis $a[0] $a[1] }
-foreach ($ax in $axisRow) {
-  $lblResult = New-Label $tT (T 'measure_idle') $ax[1] 396 200 20
-  $btn = New-Btn $tT (T 'btn_measure' $ax[0]) $ax[1] 363 200 30 $measureHandler
-  $btn.Tag = @($ax[0], $lblResult)
-}
-New-Label $tT (T 'lbl_measurewarn') 10 430 900 50 | Out-Null
+New-Btn $tL (T 'btn_leddefaults') 10 ($y + 8) 230 30 { Reset-LedDefaults } | Out-Null
+New-Label $tL (T 'lbl_lednote') 250 ($y + 10) 670 40 | Out-Null
+$tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($y + 60))
 
 # ---------------- onglet Mode debug (carte connectee pendant le jeu, erreurs en direct) ----------------
 $tD = New-Tab (T 'tab_debug')
@@ -791,7 +798,7 @@ $lblDebugStatus.ForeColor = [System.Drawing.Color]::Gray
 $lblDebugFaults = New-Label $tD (T 'lbl_debugfaults' 0) 700 70 230
 $rtfDebug = New-Object System.Windows.Forms.RichTextBox
 $rtfDebug.Location = New-Object System.Drawing.Point(10, 204); $rtfDebug.Size = New-Object System.Drawing.Size(920, 170)
-$rtfDebug.Anchor = 'Top,Left,Right,Bottom'
+$rtfDebug.Anchor = 'Top,Left'
 $rtfDebug.ReadOnly = $true; $rtfDebug.Font = New-Object System.Drawing.Font('Consolas', 9)
 $rtfDebug.BackColor = [System.Drawing.Color]::Black; $rtfDebug.ForeColor = [System.Drawing.Color]::LightGray
 $tD.Controls.Add($rtfDebug)
@@ -870,7 +877,37 @@ $txtDebugCmd.Add_KeyDown({ if ($_.KeyCode -eq 'Enter') { & $sendDebugCmd; $_.Sup
 $lblDebugSendHint = New-Label $tD (T 'lbl_debugsendhint') 10 164 920 36
 $lblDebugSendHint.Anchor = 'Top,Left,Right'
 Refresh-PortCombo $script:cmbPortD
-$tD.AutoScrollMinSize = New-Object System.Drawing.Size(0, 390)
+# La console prend toute la place libre de l'onglet et suit la taille de la fenetre (hauteur mini 120).
+$tD.AutoScrollMinSize = New-Object System.Drawing.Size(0, 330)
+function Fit-DebugConsole {
+  $w = [math]::Max(300, $tD.ClientSize.Width - 20)
+  $h = [math]::Max(120, $tD.ClientSize.Height - $rtfDebug.Top - 8)
+  $rtfDebug.Size = New-Object System.Drawing.Size($w, $h)
+}
+$tD.Add_Resize({ Fit-DebugConsole })
+# Bouton Agrandir : cache la zone du bas (erreurs de compilation, journal, carte SD) et maximise la fenetre.
+$script:ConsoleBig = $false
+$script:BottomCtl = @($lblStatus, $lblErr, $lstErr, $btnRep, $txtLog, $lblSd, $cmbSd, $btnSdRefresh, $btnCopy, $btnSdOutdir, $btnSdSerial, $btnSdInstall, $btnSdEject)
+function Set-ConsoleBig([bool]$big) {
+  if ($big -eq $script:ConsoleBig) { return }
+  if ($big) {
+    $script:TabsGap = $form.ClientSize.Height - $tabs.Bottom
+    $script:PrevState = $form.WindowState
+    foreach ($c in $script:BottomCtl) { if ($c) { $c.Visible = $false } }
+    $form.WindowState = 'Maximized'
+    $tabs.Height = $form.ClientSize.Height - $tabs.Top - 8
+    $btnDebugBig.Text = (T 'btn_debugsmall')
+  } else {
+    $form.WindowState = $script:PrevState
+    $tabs.Height = [math]::Max(200, $form.ClientSize.Height - $tabs.Top - $script:TabsGap)
+    foreach ($c in $script:BottomCtl) { if ($c) { $c.Visible = $true } }
+    $btnDebugBig.Text = (T 'btn_debugbig')
+  }
+  $script:ConsoleBig = $big
+  Fit-DebugConsole
+}
+$btnDebugBig = New-Btn $tD (T 'btn_debugbig') 400 100 230 30 { Set-ConsoleBig (-not $script:ConsoleBig) }
+$tabs.Add_SelectedIndexChanged({ if ($tabs.SelectedTab -ne $tD) { Set-ConsoleBig $false } })
 
 # ---------------- onglet Calibration codeurs (barres en temps reel + correction sens/sensibilite) ----------------
 $tC = New-Tab (T 'tab_encal')
@@ -1121,7 +1158,7 @@ New-Btn $tV (T 'btn_speedrun') 10 220 200 32 { Run-SpeedTest } | Out-Null
 function Apply-SpeedToGame {
   $code = $script:SpeedAxisCodes[$cmbSpeedAxis.SelectedIndex]
   $steps = [int][math]::Round([double]$nSpeedVel.Value * 800)
-  $limit = 46000  # balle et raquettes en 1/8 + SpreadCycle en jeu (moteur de pas a 48 kHz)
+  $limit = if ($cIsr56.Checked) { 55000 } else { 47000 }  # 1/8 en jeu : 47000 a 48 kHz, 55000 en essai 56 kHz
   if ($steps -gt $limit) { [System.Windows.Forms.MessageBox]::Show((T 'msg_speedtoohigh' $steps), 'Smash Makers Studio') | Out-Null; return }
   $axisName = $cmbSpeedAxis.SelectedItem
   $r = [System.Windows.Forms.MessageBox]::Show((T 'msg_speedapplyq' @($steps, (Fmt ($steps / 800.0)), $axisName)), 'Smash Makers Studio', 'YesNo', 'Question')
@@ -1135,166 +1172,6 @@ New-Btn $tV (T 'btn_speedapply') 760 107 260 26 { Apply-SpeedToGame } | Out-Null
 New-Label $tV (T 'lbl_speedhint') 10 268 1020 34 | Out-Null
 Refresh-PortCombo $script:cmbPortV
 $tV.AutoScrollMinSize = New-Object System.Drawing.Size(0, 345)
-# ---------------- onglet Test micro-pas 1/8 et 1/4 (meme firmware de test skr_speed, le jeu n'est pas modifie) ----------------
-# Les allers-retours se font en 1/16, 1/8 ou 1/4 ; les prises d'origine et le controle des pas perdus restent en 1/16.
-# Vitesses et accelerations toujours saisies en cm/s et m/s : la comparaison entre micro-pas se fait a vitesse reelle egale.
-$tM = New-Tab (T 'tab_mstep')
-New-Label $tM (T 'sec_mstep') 10 8 600 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-$lblMstepWarn = New-Label $tM (T 'lbl_mstepwarn') 10 28 1000 34
-$lblMstepWarn.ForeColor = [System.Drawing.Color]::DarkRed
-New-Btn $tM (T 'btn_speedcompile') 10 66 300 30 { Start-Build $script:SkrDir 'skr_speed' 'TEST_vitesse' 'SKR' '' } | Out-Null
-New-Label $tM (T 'lbl_measureport') 330 73 100 | Out-Null
-$script:cmbPortM = New-Object System.Windows.Forms.ComboBox
-$script:cmbPortM.Location = New-Object System.Drawing.Point(435, 70); $script:cmbPortM.Size = New-Object System.Drawing.Size(140, 22)
-$script:cmbPortM.DropDownStyle = 'DropDownList'
-$tM.Controls.Add($script:cmbPortM)
-New-Btn $tM (T 'btn_refreshport') 585 69 150 24 { Refresh-SkrPorts } | Out-Null
-
-New-Label $tM (T 'lbl_speedaxis') 10 112 200 | Out-Null
-$cmbMstepAxis = New-Object System.Windows.Forms.ComboBox
-$cmbMstepAxis.Location = New-Object System.Drawing.Point(215, 109); $cmbMstepAxis.Size = New-Object System.Drawing.Size(260, 22)
-$cmbMstepAxis.DropDownStyle = 'DropDownList'
-foreach ($k in @('speed_axis_x', 'speed_axis_e0', 'speed_axis_y', 'speed_axis_z')) { [void]$cmbMstepAxis.Items.Add((T $k)) }
-$cmbMstepAxis.SelectedIndex = 0
-$tM.Controls.Add($cmbMstepAxis)
-
-New-Label $tM (T 'lbl_speedvel') 10 146 200 | Out-Null
-$nMstepVel = New-Num $tM 215 144 1 150 1 37.5
-New-Label $tM (T 'lbl_speedacc') 490 146 200 | Out-Null
-$nMstepAcc = New-Num $tM 695 144 0.25 25 2 0.75
-New-Label $tM (T 'lbl_speedstroke') 10 180 200 | Out-Null
-$nMstepStroke = New-Num $tM 215 178 20 520 0 500
-New-Label $tM (T 'lbl_speedcycles') 490 180 200 | Out-Null
-$nMstepCycles = New-Num $tM 695 178 1 50 0 5
-
-New-Label $tM (T 'lbl_mstepmodes') 10 214 200 | Out-Null
-$chkMstep16 = New-Chk $tM '1/16' 215 212 70 $true
-$chkMstep8 = New-Chk $tM '1/8' 295 212 70 $true
-$chkMstep4 = New-Chk $tM '1/4' 375 212 70 $true
-$chkMstepSpread = New-Chk $tM (T 'chk_mstepspread') 215 236 600 $false
-# Courant moteur pendant les allers-retours : pour donner plus de couple a l'axe teste.
-New-Label $tM (T 'lbl_mstepcurrent') 10 266 200 | Out-Null
-$nMstepCurrent = New-Num $tM 215 264 200 2000 0 1200
-$nMstepCurrent.Increment = 50
-$lblMstepCurGame = New-Label $tM '' 315 266 300
-$lblMstepCurGame.ForeColor = [System.Drawing.Color]::DimGray
-function Get-MstepGameCurrentCtl {
-  switch ($script:SpeedAxisCodes[$cmbMstepAxis.SelectedIndex]) { 'X' { $nXCurrent } 'E0' { $nE0Current } 'Y' { $nYCurrent } default { $nZCurrent } }
-}
-function Set-MstepCurrentDefault {
-  $ctl = Get-MstepGameCurrentCtl
-  $v = [double]$ctl.Value
-  $nMstepCurrent.Value = [decimal][math]::Min([math]::Max($v, [double]$nMstepCurrent.Minimum), [double]$nMstepCurrent.Maximum)
-  $lblMstepCurGame.Text = (T 'lbl_mstepcurgame' ([int]$v))
-}
-function Apply-MstepCurrentToGame {
-  $ctl = Get-MstepGameCurrentCtl
-  $ma = [int]$nMstepCurrent.Value
-  if ($ma -lt [int]$ctl.Minimum -or $ma -gt [int]$ctl.Maximum) { [System.Windows.Forms.MessageBox]::Show((T 'msg_mstepcurrange' @([int]$ctl.Minimum, [int]$ctl.Maximum)), 'Smash Makers Studio') | Out-Null; return }
-  $r = [System.Windows.Forms.MessageBox]::Show((T 'msg_mstepcurapplyq' @($ma, $cmbMstepAxis.SelectedItem)), 'Smash Makers Studio', 'YesNo', 'Question')
-  if ($r -ne 'Yes') { return }
-  $ctl.Value = [decimal]$ma
-  Read-UiToCfg
-  Set-MstepCurrentDefault
-}
-New-Btn $tM (T 'btn_mstepcurapply') 620 261 260 26 { Apply-MstepCurrentToGame } | Out-Null
-$lblMstepConv = New-Label $tM '' 460 214 570
-
-$lblMstepRes16 = New-Label $tM '' 220 300 810 22
-$lblMstepRes8 = New-Label $tM '' 220 324 810 22
-$lblMstepRes4 = New-Label $tM '' 220 348 810 22
-foreach ($l in @($lblMstepRes16, $lblMstepRes8, $lblMstepRes4)) { $l.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold); $l.ForeColor = [System.Drawing.Color]::Gray }
-$lblMstepRes16.Text = '1/16 : ' + (T 'speed_idle'); $lblMstepRes8.Text = '1/8 : ' + (T 'speed_idle'); $lblMstepRes4.Text = '1/4 : ' + (T 'speed_idle')
-
-function Get-MstepMaxStroke {
-  $code = $script:SpeedAxisCodes[$cmbMstepAxis.SelectedIndex]
-  $travelMm = switch ($code) { 'X' { [double]$script:Cfg.travelXmm } 'Y' { [double]$script:Cfg.travelYmm } 'Z' { [double]$script:Cfg.travelZmm } default { [double]$script:Cfg.travelE0mm } }
-  return [math]::Max(20, [math]::Floor($travelMm - 20))
-}
-function Update-MstepConv {
-  $eq = [double]$nMstepVel.Value * 800
-  $lblMstepConv.Text = (T 'lbl_mstepconv' @([int][math]::Round($eq), [int][math]::Round($eq / 2), [int][math]::Round($eq / 4)))
-  $maxStroke = Get-MstepMaxStroke
-  $nMstepStroke.Maximum = $maxStroke
-}
-# Valeurs de depart = celles du jeu pour l'axe choisi (vitesse de jeu, courant de jeu), lues dans l'onglet Reglages SKR.
-function Set-MstepSpeedDefault {
-  $code = $script:SpeedAxisCodes[$cmbMstepAxis.SelectedIndex]
-  $steps = switch ($code) { 'Y' { [double]$nBallY.Value } 'Z' { [double]$nBallZ.Value } default { [double]$nPaddleSteps.Value } }
-  $nMstepVel.Value = [decimal][math]::Min([math]::Max([math]::Round($steps / 800.0, 1), [double]$nMstepVel.Minimum), [double]$nMstepVel.Maximum)
-  Update-MstepConv
-  $nMstepStroke.Value = [decimal][math]::Min(500, [double]$nMstepStroke.Maximum)
-}
-$nMstepVel.Add_ValueChanged({ Update-MstepConv }); $cmbMstepAxis.Add_SelectedIndexChanged({ Set-MstepSpeedDefault; Set-MstepCurrentDefault })
-# Rafraichir quand on ouvre l'onglet : les reglages de jeu ont pu changer entre-temps.
-$tabs.Add_SelectedIndexChanged({ if ($tabs.SelectedTab -eq $tM) { Set-MstepSpeedDefault; Set-MstepCurrentDefault } elseif ($tabs.SelectedTab -eq $tV) { Set-SpeedDefaults } })
-Set-MstepSpeedDefault; Set-MstepCurrentDefault
-
-# Envoie une commande VT et attend la ligne de resultat. Retourne @{ final ; stopped }.
-function Invoke-MstepVt($sp, [string]$cmd) {
-  $txtLog.AppendText('> ' + $cmd + "`r`n")
-  try { $sp.DiscardInBuffer(); $sp.WriteLine($cmd) } catch { return @{ final = $null; stopped = $true } }
-  $deadline = (Get-Date).AddMinutes(15)
-  while ((Get-Date) -lt $deadline) {
-    [System.Windows.Forms.Application]::DoEvents()
-    $line = $null
-    try { $line = $sp.ReadLine() } catch [System.TimeoutException] { continue } catch { break }
-    if ([string]::IsNullOrEmpty($line)) { continue }
-    $line = $line.TrimEnd("`r")
-    $txtLog.AppendText($line + "`r`n")
-    if ($line -like 'VT RESULTAT*') { return @{ final = $line; stopped = $false } }
-    if ($line -like 'ARRET*') { return @{ final = $null; stopped = $true } }
-    if ($line -like 'VT ECHEC*' -or $line -like '*REFUSE*' -or $line -like 'COMMANDE INVALIDE*') { return @{ final = $null; stopped = $false } }
-  }
-  return @{ final = $null; stopped = $true }
-}
-function Run-MstepTest {
-  if ($script:CalActive) { Stop-EncCal }
-  if ($script:DebugActive) { [System.Windows.Forms.MessageBox]::Show((T 'msg_encaldebug'), 'Smash Makers Studio') | Out-Null; return }
-  $modes = @()
-  if ($chkMstep16.Checked) { $modes += 16 }
-  if ($chkMstep8.Checked) { $modes += 8 }
-  if ($chkMstep4.Checked) { $modes += 4 }
-  if ($modes.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show((T 'msg_mstepnone'), 'Smash Makers Studio') | Out-Null; return }
-  $portOverride = if ($script:cmbPortM.SelectedItem) { [string]$script:cmbPortM.SelectedItem } else { $null }
-  $sp = Open-SkrPort $portOverride
-  if (-not $sp) { return }
-  $axis = $script:SpeedAxisCodes[$cmbMstepAxis.SelectedIndex]
-  $vel = [int][math]::Round([double]$nMstepVel.Value * 800)
-  $acc = [int][math]::Round([double]$nMstepAcc.Value * 80000)
-  $labels = @{ 16 = $lblMstepRes16; 8 = $lblMstepRes8; 4 = $lblMstepRes4 }
-  foreach ($m in @(16, 8, 4)) { $labels[$m].Text = ('1/{0} : ' -f $m) + $(if ($modes -contains $m) { (T 'mstep_wait') } else { (T 'mstep_skipped') }); $labels[$m].ForeColor = [System.Drawing.Color]::Gray }
-  Set-Busy $true
-  $txtLog.Clear()
-  $stopAll = $false
-  foreach ($m in $modes) {
-    $lbl = $labels[$m]
-    if ($stopAll) { $lbl.Text = ('1/{0} : ' -f $m) + (T 'mstep_notrun'); continue }
-    if ($vel / (16 / $m) -gt 50000) { $lbl.Text = ('1/{0} : ' -f $m) + (T 'mstep_toofast' @([math]::Round(50000 * (16 / $m) / 800.0, 1))); $lbl.ForeColor = [System.Drawing.Color]::DimGray; continue }
-    $lbl.Text = ('1/{0} : ' -f $m) + (T 'speed_running'); $lbl.ForeColor = [System.Drawing.Color]::DarkOrange
-    [System.Windows.Forms.Application]::DoEvents()
-    $chop = if ($chkMstepSpread.Checked) { 1 } else { 0 }
-    $cmd = 'VT {0} {1} {2} {3} {4} {5} {6} {7}' -f $axis, $vel, $acc, [int]$nMstepStroke.Value, [int]$nMstepCycles.Value, $m, $chop, [int]$nMstepCurrent.Value
-    $r = Invoke-MstepVt $sp $cmd
-    if ($r.final -and ($r.final -match 'ATTEINT_PAS_S=(\d+).*PAS_PERDUS=(-?\d+)')) {
-      $reached = [int]$Matches[1]; $lost = [int]$Matches[2]
-      $ok = [math]::Abs($lost) -lt 64
-      $verdict = if ($ok) { (T 'speed_ok') } else { (T 'speed_lost') }
-      $lbl.Text = ('1/{0} : ' -f $m) + (T 'speed_result' @((Fmt ($reached / 800.0)), $reached, $lost, (Fmt ($lost / 80.0)), $verdict))
-      $lbl.ForeColor = if ($ok) { [System.Drawing.Color]::DarkGreen } else { [System.Drawing.Color]::DarkRed }
-    } else {
-      $lbl.Text = ('1/{0} : ' -f $m) + $(if ($r.stopped) { (T 'mstep_stopped') } else { (T 'speed_fail') })
-      $lbl.ForeColor = [System.Drawing.Color]::DarkRed
-      if ($r.stopped) { $stopAll = $true }
-    }
-  }
-  Set-Busy $false
-  Close-SkrPort
-}
-New-Btn $tM (T 'btn_msteprun') 10 298 200 32 { Run-MstepTest } | Out-Null
-New-Label $tM (T 'lbl_mstephint') 10 380 1020 52 | Out-Null
-Refresh-PortCombo $script:cmbPortM
-$tM.AutoScrollMinSize = New-Object System.Drawing.Size(0, 440)
 # ---------------- onglet Test rebonds arrondis (firmware de test separe skr_rebond, le jeu n'est pas modifie) ----------------
 # Principe de Mark Polak (table Atari) : Y et Z suivent chacun leur propre rampe, aucun demi-tour instantane.
 # Saisie en cm/s et m/s2 ; le firmware recoit des pas 1/16 (80 pas/mm).
@@ -1311,9 +1188,9 @@ $tB.Controls.Add($script:cmbPortB)
 New-Btn $tB (T 'btn_refreshport') 585 69 150 24 { Refresh-SkrPorts } | Out-Null
 
 New-Label $tB (T 'lbl_bouncevy') 10 112 200 | Out-Null
-$nBounceVy = New-Num $tB 215 110 1.25 57.5 2 50
+$nBounceVy = New-Num $tB 215 110 1.25 68.75 2 50
 New-Label $tB (T 'lbl_bouncevz') 490 112 200 | Out-Null
-$nBounceVz = New-Num $tB 695 110 1.25 57.5 2 50
+$nBounceVz = New-Num $tB 695 110 1.25 68.75 2 50
 New-Label $tB (T 'lbl_bounceay') 10 146 200 | Out-Null
 $nBounceAy = New-Num $tB 215 144 0.25 25 2 1.5
 New-Label $tB (T 'lbl_bounceaz') 490 146 200 | Out-Null
@@ -1350,8 +1227,8 @@ function Update-BounceRound {
 # Valeurs de depart = vitesses et courants du jeu (onglet Reglages SKR).
 function Set-BounceDefaults {
   Update-BounceLimits
-  $nBounceVy.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallY.Value / 800.0, 2), 1.25), 57.5)
-  $nBounceVz.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallZ.Value / 800.0, 2), 1.25), 57.5)
+  $nBounceVy.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallY.Value / 800.0, 2), 1.25), 68.75)
+  $nBounceVz.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallZ.Value / 800.0, 2), 1.25), 68.75)
   $nBounceMaY.Value = [decimal][math]::Min([math]::Max([double]$nYCurrent.Value, 200), 2000)
   $nBounceMaZ.Value = [decimal][math]::Min([math]::Max([double]$nZCurrent.Value, 200), 2000)
   if ([double]$nBounceCy.Value -gt [double]$nBounceCy.Maximum) { $nBounceCy.Value = $nBounceCy.Maximum }
@@ -1410,33 +1287,36 @@ $tB.AutoScrollMinSize = New-Object System.Drawing.Size(0, 450)
 
 # ---------------- onglet Jeu final ----------------
 $tF = New-Tab (T 'tab_final')
-$lblGate = New-Label $tF '' 10 10 900 40
-$btnJeu = New-Btn $tF (T 'btn_jeu') 10 58 320 40 { Start-Build $script:SkrDir 'skr_smash' 'JEU_SKR' 'SKR' '' }
-New-Label $tF (T 'lbl_jeu') 340 70 600 | Out-Null
+$btnJeu = New-Btn $tF (T 'btn_jeu') 10 10 320 40 { Start-Build $script:SkrDir 'skr_smash' 'JEU_SKR' 'SKR' '' }
+New-Label $tF (T 'lbl_jeu') 340 22 600 | Out-Null
 function Get-EspEnv { if ($cEspSd.Checked) { 'waveshare_game_sd' } else { 'waveshare_game' } }
 function Get-EspName { if ($cEspSd.Checked) { 'ESP32_jeu_SD' } else { 'ESP32_jeu' } }
-$btnEsp = New-Btn $tF (T 'btn_esp') 10 108 320 36 { Start-Build $script:EspDir (Get-EspEnv) (Get-EspName) 'ESP' '' }
-$btnEspUp = New-Btn $tF (T 'btn_espup') 10 152 320 36 { Start-Build $script:EspDir (Get-EspEnv) (Get-EspName) 'ESP' 'upload' }
-New-Label $tF (T 'lbl_espnote') 340 120 600 40 | Out-Null
-$cEspSd = New-Chk $tF (T 'chk_espsd') 10 198 900 ([int]$script:Cfg.espSd -eq 1)
-$btnEspCopy = New-Btn $tF (T 'btn_espcopy') 10 228 420 34 { Do-CopyEspSd }
-New-Label $tF (T 'lbl_espsd') 440 226 480 40 | Out-Null
-function Refresh-Gate {
-  $okAll = ($cOkMenu.Checked -and $cOkEnc.Checked)
-  $btnJeu.Enabled = $okAll
-  if ($okAll) { $lblGate.Text = (T 'gate_ok'); $lblGate.ForeColor = [System.Drawing.Color]::DarkGreen }
-  else { $lblGate.Text = (T 'gate_no'); $lblGate.ForeColor = [System.Drawing.Color]::DarkRed }
-}
-$chg = { $script:Cfg.okMenu = [bool]$cOkMenu.Checked; $script:Cfg.okEnc = [bool]$cOkEnc.Checked; Save-Cfg; Refresh-Gate }
-$cOkMenu.Add_CheckedChanged($chg); $cOkEnc.Add_CheckedChanged($chg)
-
+$btnEsp = New-Btn $tF (T 'btn_esp') 10 60 320 36 { Start-Build $script:EspDir (Get-EspEnv) (Get-EspName) 'ESP' '' }
+$btnEspUp = New-Btn $tF (T 'btn_espup') 10 104 320 36 { Start-Build $script:EspDir (Get-EspEnv) (Get-EspName) 'ESP' 'upload' }
+New-Label $tF (T 'lbl_espnote') 340 72 600 40 | Out-Null
+$cEspSd = New-Chk $tF (T 'chk_espsd') 10 150 900 ([int]$script:Cfg.espSd -eq 1)
+$btnEspCopy = New-Btn $tF (T 'btn_espcopy') 10 180 420 34 { Do-CopyEspSd }
+New-Label $tF (T 'lbl_espsd') 440 178 480 40 | Out-Null
+# Firmware de demonstration pour filmer : IA contre IA, partie en 2 points (skr_film). Le jeu n'est pas modifie.
+New-Btn $tF (T 'btn_film') 10 228 420 34 { Start-Build $script:SkrDir 'skr_film' 'FILM_IA_contre_IA' 'SKR' '' } | Out-Null
+New-Label $tF (T 'lbl_film') 440 226 520 40 | Out-Null
+# Jeu joue par les deux IA dans le firmware FILM (FILM_GAME).
+New-Label $tF (T 'lbl_filmgame') 10 274 200 | Out-Null
+$cmbFilmGame = New-Object System.Windows.Forms.ComboBox
+$cmbFilmGame.Location = New-Object System.Drawing.Point(215, 271); $cmbFilmGame.Size = New-Object System.Drawing.Size(215, 22)
+$cmbFilmGame.DropDownStyle = 'DropDownList'
+foreach ($g in @('Smash Makers', 'Smash Hockey', 'Strange Makers')) { [void]$cmbFilmGame.Items.Add($g) }
+$cmbFilmGame.SelectedIndex = [math]::Min([math]::Max([int]$script:Cfg.filmGame, 0), 2)
+$cmbFilmGame.Add_SelectedIndexChanged({ $script:Cfg.filmGame = $cmbFilmGame.SelectedIndex; Save-Cfg })
+$tF.Controls.Add($cmbFilmGame)
+New-Label $tF (T 'lbl_filmgamenote') 440 274 520 40 | Out-Null
 # bouton enregistrer dans l'onglet reglages
 New-Btn $tR (T 'btn_save') 700 6 200 26 { Read-UiToCfg; $lblStatus.Text = (T 'status_saved'); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen } | Out-Null
 New-Btn $tS (T 'btn_save2') 10 130 160 28 { Read-UiToCfg; $lblStatus.Text = (T 'status_saved'); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen } | Out-Null
 
-Refresh-Gate
 $form.Add_Shown({
   $form.Activate()
+  Fit-DebugConsole
   if (-not (Resolve-Pio)) {
     $r = [System.Windows.Forms.MessageBox]::Show((T 'ask_first'), 'Smash Makers Studio', 'YesNo', 'Question')
     if ($r -eq 'Yes') { Install-Pio }

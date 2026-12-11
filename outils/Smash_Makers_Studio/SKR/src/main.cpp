@@ -29,6 +29,7 @@ static SmashRules::Match match;
 #include <stdlib.h>
 #include <stdio.h>
 #include "display_protocol.h"
+#include "led_theme.h"
 static void remoteBegin();
 static void remoteTick();
 static bool remotePeerReady();
@@ -692,8 +693,10 @@ void triggerFlash(int, byte, byte, byte) {}
 void triggerRainbow() {}
 void updateLeds() {} // The common presentation timeline renders the strip in remoteTick().
 static void astraEvent(Sfx event, int center) {
-  (void)center;
   if (faultLatched || paused || (appMode == APP_SMASH && currentMode == MODE_DEMO)) return;
+  // Bande LED : effet de frappe / rebond parti de la vraie position de la balle (reglages par jeu dans le Studio).
+  {const uint8_t kind=(event==Sfx::PADDLE_LEFT||event==Sfx::PADDLE_LEFT_HARD)?1:(event==Sfx::PADDLE_RIGHT||event==Sfx::PADDLE_RIGHT_HARD)?2:(event==Sfx::WALL||event==Sfx::WALL_ALT)?3:0;
+   if(kind)smash_lights::noteHit(kind,center,millis());}
   if(gameMenu.active==makers::HOCKEY){
     if(event==Sfx::PADDLE_LEFT_HARD)hockeyNote(hockey_event::SHOT_J1);
     else if(event==Sfx::PADDLE_RIGHT_HARD)hockeyNote(hockey_event::SHOT_J2);
@@ -1227,6 +1230,13 @@ void updateAI(){
  for(unsigned player=1;player<=2;++player){if(!aiControls(currentMode,player))continue;
   float aim=ballY;bool incoming=player==1?ballSpeedX<0:ballSpeedX>0;
   if(incoming&&fabsf(ballSpeedX)>.0001f){float plane=player==1?leftReboundX():rightReboundX();float travel=(plane-ballX)/ballSpeedX;aim=SafePlay::fold(ballY+fmaxf(0,travel)*ballSpeedY,topWallY(),bottomWallY());}
+#ifdef SMASH_FILM
+  // Film IA contre IA : chaque IA vise avec une erreur tiree au hasard a chaque balle qui arrive (jusqu'a
+  // +/-55 mm, la raquette touche a +/-40 mm) -> elle rate de temps en temps et les points tombent.
+  {static bool wasIncoming[3]={};static float errorMm[3]={};
+   if(incoming&&!wasIncoming[player])errorMm[player]=float(random(-55,56));
+   wasIncoming[player]=incoming;if(incoming)aim+=errorMm[player]/TABLE_HEIGHT_MM*TABLE_HEIGHT;}
+#endif
   long goal=long(aim/TABLE_HEIGHT*BALL_RANGE_Y_STEPS)-paddleZOffset(player);goal=constrain(goal,MIN_LIMIT,paddleMaximum(player));
   long old=player==1?targetPosJ1:targetPosJ2;long delta=goal-old;long next=old+constrain(delta,-increment,increment);
   if(player==1)targetPosJ1=next;else targetPosJ2=next;
@@ -1286,6 +1296,11 @@ void resetBall(int server) {
 void checkButtons() {
   refreshServePlacement();
 #if defined(SMASH_AI_BENCH) && !defined(SMASH_J1_BENCH)
+#ifdef SMASH_FILM
+  // Film : appui sur 1P ou 2P = homing complet puis partie IA contre IA (pas besoin de la commande USB RUN).
+  if(!aiBenchStarted&&(button1Edge||button2Edge))aiBenchStart();
+  if(aiBenchStarted&&gameMenu.tick(millis()))scoreNeedsUpdate=true; // fin de l'intro -> partie
+#endif
   return; // No buttons or encoders needed for the two bots.
 #endif
   if(faultLatched||paused)return;
@@ -1428,7 +1443,7 @@ void updateBallPhysics() {
   scoreNeedsUpdate=true;
   if(!gameSession.goal(ballY,TABLE_HEIGHT)){
     ballSpeedX=left?fabsf(ballSpeedX):-fabsf(ballSpeedX);ballRedirect();
-    astraEvent(Sfx::WALL);if(gameMenu.active==makers::HOCKEY)hockeyNote(hockey_event::POST);return;
+    astraEvent(Sfx::WALL,left?0:NUM_STRIP_LEDS-1);if(gameMenu.active==makers::HOCKEY)hockeyNote(hockey_event::POST);return;
   }
   astraPoint(left?2:1);
 }
@@ -1477,10 +1492,23 @@ static void aiBenchStart(){
  Serial.println("IA VS IA : HOMING COMPLET AVANT PARTIE");
 #endif
  if(!runCalibration(false)||faultLatched){stopAllDrivers();Serial.println("IA VS IA INTERROMPU HOME");return;}
+#ifdef SMASH_FILM
+ // Film : on attend que l'ESP32 (affichage, son, LED) soit synchronisee avant de lancer la partie.
+ {const uint32_t syncStart=millis();
+  while(!gamePeerReady()&&millis()-syncStart<90000&&!faultLatched){dispPrint("SYNCHRO");remoteTick();modeButtonTick();delay(1);}
+  if(!gamePeerReady()||faultLatched){stopAllDrivers();aiBenchStarted=false;Serial.println("FILM : ESP32 NON SYNCHRONISEE - VERIFIER LE CABLE PUIS APPUYER SUR 1P");return;}
+  Serial.println("FILM : ESP32 SYNCHRONISEE");}
+#endif
 
  enableGameDrivers();currentMode=MODE_1PLAYER;selectedGameMode=MODE_1PLAYER;
+#ifdef SMASH_FILM
+ // Film : jeu choisi dans le Studio (FILM_GAME 0 = Smash Makers, 1 = Smash Hockey, 2 = Strange Makers), avec son intro.
+ gameMenu.selected=gameMenu.active=makers::Game(FILM_GAME);gameMenu.stage=makers::INTRO;gameMenu.since=millis();visualPhaseAt=millis();
+ match.reset(1);servicePlayer=1;gameSession.begin(makers::Game(FILM_GAME),millis());matchOver=false;pendingWinner=0;astraEvent(Sfx::BOOT);
+#else
  gameMenu.selected=gameMenu.active=makers::SMASH;gameMenu.stage=makers::PLAYING;gameMenu.since=millis();
  match.reset(1);servicePlayer=1;gameSession.begin(makers::SMASH,millis());matchOver=false;pendingWinner=0;
+#endif
  pointHoldUntil=matchAlertAt=0;rallyHits=0;waitingServe=true;awaitingArm=false;paused=false;
  resetBall(gameServer());motionStartFromCurrent();scoreNeedsUpdate=true;
  #ifdef SMASH_J1_BENCH
@@ -1505,6 +1533,12 @@ static void aiBenchTick(){
   if(n>0&&n<int(sizeof(msg))&&Serial.dtr()&&Serial.availableForWrite()>=n)Serial.write((const uint8_t*)msg,n);
  }
  if(matchOver){
+#ifdef SMASH_FILM
+  // Film : nouvelle partie du meme jeu, avec son intro (et un chrono neuf au hockey).
+  if(!pointHoldUntil){match.reset(1);servicePlayer=1;matchOver=false;pendingWinner=0;rallyHits=0;waitingServe=true;
+   gameSession.begin(gameMenu.active,millis());gameMenu.stage=makers::INTRO;gameMenu.since=millis();visualPhaseAt=millis();
+   resetBall(gameServer());scoreNeedsUpdate=true;astraEvent(Sfx::BOOT);iaTryLog("FILM NOUVELLE PARTIE\r\n");}return;
+#endif
   if(!pointHoldUntil){match.reset(1);servicePlayer=1;matchOver=false;pendingWinner=0;rallyHits=0;waitingServe=true;gameMenu.stage=makers::PLAYING;resetBall(gameServer());iaTryLog("IA NOUVELLE PARTIE\r\n");}return;
  }
  #ifndef SMASH_J1_BENCH // banc J1 contre IA : service manuel avec le bouton 1P (checkButtons)

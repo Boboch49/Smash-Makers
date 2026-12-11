@@ -11,7 +11,7 @@ public:
   // 48 kHz (avant 64 kHz) : l'interruption mangeait la majorite du processeur (VIVANT TOURS=7..47 en 2 s).
   // Axes en 1/8 : une impulsion physique tous les 2 pas comptes -> jusqu'a 47000 pas/s comptes (58 cm/s).
   // Axes en 1/16 (mode codeurs, avant prise d'origine) : jusqu'a 24000 pas/s (un tick bas entre 2 impulsions).
-  static constexpr uint32_t frequency = 48000;
+  static constexpr uint32_t frequency = STEP_ISR_HZ; // 48000 (valide) ou 56000 (essai, voir mechanical_profile.h)
   static constexpr uint32_t FULL_STEP_LIMIT = frequency / 2;
   static constexpr uint32_t HALF_STEP_LIMIT = frequency - 1000;
   static_assert(Mechanical::PADDLE_SPEED_LIMIT<=HALF_STEP_LIMIT&&Mechanical::BALL_SPEED_LIMIT<=HALF_STEP_LIMIT,"Vitesse 1/8 trop haute pour la frequence du moteur de pas");
