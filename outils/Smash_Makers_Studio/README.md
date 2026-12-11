@@ -30,6 +30,10 @@ Les firmwares de test ne modifient pas le jeu : après les essais, recompiler le
 
 Mesure en partie (onglet Debug, ligne `VIVANT`) : interruption moteurs 66–73 % → 29–34 % du processeur, boucle principale environ 20 fois plus rapide, plus long blocage 125 ms → 6 ms.
 
+![Charge du processeur de la SKR](../../media/images/Comparaison_charge_processeur_SKR.png)
+
+English version: [SKR_CPU_load_comparison.png](../../media/images/SKR_CPU_load_comparison.png)
+
 ## Valeurs validées au banc (10/12/2026)
 
 Raquettes X/E0 et balle Y/Z à 50 cm/s en 1/8 SpreadCycle, accélération de la balle 7,5 m/s² validée (rebonds arrondis sur 17 mm), courants X/Y/E0 1200 mA et Z 2000 mA (pont à deux moteurs).
