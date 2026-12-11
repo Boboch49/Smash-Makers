@@ -54,7 +54,11 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
       else if(t.bgMode==3){k=high(50,pulse(i,int((now/30)%(COUNT+12))-6,8));}
       r=int((t.bg>>16)&255)*k/255;g=int((t.bg>>8)&255)*k/255;b=int(t.bg&255)*k/255;
     }
-    if(t.pointMode&&(scene==POINT1||scene==POINT2)){
+    if(t.pointMode==2&&(scene==POINT1||scene==POINT2)){
+      // Flash blanc de tout le contour, 4 eclairs sur ~1 s (comme la table Atari quand un point est marque)
+      const bool on=age<960&&((age/120)%2==0);
+      if(on){r=255;g=255;b=255;}else if(age<960){r=g=b=4;}   // entre deux eclairs : contour presque eteint
+    }else if(t.pointMode&&(scene==POINT1||scene==POINT2)){
       const uint32_t c=scene==POINT1?t.j1:t.j2;int origin=scene==POINT1?0:COUNT-1;int dist=int(i)-origin;if(dist<0)dist=-dist;
       int v=high(8,pulse(dist,int(age*COUNT/700),8));r=int((c>>16)&255)*v/255;g=int((c>>8)&255)*v/255;b=int(c&255)*v/255;
     }

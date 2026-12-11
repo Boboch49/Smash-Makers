@@ -33,12 +33,23 @@ static void astraPoint(int player){
   }
   recenterPaddlesForPoint();
   resetBall(gameServer());
+  ballRestUntil=millis()+POINT_REST_MS; // balle posee au fond un instant avant de revenir au service
 }
 static void astraTick(){
   const uint32_t now=millis();
   // Fin du retour au centre apres un point : raquettes arrivees, balle a sa place de service (6 s maximum).
   // Seulement alors les codeurs repartent de 0 et le service redevient possible.
-  if(pointRecentering&&!pointHoldUntil){
+  // Fin de la pause balle (ou pas de pause) : les raquettes partent vers le centre.
+  // ... et seulement quand la balle est ressortie devant les deux lignes de frappe (sinon une raquette qui
+  // revient au centre pourrait la percuter par le cote). Securite : 4 s maximum apres la fin de la pause.
+  static uint32_t restEndedAt=0;
+  const bool resting=ballRestUntil&&int32_t(now-ballRestUntil)<0;
+  if(!pointRecenterArmed||resting)restEndedAt=0;else if(!restEndedAt)restEndedAt=now|1;
+  const bool ballBehind=currentBallXSteps<SafePlay::reboundInsetSteps(1)-40||currentBallXSteps>BALL_RANGE_X_STEPS-SafePlay::reboundInsetSteps(2)+40;
+  if(pointRecenterArmed&&!resting&&(!ballBehind||uint32_t(now-restEndedAt)>4000)){
+    noInterrupts();targetPosJ1=paddleTravel[0]/2;targetPosJ2=paddleTravel[1]/2;pointRecenterArmed=false;interrupts();
+  }
+  if(pointRecentering&&!pointHoldUntil&&!pointRecenterArmed){
     if(!pointRecenterSince)pointRecenterSince=now;
     noInterrupts();const long d1=labs(long(currentPosJ1)-long(targetPosJ1)),d2=labs(long(currentPosJ2)-long(targetPosJ2));interrupts();
     if((d1<=2&&d2<=2&&!ballRepositioning)||uint32_t(now-pointRecenterSince)>6000){

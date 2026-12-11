@@ -98,6 +98,18 @@ public:
   // Y arrete sur sa ligne de raquette ; zAtArrival = position Z a cet instant (decision frappe/point).
   bool ballYArrived(int32_t&zAtArrival)const{if(!ballMode||ball[0].halt||!ball[0].arrived||!ballYCaptured)return false;zAtArrival=ballYArrivalZ;return true;}
   uint16_t ballWallBounces()const{return ball[1].bounces;}
+  // Vitesse reelle d'un axe de la balle (0 = Y, 1 = Z), pas 1/16 par s, toujours positive.
+  float ballAxisSpeed(unsigned i)const{if(!ballMode||i>1)return 0;return float(ball[i].v)*(float(frequency<<ball[i].shift)/4294967296.0f);}
+  int32_t ballYTarget()const{return ball[0].target;}
+  // Sortie apres un point : Y file vers yTarget, Z freine jusqu'a l'arret sur place (plus de rebond ni de
+  // glissement de cote : la balle ne peut pas venir taper le flanc d'une raquette derriere la ligne).
+  bool ballRunoutY(int32_t yTarget,float vy){
+    if(!ballMode||yTarget<lower[1]||yTarget>upper[1])return false;
+    const uint32_t key=__get_PRIMASK();__disable_irq();
+    ball[0].vmax=axisSpeedIncrement(1,vy);ball[0].target=yTarget;ball[0].arrived=false;ball[0].halt=false;ballYCaptured=false;
+    ball[1].halt=true;
+    __set_PRIMASK(key);return true;
+  }
   int8_t ballZHeading()const{const int32_t d=ball[1].target-axes[2].position;return d>0?1:d<0?-1:0;}
   // Vitesse vectorielle reelle de la balle (pas/s), pour les traces.
   float ballSpeed()const{if(!ballMode)return 0;const float vy=float(ball[0].v)*(float(frequency<<ball[0].shift)/4294967296.0f),vz=float(ball[1].v)*(float(frequency<<ball[1].shift)/4294967296.0f);return sqrtf(vy*vy+vz*vz);}

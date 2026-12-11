@@ -113,6 +113,15 @@ static void astraDisplayDemo();
 static bool waitingServe = true, matchOver = false;
 static uint16_t rallyHits = 0;
 static uint32_t pointHoldUntil = 0, matchAlertAt = 0;
+// Effet de point (style table Atari) : raquette ratee -> la balle file jusqu'au fond du terrain (sortie),
+// reste posee un instant, puis revient devant la raquette qui sert.
+static bool ballRunout=false;static uint8_t ballRunoutPlayer=0;static uint32_t ballRunoutSince=0,ballRestUntil=0;
+static bool pointRecenterArmed=false; // retour au centre des raquettes en attente de la fin de la pause balle
+static bool ballRunoutFrozen=false;   // raquettes figees (balle passee derriere la ligne de frappe)
+static bool earlyMissChecked=false;   // rate anticipe deja evalue pour cette approche
+#ifndef POINT_REST_MS
+#define POINT_REST_MS 450
+#endif
 // Apres un point : codeurs coupes et service bloque tant que les raquettes ne sont pas au centre et la balle a sa place.
 static volatile bool pointRecentering = false; static uint32_t pointRecenterSince = 0;
 static int pendingWinner = 0;
@@ -1202,7 +1211,7 @@ void handleEncoderJ1() {
   if (appMode != APP_SMASH && appMode != APP_ENCODER) return;
   if (appMode == APP_ENCODER) { encoderTestInput(0, direction); return; }
   if (!humanControls(currentMode, 1) || !referenceValid) return;
-  if(strangeClockHold()||pointHoldUntil||pointRecentering)return;
+  if(strangeClockHold()||pointHoldUntil||pointRecentering||ballRunoutFrozen)return;
   targetPosJ1 += direction * strangeControlSign() * settings.sensitivity[0];
   targetPosJ1 = constrain((long)targetPosJ1, MIN_LIMIT, paddleMaximum(1));
 }
@@ -1218,15 +1227,31 @@ void handleEncoderJ2() {
   if (appMode != APP_SMASH && appMode != APP_ENCODER) return;
   if (appMode == APP_ENCODER) { encoderTestInput(1, direction); return; }
   if (!humanControls(currentMode, 2) || !referenceValid) return;
-  if(strangeClockHold()||pointHoldUntil||pointRecentering)return;
+  if(strangeClockHold()||pointHoldUntil||pointRecentering||ballRunoutFrozen)return;
   targetPosJ2 += direction * strangeControlSign() * settings.sensitivity[1];
   targetPosJ2 = constrain((long)targetPosJ2, MIN_LIMIT, paddleMaximum(2));
 }
 
+// Difficulte de l'IA (Studio : 1 = Easy, 2 = Medium, 3 = Hard). Par niveau : erreur de visee maxi tiree au
+// hasard a chaque balle qui arrive (la raquette touche a +/-40 mm du centre), temps de reaction avant de
+// partir vers la balle, et vitesse maxi de la raquette en % de la vitesse validee.
+#ifndef AI_LEVEL
+#define AI_LEVEL 2
+#endif
+static_assert(AI_LEVEL>=1&&AI_LEVEL<=3,"AI_LEVEL : 1..3");
+namespace ai_level{
+constexpr int16_t ERROR_MM[3]={70,40,18};
+constexpr uint16_t REACTION_MS[3]={260,140,60};
+constexpr uint8_t SPEED_PCT[3]={45,70,95};
+}
 void updateAI(){
  static uint32_t last=0;uint32_t elapsed=millis()-last;if(elapsed<10)return;last=millis();
- if(paused||faultLatched||!referenceValid||currentMode==MODE_DEMO||gameMenu.stage!=makers::PLAYING||strangeClockHold()||waitingServe||pointHoldUntil||ballRepositioning)return;
+ if(paused||faultLatched||!referenceValid||currentMode==MODE_DEMO||gameMenu.stage!=makers::PLAYING||strangeClockHold()||waitingServe||pointHoldUntil||ballRepositioning||ballRunoutFrozen)return;
+#ifdef SMASH_FILM
  float seconds=fminf(.05f,elapsed*.001f);long increment=long(SafePlay::paddleSpeedSteps*seconds);
+#else
+ float seconds=fminf(.05f,elapsed*.001f);long increment=long(SafePlay::paddleSpeedSteps*seconds*ai_level::SPEED_PCT[AI_LEVEL-1]/100.f);
+#endif
  for(unsigned player=1;player<=2;++player){if(!aiControls(currentMode,player))continue;
   float aim=ballY;bool incoming=player==1?ballSpeedX<0:ballSpeedX>0;
   if(incoming&&fabsf(ballSpeedX)>.0001f){float plane=player==1?leftReboundX():rightReboundX();float travel=(plane-ballX)/ballSpeedX;aim=SafePlay::fold(ballY+fmaxf(0,travel)*ballSpeedY,topWallY(),bottomWallY());}
@@ -1236,6 +1261,15 @@ void updateAI(){
   {static bool wasIncoming[3]={};static float errorMm[3]={};
    if(incoming&&!wasIncoming[player])errorMm[player]=float(random(-55,56));
    wasIncoming[player]=incoming;if(incoming)aim+=errorMm[player]/TABLE_HEIGHT_MM*TABLE_HEIGHT;}
+#else
+  {static bool wasIncoming[3]={};static float errorMm[3]={};static uint32_t incomingSince[3]={};
+   const int16_t e=ai_level::ERROR_MM[AI_LEVEL-1];
+   if(incoming&&!wasIncoming[player]){errorMm[player]=e?float(random(-e,e+1)):0.f;incomingSince[player]=millis();}
+   wasIncoming[player]=incoming;
+   if(incoming){
+     if(millis()-incomingSince[player]<ai_level::REACTION_MS[AI_LEVEL-1])continue; // pas encore reagi : la raquette garde sa cible
+     aim+=errorMm[player]/TABLE_HEIGHT_MM*TABLE_HEIGHT;
+   }}
 #endif
   long goal=long(aim/TABLE_HEIGHT*BALL_RANGE_Y_STEPS)-paddleZOffset(player);goal=constrain(goal,MIN_LIMIT,paddleMaximum(player));
   long old=player==1?targetPosJ1:targetPosJ2;long delta=goal-old;long next=old+constrain(delta,-increment,increment);
@@ -1267,11 +1301,23 @@ static bool servePlacementReady(){
 }
 // A chaque point marque : les deux raquettes repartent au centre et les compteurs des codeurs
 // repartent de 0. Pendant la pause du point, les codeurs ne deplacent plus les raquettes.
+// Raquettes figees net sur place (point marque) : la cible devient la position actuelle.
+// Point marque : les raquettes freinent net a l'acceleration validee au test de vitesse (7,5 m/s2), en ligne
+// droite jusqu'a l'arret, sans l'asservissement (qui freine doucement a 0,75 m/s2 : jusqu'a 30 cm de glisse).
+#ifndef PADDLE_STOP_ACCEL
+#define PADDLE_STOP_ACCEL 600000
+#endif
+static volatile bool paddleHardStop[2]={false,false};
+static void freezePaddles(){
+  ballRunoutFrozen=true;
+  noInterrupts();targetPosJ1=currentPosJ1;targetPosJ2=currentPosJ2;paddleHardStop[0]=paddleHardStop[1]=true;interrupts();
+}
 static void recenterPaddlesForPoint(){
   noInterrupts();
-  targetPosJ1=paddleTravel[0]/2;targetPosJ2=paddleTravel[1]/2;
+  targetPosJ1=currentPosJ1;targetPosJ2=currentPosJ2; // figees pendant la pause, centrees ensuite (astraTick)
+  paddleHardStop[0]=paddleHardStop[1]=true;
   encoderCount[0]=encoderCount[1]=0;
-  pointRecentering=true;pointRecenterSince=0;
+  pointRecentering=true;pointRecenterSince=0;pointRecenterArmed=true;
   interrupts();
 }
 void resetBall(int server) {
@@ -1380,6 +1426,7 @@ static void ballMotionFault(const char*reason){
 static void ballLaunch(){
   float vy,vz;ballAxisSpeeds(vy,vz);
   const bool highZ=vz>0;
+  earlyMissChecked=false;
   if(!stepEngine.ballStart(ballLineY(vy>0),fabsf(vy),ballWallZ(highZ),ballWallZ(false),ballWallZ(true),fabsf(vz),float(BALL_ACCEL)))
     ballMotionFault("DEPART REFUSE (ligne hors limites moteur)");
 }
@@ -1387,6 +1434,7 @@ static void ballLaunch(){
 // nouveau sens. Le moteur de pas freine/re-accelere chaque axe : aucun demi-tour instantane.
 static void ballRedirect(){
   float vy,vz;ballAxisSpeeds(vy,vz);
+  earlyMissChecked=false;
   if(!stepEngine.ballRedirect(ballLineY(vy>0),fabsf(vy),ballWallZ(vz>0),fabsf(vz)))ballMotionFault("NOUVELLE TRAJECTOIRE REFUSEE");
 }
 // Raquette touchee ? impactZ = position Z de la balle quand Y s'est arrete sur la ligne de la raquette.
@@ -1398,11 +1446,66 @@ static bool paddleHit(bool left,int32_t impactZ,float&relative){
   return impact>=center-half-ballHalf&&impact<=center+half+ballHalf;
 }
 
+// Securite de la sortie : la balle passe DERRIERE la ligne de frappe, donc a hauteur du corps de la raquette.
+// On verifie que la zone balayee par la balle (Z qui freine jusqu'a l'arret) et celle de la raquette (position
+// actuelle + deplacement possible avant l'arret net) restent separees d'au moins demi-raquette + demi-balle +
+// marge. Sinon pas de sortie : la balle reste sur la ligne (devant la raquette) et le point est donne.
+#ifndef RUNOUT_CLEAR_MM
+#define RUNOUT_CLEAR_MM 12
+#endif
+static bool runoutClear(bool right,float paddleExtraSweep){
+  const float a=float(BALL_ACCEL),vz=stepEngine.ballAxisSpeed(1),hz=float(stepEngine.ballZHeading());
+  const float zNow=float(currentBallYSteps);
+  const float zEnd=fminf(fmaxf(zNow+hz*vz*vz/(2.f*a),float(stepEngine.lowerBound(2))),float(stepEngine.upperBound(2)));
+  const float bLo=fminf(zNow,zEnd),bHi=fmaxf(zNow,zEnd);
+  const uint8_t player=right?2:1;const unsigned axis=right?3:0;
+  const float pos=float(paddleToBallZ(player,right?currentPosJ2:currentPosJ1)),v0=followers[axis].velocity;
+  const float glide=v0*fabsf(v0)/(2.f*float(PADDLE_STOP_ACCEL));
+  const float pLo=fminf(pos,pos+glide)-paddleExtraSweep,pHi=fmaxf(pos,pos+glide)+paddleExtraSweep;
+  const float tol=(SafePlay::paddleMm*.5f+SafePlay::ballMm*.5f+RUNOUT_CLEAR_MM)*80.f;
+  return bLo-pHi>tol||pLo-bHi>tol;
+}
+// Rate anticipe (effet de point table Atari) : juste avant que la balle commence a freiner sur la ligne de
+// frappe, on regarde si la raquette peut encore physiquement l'atteindre (position + vitesse actuelles,
+// acceleration maxi des raquettes, marge de securite). Si c'est impossible, la balle ne s'arrete pas sur la
+// ligne : elle file directement jusqu'a la butee du fond (le moteur de pas ne freine que ce qu'il faut pour
+// s'y arreter). Dans le doute, rien ne change : arret sur la ligne et decision normale frappe / point.
+#ifndef EARLY_MISS_MARGIN_MM
+#define EARLY_MISS_MARGIN_MM 10
+#endif
+static bool earlyMissCheck(){
+  if(earlyMissChecked||gameMenu.active==makers::HOCKEY||currentMode==MODE_DEMO)return false;
+  const bool right=ballSpeedX>0;
+  const int32_t line=ballLineY(right);
+  if(stepEngine.ballYTarget()!=line)return false;
+  const float vy=stepEngine.ballAxisSpeed(0);
+  if(vy<2000.f)return false;
+  const float d=float(right?line-currentBallXSteps:currentBallXSteps-line);
+  if(d<=0)return false;
+  const float a=float(BALL_ACCEL),brake=vy*vy/(2.f*a);
+  if(d>brake+EARLY_MISS_MARGIN_MM*80.f)return false;          // pas encore au point de freinage
+  earlyMissChecked=true;                                        // une seule evaluation par approche
+  const float b=fminf(brake,d),t=(d-b)/vy+2.f*b/vy;              // temps jusqu'a la ligne (freinage compris)
+  // Portee de la raquette si on la laissait libre jusqu'a la ligne (asservissement limite a PADDLE_ACCEL,
+  // +20 %), vitesse actuelle comprise : la zone doit rester loin de la balle, sinon decision normale.
+  const unsigned axis=right?3:0;const float v0=followers[axis].velocity;
+  const float sweep=fabsf(v0)*t+.5f*1.2f*float(PADDLE_ACCEL)*t*t;
+  if(!runoutClear(right,sweep))return false;
+  const int32_t endY=right?stepEngine.upperBound(1)-BALL_LINE_MARGIN:stepEngine.lowerBound(1)+BALL_LINE_MARGIN;
+  float cy,cz;ballAxisSpeeds(cy,cz);
+  if(!stepEngine.ballRunoutY(endY,fabsf(cy)))return false;
+  ballRunout=true;ballRunoutPlayer=uint8_t(right?1:2);ballRunoutSince=millis()|1;scoreNeedsUpdate=true;
+  freezePaddles();                                              // raquettes arretees net tout de suite
+  return true;
+}
+
 void updateBallPhysics() {
   refreshServePlacement();
   static uint16_t wallsSeen=0;static bool ballWasActive=false;
   if(strangeClockHold()||gameMenu.stage!=makers::PLAYING||ballRepositioning||waitingServe||matchOver||pointHoldUntil){
     if(!(ballRepositioning&&waitingServe&&paddleServeAttached))stepEngine.cancelSegment(); // arret doux
+    ballRunoutFrozen=false;
+    if(ballRunout){ballRunout=false;if(gameMenu.stage==makers::PLAYING&&!matchOver)astraPoint(ballRunoutPlayer);}
     // Balle encore en train de freiner (ou tout juste rendue au suivi) : ballX/ballY suivent la position
     // reelle, sinon le suivi normal la ramenerait vers l'ancienne cible.
     if(!ballRepositioning&&(stepEngine.ballActive()||ballWasActive)){motionSyncPositions();
@@ -1428,6 +1531,17 @@ void updateBallPhysics() {
   }
   // Y arrete sur la ligne d'une raquette : frappe ou point.
   int32_t impactZ;
+  // Sortie apres une raquette ratee : point accorde quand la balle est arrivee au fond (ou 800 ms maximum).
+  if(ballRunout){
+    // Balle passee derriere la ligne de la raquette : les raquettes s'arretent net.
+    if(!ballRunoutFrozen){
+      const bool leftSide=ballRunoutPlayer==2;const int32_t line=ballLineY(!leftSide);
+      if(leftSide?currentBallXSteps<=line:currentBallXSteps>=line)freezePaddles();
+    }
+    if(stepEngine.ballYArrived(impactZ)||millis()-ballRunoutSince>1000){ballRunout=false;if(!ballRunoutFrozen)freezePaddles();astraPoint(ballRunoutPlayer);}
+    return;
+  }
+  if(earlyMissCheck())return;
   if(!stepEngine.ballYArrived(impactZ))return;
   const bool left=currentBallXSteps<BALL_RANGE_X_STEPS/2;
   float relative;
@@ -1444,6 +1558,14 @@ void updateBallPhysics() {
   if(!gameSession.goal(ballY,TABLE_HEIGHT)){
     ballSpeedX=left?fabsf(ballSpeedX):-fabsf(ballSpeedX);ballRedirect();
     astraEvent(Sfx::WALL,left?0:NUM_STRIP_LEDS-1);if(gameMenu.active==makers::HOCKEY)hockeyNote(hockey_event::POST);return;
+  }
+  // La balle continue tout droit jusqu'a la butee du fond (au-dela de la ligne de la raquette), Z continue.
+  {
+    const int32_t endY=left?stepEngine.lowerBound(1)+BALL_LINE_MARGIN:stepEngine.upperBound(1)-BALL_LINE_MARGIN;
+    float vy,vz;ballAxisSpeeds(vy,vz);
+    if(runoutClear(!left,0.f)&&stepEngine.ballRunoutY(endY,fabsf(vy))){
+      ballRunout=true;ballRunoutPlayer=uint8_t(left?2:1);ballRunoutSince=millis()|1;freezePaddles();return;
+    }
   }
   astraPoint(left?2:1);
 }

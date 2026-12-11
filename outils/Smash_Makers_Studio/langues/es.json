@@ -225,5 +225,6 @@
   "led_c_blue": "Blue",
   "led_c_purple": "Purple",
   "led_c_pink": "Pink",
-  "led_c_other": "Other colour…"
+  "led_c_other": "Other colour…",
+  "led_point2": "White flash of the whole border (Atari style)"
 }
