@@ -38,7 +38,7 @@ $script:Cfg = [ordered]@{
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
   ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
-  matchTarget = 11; setsToWin = 2
+  matchTarget = 11; setsToWin = 2; aiLevel = 2
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
@@ -128,7 +128,7 @@ function Get-SkrFlags {
   "-DFORCE_Z_SPREADCYCLE=$([int]$c.forceZSpreadCycle) " +
   "-DSG_CONTACT_PCT_X=$([int]$c.sgPctX) -DSG_CONTACT_PCT_Y=$([int]$c.sgPctY) -DSG_CONTACT_PCT_Z=$([int]$c.sgPctZ) -DSG_CONTACT_PCT_E0=$([int]$c.sgPctE0) " +
   "-DBALL_Y_MAX_STEPS=$([int]$c.ballYSteps) -DBALL_Z_MAX_STEPS=$([int]$c.ballZSteps) -DPADDLE_SPEED_STEPS=$([int]$c.paddleSteps) " +
-  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) " +
+  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) " +
   "-DBALL_SPEED_STEPS=$(([math]::Sqrt([double]$c.ballYSteps * [double]$c.ballYSteps + [double]$c.ballZSteps * [double]$c.ballZSteps)).ToString('0.00', $inv))f" + " " + (Get-LedFlags)
 }
 function Get-EspFlags { "-DAUDIO_MASTER_VOLUME=$($script:Cfg.audioMaster) -DAUDIO_CODEC_VOLUME=$($script:Cfg.audioCodec)" }
@@ -325,7 +325,16 @@ $nSgPctZ = New-Num $tR 655 902 60 92 0 $script:Cfg.sgPctZ
 New-Label $tR (T 'lbl_sgpctnote') 10 932 900 52 | Out-Null
 # Le contenu de cet onglet depasse la hauteur visible de la zone d'onglets : forcer la barre de
 # defilement verticale (AutoScroll seul ne la fait pas toujours apparaitre de façon fiable).
-$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 996)
+New-Label $tR (T 'sec_ailevel') 10 996 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tR (T 'lbl_ailevel') 10 1022 330 | Out-Null
+$cmbAiLevel = New-Object System.Windows.Forms.ComboBox
+$cmbAiLevel.Location = New-Object System.Drawing.Point(345, 1019); $cmbAiLevel.Size = New-Object System.Drawing.Size(300, 22)
+$cmbAiLevel.DropDownStyle = 'DropDownList'
+foreach ($k in @('ai_level1', 'ai_level2', 'ai_level3')) { [void]$cmbAiLevel.Items.Add((T $k)) }
+$cmbAiLevel.SelectedIndex = [math]::Min(2, [math]::Max(0, [int]$script:Cfg.aiLevel - 1))
+$tR.Controls.Add($cmbAiLevel)
+New-Label $tR (T 'lbl_ailevelnote') 10 1050 900 36 | Out-Null
+$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1100)
 
 # ---------------- onglet Son ESP32 ----------------
 $tS = New-Tab (T 'tab_sound')
@@ -353,6 +362,7 @@ function Read-UiToCfg {
   $c.forceZSpreadCycle = [int]$cForceSpreadCycle.Checked
   $c.sgPctX = [int]$nSgPctX.Value; $c.sgPctY = [int]$nSgPctY.Value; $c.sgPctZ = [int]$nSgPctZ.Value; $c.sgPctE0 = [int]$nSgPctE0.Value
   $c.matchTarget = [int]$nTarget.Value; $c.setsToWin = [int]$nSets.Value
+  $c.aiLevel = [int]$cmbAiLevel.SelectedIndex + 1
   $c.audioMaster = [int]$nAudM.Value; $c.audioCodec = [int]$nAudC.Value
   if ($cEspSd) { $c.espSd = [int]$cEspSd.Checked }
   Save-Cfg
@@ -681,7 +691,7 @@ function Refresh-PortCombo($combo) {
   if ($cur -and $combo.Items.Contains($cur)) { $combo.SelectedItem = $cur }
   elseif ($combo.Items.Count -gt 0) { $combo.SelectedIndex = 0 }
 }
-function Refresh-SkrPorts { Refresh-PortCombo $script:cmbPortD; Refresh-PortCombo $script:cmbPortC; Refresh-PortCombo $script:cmbPortV; Refresh-PortCombo $script:cmbPortB }
+function Refresh-SkrPorts { Refresh-PortCombo $script:cmbPortD; Refresh-PortCombo $script:cmbPortC; Refresh-PortCombo $script:cmbPortV; Refresh-PortCombo $script:cmbPortB; Refresh-PortCombo $script:cmbPortM }
 function Close-SkrPort { if ($script:SkrPort) { try { if ($script:SkrPort.IsOpen) { $script:SkrPort.Close() } } catch {}; $script:SkrPort = $null } }
 function Open-SkrPort([string]$portName) {
   if (-not $portName) { [System.Windows.Forms.MessageBox]::Show((T 'msg_noport'), 'Smash Makers Studio') | Out-Null; return $null }
@@ -723,7 +733,7 @@ $ledRows = @(
   @('hitMode', 'lbl_ledhitmode', 'combo', @('led_hit0', 'led_hit1', 'led_hit2', 'led_hit3')),
   @('hitMs', 'lbl_ledhitms', 'num', @(50, 2000)),
   @('width', 'lbl_ledwidth', 'num', @(1, 60)),
-  @('pointMode', 'lbl_ledpoint', 'combo', @('led_point0', 'led_point1')),
+  @('pointMode', 'lbl_ledpoint', 'combo', @('led_point0', 'led_point1', 'led_point2')),
   @('level', 'lbl_ledlevel', 'num', @(5, 100))
 )
 $ledColX = @(250, 480, 710)
@@ -1312,6 +1322,95 @@ New-Btn $tB (T 'btn_bouncerun') 10 318 200 32 { Run-BounceTest } | Out-Null
 New-Label $tB (T 'lbl_bouncehint') 10 372 1020 70 | Out-Null
 Refresh-PortCombo $script:cmbPortB
 $tB.AutoScrollMinSize = New-Object System.Drawing.Size(0, 450)
+
+# ---------------- onglet Test course (firmware du jeu, commande MEASURE : butee MIN puis butee MAX par axe) ----------------
+$tM = New-Tab (T 'tab_travel')
+New-Label $tM (T 'sec_travel') 10 8 700 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+$lblTravelWarn = New-Label $tM (T 'lbl_travelwarn') 10 28 1000 34
+$lblTravelWarn.ForeColor = [System.Drawing.Color]::DarkRed
+New-Label $tM (T 'lbl_measureport') 10 73 100 | Out-Null
+$script:cmbPortM = New-Object System.Windows.Forms.ComboBox
+$script:cmbPortM.Location = New-Object System.Drawing.Point(115, 70); $script:cmbPortM.Size = New-Object System.Drawing.Size(140, 22)
+$script:cmbPortM.DropDownStyle = 'DropDownList'
+$tM.Controls.Add($script:cmbPortM)
+New-Btn $tM (T 'btn_refreshport') 265 69 150 24 { Refresh-PortCombo $script:cmbPortM } | Out-Null
+New-Label $tM (T 'lbl_travelcol_axis') 10 108 200 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tM (T 'lbl_travelcol_now') 215 108 160 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tM (T 'lbl_travelcol_res') 520 108 330 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+# code firmware, cle du nom, champ du Studio (Reglages SKR)
+$script:TravelAxes = @(
+  @{ code = 'X';  key = 'speed_axis_x';  field = $nTx },
+  @{ code = 'E0'; key = 'speed_axis_e0'; field = $nTe0 },
+  @{ code = 'Y';  key = 'speed_axis_y';  field = $nTy },
+  @{ code = 'Z';  key = 'speed_axis_z';  field = $nTz })
+$script:TravelRes = @{}
+function Update-TravelNow {
+  foreach ($a in $script:TravelAxes) { $a.now.Text = (T 'travel_now' @((Fmt ([double]$a.field.Value)), [int][math]::Round([double]$a.field.Value * 80))) }
+}
+function Run-TravelMeasure($a) {
+  if ($script:CalActive) { Stop-EncCal }
+  if ($script:DebugActive) { [System.Windows.Forms.MessageBox]::Show((T 'msg_encaldebug'), 'Smash Makers Studio') | Out-Null; return $false }
+  $portOverride = if ($script:cmbPortM.SelectedItem) { [string]$script:cmbPortM.SelectedItem } else { $null }
+  $sp = Open-SkrPort $portOverride
+  if (-not $sp) { return $false }
+  Set-Busy $true
+  $a.res.Text = (T 'travel_running'); $a.res.ForeColor = [System.Drawing.Color]::DarkOrange
+  $txtLog.AppendText('> PAUSE' + "`r`n> MEASURE " + $a.code + "`r`n")
+  try { $sp.DiscardInBuffer(); $sp.WriteLine('PAUSE'); Start-Sleep -Milliseconds 400; $sp.WriteLine('MEASURE ' + $a.code) } catch { Set-Busy $false; $a.res.Text = (T 'travel_fail'); $a.res.ForeColor = [System.Drawing.Color]::DarkRed; return $false }
+  $deadline = (Get-Date).AddMinutes(4)
+  $steps = $null; $ok = $false
+  while ((Get-Date) -lt $deadline) {
+    [System.Windows.Forms.Application]::DoEvents()
+    $line = $null
+    try { $line = $sp.ReadLine() } catch [System.TimeoutException] { continue } catch { break }
+    if ([string]::IsNullOrEmpty($line)) { continue }
+    $line = $line.TrimEnd("`r")
+    $txtLog.AppendText($line + "`r`n")
+    if ($line -match '^MESURE RESULTAT .*PAS=(\d+)') { $steps = [int]$Matches[1]; continue }
+    if ($line -like 'MESURE OK*') { $ok = $true; break }
+    if ($line -like 'MESURE ECHEC*' -or $line -like 'MESURE REFUSE*' -or $line -like 'MESURE : AXE*' -or $line -like 'PAUSE requise*' -or $line -like 'ARRET*') { break }
+  }
+  Set-Busy $false
+  Close-SkrPort
+  if ($ok -and $steps) {
+    $script:TravelRes[$a.code] = $steps
+    $diff = $steps / 80.0 - [double]$a.field.Value
+    $a.res.Text = (T 'travel_result' @($steps, (Fmt ([math]::Round($steps / 80.0, 2))), (Fmt ([math]::Round($diff, 2)))))
+    $a.res.ForeColor = [System.Drawing.Color]::DarkGreen
+    $a.apply.Enabled = $true
+    return $true
+  }
+  $a.res.Text = (T 'travel_fail'); $a.res.ForeColor = [System.Drawing.Color]::DarkRed
+  return $false
+}
+function Get-TravelAxis([string]$code) { foreach ($x in $script:TravelAxes) { if ($x.code -eq $code) { return $x } }; return $null }
+function Apply-Travel($a) {
+  $steps = $script:TravelRes[$a.code]; if (-not $steps) { return }
+  $mm = [math]::Round($steps / 80.0, 2)
+  if ($mm -lt [double]$a.field.Minimum -or $mm -gt [double]$a.field.Maximum) { [System.Windows.Forms.MessageBox]::Show((T 'msg_travelrange' $mm), 'Smash Makers Studio') | Out-Null; return }
+  $a.field.Value = [decimal]$mm
+  Read-UiToCfg
+  Update-TravelNow
+  $a.res.Text = (T 'travel_applied' @((Fmt $mm), $steps)); $a.res.ForeColor = [System.Drawing.Color]::DarkGreen
+}
+$ty = 136
+foreach ($a in $script:TravelAxes) {
+  New-Label $tM (T $a.key) 10 ($ty + 4) 200 | Out-Null
+  $a.now = New-Label $tM '' 215 ($ty + 4) 180
+  $a.run = New-Btn $tM (T 'btn_travelrun') 400 $ty 110 26 { [void](Run-TravelMeasure (Get-TravelAxis $this.Tag)) }
+  $a.res = New-Label $tM (T 'speed_idle') 520 ($ty + 4) 330
+  $a.res.ForeColor = [System.Drawing.Color]::Gray
+  $a.apply = New-Btn $tM (T 'btn_travelapply') 860 $ty 160 26 { Apply-Travel (Get-TravelAxis $this.Tag) }
+  $a.run.Tag = $a.code; $a.apply.Tag = $a.code
+  $a.apply.Enabled = $false
+  $ty += 36
+}
+New-Btn $tM (T 'btn_travelall') 10 ($ty + 6) 260 30 { foreach ($a in $script:TravelAxes) { if (-not (Run-TravelMeasure $a)) { break } } } | Out-Null
+New-Label $tM (T 'lbl_travelhint') 10 ($ty + 48) 1010 52 | Out-Null
+foreach ($a in $script:TravelAxes) { $a.field.Add_ValueChanged({ Update-TravelNow }) }
+Update-TravelNow
+Refresh-PortCombo $script:cmbPortM
+$tM.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($ty + 110))
 
 # ---------------- onglet Jeu final ----------------
 $tF = New-Tab (T 'tab_final')

@@ -245,7 +245,7 @@ Les ressources audio et graphiques provenant de tiers restent soumises à leurs 
 
 Pour éviter d'installer PlatformIO et de taper des commandes, un outil Windows (PowerShell, pas d'installation) réunit réglages, compilation et mise à jour des deux cartes : [outils/Smash_Makers_Studio/](outils/Smash_Makers_Studio/).
 
-- **Réglages SKR** : sensibilité des raquettes, vitesses, accélération, points par set, recul de la ligne de frappe J1 / J2 — sans toucher au code.
+- **Réglages SKR** : sensibilité des raquettes, vitesses, accélération, points par set, recul de la ligne de frappe J1 / J2, difficulté de l'IA (Easy / Medium / Hard) — sans toucher au code.
 - **Couleurs LED** : fond, couleurs des frappes et des rebonds, effets et durées pour Smash Makers, Smash Hockey et Strange Makers.
 - **Debug** : console série en direct pendant le jeu (agrandissable), journal enregistré automatiquement.
 - **Jeu final** : jeu SKR, firmware ESP32 et firmware FILM IA contre IA (partie en 2 points, choix du jeu).
@@ -253,6 +253,7 @@ Pour éviter d'installer PlatformIO et de taper des commandes, un outil Windows 
 - **Carte SD** : récupère les médias du jeu (dossier `carte_sd` local, sinon téléchargés depuis ce dépôt) et peut réécrire la SD automatiquement après chaque compilation ESP32 (option à cocher, réservée aux lecteurs amovibles).
 - **Interface en 10 langues** (fr, en, es, de, it, pt, nl, pl, tr, ru).
 - **Panneau d'erreurs** : repère les lignes en cause dans les messages du compilateur et propose une piste de correction.
+- **Test course** : mesure de la course réelle de chaque axe (butée MIN → butée MAX) et report dans les réglages.
 - **Onglets de test** : *Test vitesse* et *Test rebonds* (firmwares de test séparés, le jeu n'est pas modifié) pour mesurer la vitesse et l'accélération maximales de chaque axe avec contrôle des pas perdus.
 
 ⚠️ **Premier flash de l'ESP32-S3 obligatoire par USB.** La mise à jour par carte SD ne fait que remplacer le programme : elle suppose que la table de partitions (variante `waveshare_game_sd`) est déjà en place. Sur une carte neuve ou déjà flashée avec la variante USB normale, le premier flash doit passer par USB (bouton *Compiler et uploader* du Studio) ; ensuite seulement la mise à jour par SD peut être utilisée. Le Studio signale cette variante par un bandeau orange tant que la case correspondante est cochée.

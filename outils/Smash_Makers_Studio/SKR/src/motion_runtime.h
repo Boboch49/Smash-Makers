@@ -83,10 +83,27 @@ static void motionControlTick(bool encoderMode) {
     feedforward[axis] = 0;
   }
   if (!encoderMode) {
-    const float goalX = Mechanical::ballPosition(ballX,TABLE_WIDTH,BALL_RANGE_X_STEPS);
-    const float goalY = Mechanical::ballPosition(ballY,TABLE_HEIGHT,BALL_RANGE_Y_STEPS);
+    float goalX = Mechanical::ballPosition(ballX,TABLE_WIDTH,BALL_RANGE_X_STEPS);
+    float goalY = Mechanical::ballPosition(ballY,TABLE_HEIGHT,BALL_RANGE_Y_STEPS);
+    // Balle derriere une ligne de frappe (sortie apres un point) : elle ressort d'abord tout droit en Y devant
+    // la ligne, Z immobile, et seulement ensuite rejoint sa place. Un trajet en diagonale passerait dans le
+    // flanc de la raquette.
+    {
+      static bool wasBehind=false;
+      const float lineLow=float(SafePlay::reboundInsetSteps(1)),lineHigh=float(BALL_RANGE_X_STEPS-SafePlay::reboundInsetSteps(2));
+      const bool behind=ballRepositioning&&(currentBallXSteps<lineLow-40||currentBallXSteps>lineHigh+40);
+      if(behind){goalX=currentBallXSteps<lineLow?lineLow+160.f:lineHigh-160.f;goalY=float(currentBallYSteps);}
+      if(behind!=wasBehind)ballReturn.initialized=false;   // nouveau trajet a chaque changement d'etape
+      wasBehind=behind;
+    }
     const bool directServeReturn=ballRepositioning&&waitingServe&&paddleServeAttached;
-    if(directServeReturn){
+    const bool ballResting=ballRestUntil&&int32_t(millis()-ballRestUntil)<0;
+    if(!ballResting)ballRestUntil=0;
+    if(directServeReturn&&ballResting){
+      // Effet de point : la balle reste ou elle s'est arretee (fond du terrain), puis repart vers le service.
+      stepEngine.stopServeFollow();stepEngine.cancelSegment();ballReturn.initialized=false;
+      target[1]=float(currentBallXSteps);target[2]=float(currentBallYSteps);feedforward[1]=feedforward[2]=0;
+    }else if(directServeReturn){
       // Avant : segment point-a-point (vitesse nulle au depart), annule et relance des que la
       // raquette (donc goalX/goalY) bougeait de plus d'un pas - vibrations/va-et-vient en continu
       // des que la raquette est en mouvement, puisque ca arrive a chaque tick. Desormais la balle
@@ -139,6 +156,14 @@ static void motionControlTick(bool encoderMode) {
   for (int axis = 0; axis < 4; ++axis) {
     if (encoderMode && axis != 0 && axis != 3) continue;
     if(!encoderMode&&(stepEngine.ballActive()||stepEngine.serveFollowMode)&&(axis==1||axis==2)){rate[axis]=0;followers[axis].reset();continue;}
+    // Arret net des raquettes au point marque : freinage direct jusqu'a vitesse nulle, puis la raquette reste
+    // ou elle s'est arretee (cible = position) et l'asservissement normal reprend.
+    if(!encoderMode&&(axis==0||axis==3)&&paddleHardStop[axis==3?1:0]){
+      const float v=Motion::approach(followers[axis].velocity,0.f,float(PADDLE_STOP_ACCEL)*dt);
+      followers[axis].velocity=v;followers[axis].acceleration=0;rate[axis]=v;
+      if(v==0.f){noInterrupts();if(axis==0)targetPosJ1=currentPosJ1;else targetPosJ2=currentPosJ2;paddleHardStop[axis==3?1:0]=false;interrupts();followers[axis].reset();}
+      continue;
+    }
     const float high = axis == 1 ? BALL_RANGE_X_STEPS-SafePlay::xInset()*80 : axis == 2 ? BALL_RANGE_Y_STEPS-SafePlay::yInset()*80 :
       encoderMode ? ENC_TEST_RANGE : paddleMaximum(axis == 3 ? 2 : 1);
     float low=encoderMode?-ENC_TEST_RANGE:axis==1?SafePlay::xInset()*80:axis==2?SafePlay::yInset()*80:MIN_LIMIT;

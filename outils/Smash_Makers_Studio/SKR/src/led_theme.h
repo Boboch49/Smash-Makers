@@ -5,7 +5,7 @@
 //  BG_MODE  : fond  0 = theme d'origine, 1 = couleur fixe, 2 = respiration, 3 = vague qui defile
 //  HIT_MODE : effet a chaque frappe / rebond  0 = aucun, 1 = vague, 2 = flash de toute la bande, 3 = eclat local
 //  HIT_MS   : duree de l'effet (ms) ; WIDTH : largeur de la vague / de l'eclat (LED)
-//  POINT_MODE : 0 = effet d'origine, 1 = vague aux couleurs J1 / J2
+//  POINT_MODE : 0 = effet d'origine, 1 = vague aux couleurs J1 / J2, 2 = flash blanc de tout le contour
 //  Couleurs en 0xRRGGBB : BG = fond, J1 / J2 = frappe de chaque joueur, WALL = rebond sur un bord.
 #ifndef LED_G0_BG_MODE
 #define LED_G0_BG_MODE 0
@@ -105,6 +105,7 @@ static constexpr Theme THEMES[3]={
  {LED_G1_BG_MODE,LED_G1_BG,LED_G1_J1,LED_G1_J2,LED_G1_WALL,LED_G1_HIT_MODE,LED_G1_HIT_MS,LED_G1_WIDTH,LED_G1_POINT_MODE,LED_G1_LEVEL},
  {LED_G2_BG_MODE,LED_G2_BG,LED_G2_J1,LED_G2_J2,LED_G2_WALL,LED_G2_HIT_MODE,LED_G2_HIT_MS,LED_G2_WIDTH,LED_G2_POINT_MODE,LED_G2_LEVEL}};
 static_assert(LED_G0_BG_MODE<=3&&LED_G1_BG_MODE<=3&&LED_G2_BG_MODE<=3,"LED : fond 0..3");
+static_assert(LED_G0_POINT_MODE<=2&&LED_G1_POINT_MODE<=2&&LED_G2_POINT_MODE<=2,"LED : effet point 0..2");
 static_assert(LED_G0_HIT_MODE<=3&&LED_G1_HIT_MODE<=3&&LED_G2_HIT_MODE<=3,"LED : effet frappe 0..3");
 static_assert(LED_G0_HIT_MS>=50&&LED_G0_HIT_MS<=2000&&LED_G1_HIT_MS>=50&&LED_G1_HIT_MS<=2000&&LED_G2_HIT_MS>=50&&LED_G2_HIT_MS<=2000,"LED : duree effet 50..2000 ms");
 static_assert(LED_G0_LEVEL>=5&&LED_G0_LEVEL<=100&&LED_G1_LEVEL>=5&&LED_G1_LEVEL<=100&&LED_G2_LEVEL>=5&&LED_G2_LEVEL<=100,"LED : intensite 5..100 %");
