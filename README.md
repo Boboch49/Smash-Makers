@@ -213,8 +213,13 @@ Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). Les resso
 
 - **Sources PlatformIO complètes** : [outils/Smash_Makers_Studio/SKR/](outils/Smash_Makers_Studio/SKR/) — `platformio.ini`, carte `skr_mini_e3_v3`, variante `SKR_MINI_E3_V3`, scripts de compilation et code du jeu (`src/`). Environnement principal : `pio run -e skr_smash` (ou bouton « Jeu final » du Studio).
 - **Nouveautés du 10/12/2026** : raquettes et balle à **50 cm/s** en 1/8 SpreadCycle, **rebonds arrondis** (chaque axe de la balle freine puis repart à 5 m/s², plus aucun demi-tour instantané), centrage au homing sur les courses mesurées, écart balle/raquette réglable dans le Studio.
+- **Nouveautés du 11/12/2026** : **comptage direct 1/8** (interruption moteurs à 24 kHz au lieu de 48, même vitesse maximale), interruption en RAM et compilation `-O2` : l'interruption moteurs passe de 66–73 % à 29–34 % du processeur, la boucle principale tourne environ 20 fois plus vite et le plus long blocage passe de 125 ms à 6 ms. Accélération de la balle validée à **7,5 m/s²**. Effets de la bande LED réglables par jeu, partant de la vraie position de la balle.
 - **Firmware du jeu** : aucun firmware précompilé ; le Studio compile le `.bin` (famille **STM32G0**) et le copie sur la carte SD de la SKR.
 - Notes de développement : [correctif encodeur](outils/Smash_Makers_Studio/SKR/CORRECTIF_ENCODEUR.md), [homing au démarrage](outils/Smash_Makers_Studio/SKR/HOMING_AU_DEMARRAGE.md), [banc J1 contre IA](outils/Smash_Makers_Studio/SKR/BANC_J1_CONTRE_IA.md), [profil mécanique](outils/Smash_Makers_Studio/SKR/PROFIL_MECANIQUE.md).
+
+![Charge du processeur de la SKR, du départ des essais à maintenant](media/images/Comparaison_charge_processeur_SKR.png)
+
+*Mesures pendant de vraies parties, ligne `VIVANT` de l'onglet Debug (11/12/2026). English version: [SKR_CPU_load_comparison.png](media/images/SKR_CPU_load_comparison.png).*
 
 > ⚠️ La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel. Code sous licence PolyForm Noncommercial 1.0.0 ; les fichiers de tiers (cœur et variante STM32) gardent leurs licences d'origine.
 
@@ -224,13 +229,15 @@ Les ressources audio et graphiques provenant de tiers restent soumises à leurs 
 
 Pour éviter d'installer PlatformIO et de taper des commandes, un outil Windows (PowerShell, pas d'installation) réunit réglages, compilation et mise à jour des deux cartes : [outils/Smash_Makers_Studio/](outils/Smash_Makers_Studio/).
 
-- **Réglages SKR** : sensibilité des raquettes, vitesses, accélération, points par set — sans toucher au code.
-- **Compilation et tests** : boutons pour chaque firmware de test (menu, encodeurs, diagnostic, LEDs, affichage), gate de validation avant d'autoriser le jeu complet.
+- **Réglages SKR** : sensibilité des raquettes, vitesses, accélération, points par set, recul de la ligne de frappe J1 / J2 — sans toucher au code.
+- **Couleurs LED** : fond, couleurs des frappes et des rebonds, effets et durées pour Smash Makers, Smash Hockey et Strange Makers.
+- **Debug** : console série en direct pendant le jeu (agrandissable), journal enregistré automatiquement.
+- **Jeu final** : jeu SKR, firmware ESP32 et firmware FILM IA contre IA (partie en 2 points, choix du jeu).
 - **ESP32-S3** : compilation et upload USB, avec une variante *mise à jour par carte SD* (voir ci-dessous).
 - **Carte SD** : récupère les médias du jeu (dossier `carte_sd` local, sinon téléchargés depuis ce dépôt) et peut réécrire la SD automatiquement après chaque compilation ESP32 (option à cocher, réservée aux lecteurs amovibles).
 - **Interface en 10 langues** (fr, en, es, de, it, pt, nl, pl, tr, ru).
 - **Panneau d'erreurs** : repère les lignes en cause dans les messages du compilateur et propose une piste de correction.
-- **Onglets de test** : *Test vitesse*, *Test micro-pas* et *Test rebonds* (firmwares de test séparés, le jeu n'est pas modifié) pour mesurer la vitesse et l'accélération maximales de chaque axe avec contrôle des pas perdus.
+- **Onglets de test** : *Test vitesse* et *Test rebonds* (firmwares de test séparés, le jeu n'est pas modifié) pour mesurer la vitesse et l'accélération maximales de chaque axe avec contrôle des pas perdus.
 
 ⚠️ **Premier flash de l'ESP32-S3 obligatoire par USB.** La mise à jour par carte SD ne fait que remplacer le programme : elle suppose que la table de partitions (variante `waveshare_game_sd`) est déjà en place. Sur une carte neuve ou déjà flashée avec la variante USB normale, le premier flash doit passer par USB (bouton *Compiler et uploader* du Studio) ; ensuite seulement la mise à jour par SD peut être utilisée. Le Studio signale cette variante par un bandeau orange tant que la case correspondante est cochée.
 
