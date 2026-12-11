@@ -188,7 +188,6 @@
   "lbl_filmgamenote": "Smash and Strange: 2-point game. Hockey: timed match (3 min of play). Pick the game before building.",
   "btn_debugbig": "Увеличить консоль",
   "btn_debugsmall": "Уменьшить консоль",
-  "chk_isr56k": "TEST: 56 kHz step engine (speeds up to 55000 steps/s). Higher CPU load: check ISR_CPU% in the Debug tab before playing.",
   "tab_led": "LED colours",
   "sec_led": "LED strip (NeoPixel): colours and effects for each game",
   "lbl_ledhint": "These settings are compiled into the SKR firmware: rebuild and reflash the game (or the FILM firmware) to see them. Safety colours (fault, pause, overheat) keep priority.",
@@ -212,5 +211,7 @@
   "led_point0": "Original effect",
   "led_point1": "Wave in P1 / P2 colours",
   "btn_leddefaults": "Original values (3 games)",
-  "lbl_lednote": "Edge bounces now start from the real ball position along the table. Click a colour to pick it."
+  "lbl_lednote": "Edge bounces now start from the real ball position along the table. Click a colour to pick it.",
+  "lbl_reboundj1": "P1 hit line set-back (mm, 0 = normal)",
+  "lbl_reboundj2": "P2 hit line set-back (mm)"
 }

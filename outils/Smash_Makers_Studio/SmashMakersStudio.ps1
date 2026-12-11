@@ -37,12 +37,12 @@ $script:Cfg = [ordered]@{
   menuSteps = 40; menuInvert = 0
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
-  ballYSteps = 40000; ballZSteps = 40000; paddleSteps = 40000; ballAccelMs2 = 5; filmGame = 0; isr56k = 0
+  ballYSteps = 40000; ballZSteps = 40000; paddleSteps = 40000; ballAccelMs2 = 5; filmGame = 0
   matchTarget = 11; setsToWin = 2
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
-  zOffsetJ1mm = 0; zOffsetJ2mm = 0
+  zOffsetJ1mm = 0; zOffsetJ2mm = 0; reboundExtraJ1mm = 0; reboundExtraJ2mm = 0
   gameCurrentZma = 2000
   gameCurrentXma = 1200; gameCurrentYma = 1200; gameCurrentE0ma = 1200
   forceZSpreadCycle = 0
@@ -121,13 +121,14 @@ function Get-SkrFlags {
   "-DMATCH_TARGET=$($c.matchTarget) -DMATCH_SETS_TO_WIN=$($c.setsToWin) -DTRAVEL_X_STEPS=$tx -DTRAVEL_Y_STEPS=$ty -DTRAVEL_Z_STEPS=$tz -DTRAVEL_E0_STEPS=$te0 " +
   "-DREBOUND_INSET_MM=$([int][math]::Round([double]$c.serveMarginMm)) " +
   "-DEDGE_INSET_MM=$([int][math]::Round([double]$c.edgeMarginMm)) " +
+  "-DREBOUND_EXTRA_J1_TENTHS=$([int][math]::Round([double]$c.reboundExtraJ1mm * 10)) -DREBOUND_EXTRA_J2_TENTHS=$([int][math]::Round([double]$c.reboundExtraJ2mm * 10)) " +
   "-DPADDLE_Z_OFFSET_J1_TENTHS=$([int][math]::Round([double]$c.zOffsetJ1mm * 10)) -DPADDLE_Z_OFFSET_J2_TENTHS=$([int][math]::Round([double]$c.zOffsetJ2mm * 10)) " +
   "-DGAME_CURRENT_Z_MA=$([int]$c.gameCurrentZma) " +
   "-DGAME_CURRENT_X_MA=$([int]$c.gameCurrentXma) -DGAME_CURRENT_Y_MA=$([int]$c.gameCurrentYma) -DGAME_CURRENT_E0_MA=$([int]$c.gameCurrentE0ma) " +
   "-DFORCE_Z_SPREADCYCLE=$([int]$c.forceZSpreadCycle) " +
   "-DSG_CONTACT_PCT_X=$([int]$c.sgPctX) -DSG_CONTACT_PCT_Y=$([int]$c.sgPctY) -DSG_CONTACT_PCT_Z=$([int]$c.sgPctZ) -DSG_CONTACT_PCT_E0=$([int]$c.sgPctE0) " +
   "-DBALL_Y_MAX_STEPS=$([int]$c.ballYSteps) -DBALL_Z_MAX_STEPS=$([int]$c.ballZSteps) -DPADDLE_SPEED_STEPS=$([int]$c.paddleSteps) " +
-  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DSTEP_ISR_HZ=$(if ([int]$c.isr56k -eq 1) { 56000 } else { 48000 }) " +
+  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) " +
   "-DBALL_SPEED_STEPS=$(([math]::Sqrt([double]$c.ballYSteps * [double]$c.ballYSteps + [double]$c.ballZSteps * [double]$c.ballZSteps)).ToString('0.00', $inv))f" + " " + (Get-LedFlags)
 }
 function Get-EspFlags { "-DAUDIO_MASTER_VOLUME=$($script:Cfg.audioMaster) -DAUDIO_CODEC_VOLUME=$($script:Cfg.audioCodec)" }
@@ -272,62 +273,59 @@ New-Label $tR (T 'lbl_edgemarginwarn') 10 404 900 | Out-Null
 $lew = New-Label $tR (T 'lbl_edgemarginwarn2') 10 424 900
 $lew.ForeColor = [System.Drawing.Color]::DarkRed
 
-New-Label $tR (T 'sec_zcurrent') 10 458 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-New-Label $tR (T 'lbl_zcurrent') 10 482 330 | Out-Null
-$nZCurrent = New-Num $tR 345 480 600 2000 0 $script:Cfg.gameCurrentZma
-New-Label $tR (T 'lbl_zcurrentwarn') 10 508 900 | Out-Null
-New-Label $tR (T 'lbl_xcurrent') 10 540 330 | Out-Null
-$nXCurrent = New-Num $tR 345 538 200 2000 0 $script:Cfg.gameCurrentXma
-New-Label $tR (T 'lbl_e0current') 450 540 200 | Out-Null
-$nE0Current = New-Num $tR 655 538 200 2000 0 $script:Cfg.gameCurrentE0ma
-New-Label $tR (T 'lbl_ycurrent') 10 566 330 | Out-Null
-$nYCurrent = New-Num $tR 345 564 200 2000 0 $script:Cfg.gameCurrentYma
-$cForceSpreadCycle = New-Chk $tR (T 'chk_forcespreadcycle') 10 592 900 ($script:Cfg.forceZSpreadCycle -eq 1)
+# Recul de la ligne de frappe par cote (mm) : la balle s'arrete plus tot devant la raquette si elle la touche.
+New-Label $tR (T 'lbl_reboundj1') 10 456 330 | Out-Null
+$nRebJ1 = New-Num $tR 345 454 0 30 1 $script:Cfg.reboundExtraJ1mm
+New-Label $tR (T 'lbl_reboundj2') 450 456 200 | Out-Null
+$nRebJ2 = New-Num $tR 655 454 0 30 1 $script:Cfg.reboundExtraJ2mm
+
+New-Label $tR (T 'sec_zcurrent') 10 488 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tR (T 'lbl_zcurrent') 10 512 330 | Out-Null
+$nZCurrent = New-Num $tR 345 510 600 2000 0 $script:Cfg.gameCurrentZma
+New-Label $tR (T 'lbl_zcurrentwarn') 10 538 900 | Out-Null
+New-Label $tR (T 'lbl_xcurrent') 10 570 330 | Out-Null
+$nXCurrent = New-Num $tR 345 568 200 2000 0 $script:Cfg.gameCurrentXma
+New-Label $tR (T 'lbl_e0current') 450 570 200 | Out-Null
+$nE0Current = New-Num $tR 655 568 200 2000 0 $script:Cfg.gameCurrentE0ma
+New-Label $tR (T 'lbl_ycurrent') 10 596 330 | Out-Null
+$nYCurrent = New-Num $tR 345 594 200 2000 0 $script:Cfg.gameCurrentYma
+$cForceSpreadCycle = New-Chk $tR (T 'chk_forcespreadcycle') 10 622 900 ($script:Cfg.forceZSpreadCycle -eq 1)
 $cForceSpreadCycle.ForeColor = [System.Drawing.Color]::DarkRed
-New-Label $tR (T 'lbl_forcespreadcyclewarn') 10 616 900 | Out-Null
+New-Label $tR (T 'lbl_forcespreadcyclewarn') 10 646 900 | Out-Null
 
-New-Label $tR (T 'sec_match') 10 650 300 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-New-Label $tR (T 'lbl_points') 10 674 330 | Out-Null
-$nTarget = New-Num $tR 345 672 3 30 0 $script:Cfg.matchTarget
-New-Label $tR (T 'lbl_sets') 450 674 200 | Out-Null
-$nSets = New-Num $tR 655 672 1 5 0 $script:Cfg.setsToWin
+New-Label $tR (T 'sec_match') 10 680 300 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tR (T 'lbl_points') 10 704 330 | Out-Null
+$nTarget = New-Num $tR 345 702 3 30 0 $script:Cfg.matchTarget
+New-Label $tR (T 'lbl_sets') 450 704 200 | Out-Null
+$nSets = New-Num $tR 655 702 1 5 0 $script:Cfg.setsToWin
 
-New-Label $tR (T 'sec_gamespeeds') 10 706 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-New-Label $tR (T 'lbl_ballysteps') 10 730 330 | Out-Null
-$nBallY = New-Num $tR 345 728 1000 55000 0 $script:Cfg.ballYSteps
-New-Label $tR (T 'lbl_ballzsteps') 450 730 200 | Out-Null
+New-Label $tR (T 'sec_gamespeeds') 10 736 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tR (T 'lbl_ballysteps') 10 760 330 | Out-Null
+$nBallY = New-Num $tR 345 758 1000 47000 0 $script:Cfg.ballYSteps
+New-Label $tR (T 'lbl_ballzsteps') 450 760 200 | Out-Null
 # Z en 1/8 + SpreadCycle permanent en jeu : jusqu'a 47000 pas/s (monter par paliers : demi-tours secs a chaque rebond).
-$nBallZ = New-Num $tR 655 728 1000 55000 0 $script:Cfg.ballZSteps
-New-Label $tR (T 'lbl_paddlesteps') 10 762 330 | Out-Null
+$nBallZ = New-Num $tR 655 758 1000 47000 0 $script:Cfg.ballZSteps
+New-Label $tR (T 'lbl_paddlesteps') 10 792 330 | Out-Null
 # Raquettes et balle en 1/8 + SpreadCycle en jeu (firmware) : jusqu'a 47000 pas/s comptes en 1/16 (58,75 cm/s), limite du moteur de pas a 48 kHz.
-$nPaddleSteps = New-Num $tR 345 760 1000 55000 0 $script:Cfg.paddleSteps
+$nPaddleSteps = New-Num $tR 345 790 1000 47000 0 $script:Cfg.paddleSteps
 # Acceleration de la balle (Y et Z) : rebonds arrondis, valide au banc a 5 m/s2 (onglet Test rebonds).
-New-Label $tR (T 'lbl_ballaccel') 450 762 200 | Out-Null
-$nBallAccel = New-Num $tR 655 760 0.25 10 2 $script:Cfg.ballAccelMs2
-New-Label $tR (T 'lbl_gamespeedsnote') 10 792 900 36 | Out-Null
-# ESSAI : moteur de pas a 56 kHz pour depasser 47000 pas/s (jusqu'a 55000). Le processeur est plus charge.
-$cIsr56 = New-Chk $tR (T 'chk_isr56k') 10 822 900 ([int]$script:Cfg.isr56k -eq 1)
-function Update-SpeedMax {
-  $m = if ($cIsr56.Checked) { 55000 } else { 47000 }
-  foreach ($n in @($nBallY, $nBallZ, $nPaddleSteps)) { if ($n.Value -gt $m) { $n.Value = $m }; $n.Maximum = $m }
-}
-$cIsr56.Add_CheckedChanged({ Update-SpeedMax })
-Update-SpeedMax
-
+New-Label $tR (T 'lbl_ballaccel') 450 792 200 | Out-Null
+$nBallAccel = New-Num $tR 655 790 0.25 10 2 $script:Cfg.ballAccelMs2
+New-Label $tR (T 'lbl_gamespeedsnote') 10 822 900 36 | Out-Null
 # Seuil de contact StallGuard par axe (prises d'origine et tests de vitesse).
-New-Label $tR (T 'sec_sgcontact') 10 866 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-New-Label $tR (T 'lbl_sgpctx') 10 892 330 | Out-Null
-$nSgPctX = New-Num $tR 345 890 60 92 0 $script:Cfg.sgPctX
-New-Label $tR (T 'lbl_sgpcte0') 450 892 200 | Out-Null
-$nSgPctE0 = New-Num $tR 655 890 60 92 0 $script:Cfg.sgPctE0
-New-Label $tR (T 'lbl_sgpcty') 10 918 330 | Out-Null
-$nSgPctY = New-Num $tR 345 916 60 92 0 $script:Cfg.sgPctY
-New-Label $tR (T 'lbl_sgpctz') 450 918 200 | Out-Null
-$nSgPctZ = New-Num $tR 655 916 60 92 0 $script:Cfg.sgPctZ
-New-Label $tR (T 'lbl_sgpctnote') 10 946 900 52 | Out-Null
+New-Label $tR (T 'sec_sgcontact') 10 852 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tR (T 'lbl_sgpctx') 10 878 330 | Out-Null
+$nSgPctX = New-Num $tR 345 876 60 92 0 $script:Cfg.sgPctX
+New-Label $tR (T 'lbl_sgpcte0') 450 878 200 | Out-Null
+$nSgPctE0 = New-Num $tR 655 876 60 92 0 $script:Cfg.sgPctE0
+New-Label $tR (T 'lbl_sgpcty') 10 904 330 | Out-Null
+$nSgPctY = New-Num $tR 345 902 60 92 0 $script:Cfg.sgPctY
+New-Label $tR (T 'lbl_sgpctz') 450 904 200 | Out-Null
+$nSgPctZ = New-Num $tR 655 902 60 92 0 $script:Cfg.sgPctZ
+New-Label $tR (T 'lbl_sgpctnote') 10 932 900 52 | Out-Null
 # Le contenu de cet onglet depasse la hauteur visible de la zone d'onglets : forcer la barre de
 # defilement verticale (AutoScroll seul ne la fait pas toujours apparaitre de façon fiable).
-$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1010)
+$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 996)
 
 # ---------------- onglet Son ESP32 ----------------
 $tS = New-Tab (T 'tab_sound')
@@ -343,12 +341,13 @@ function Read-UiToCfg {
   $c.revJ1 = [int]$cRevJ1.Checked; $c.revJ2 = [int]$cRevJ2.Checked
   $c.menuSteps = [int]$nMenuSteps.Value; $c.menuInvert = [int]$cMenuInv.Checked
   $c.speed = [int]$nSpeed.Value; $c.accel = [int]$nAccel.Value
-  $c.ballYSteps = [int]$nBallY.Value; $c.ballZSteps = [int]$nBallZ.Value; $c.paddleSteps = [int]$nPaddleSteps.Value; $c.ballAccelMs2 = [double]$nBallAccel.Value; $c.isr56k = [int]$cIsr56.Checked
+  $c.ballYSteps = [int]$nBallY.Value; $c.ballZSteps = [int]$nBallZ.Value; $c.paddleSteps = [int]$nPaddleSteps.Value; $c.ballAccelMs2 = [double]$nBallAccel.Value
   $c.travelXmm = [double]$nTx.Value; $c.travelYmm = [double]$nTy.Value
   $c.travelZmm = [double]$nTz.Value; $c.travelE0mm = [double]$nTe0.Value
   $c.serveMarginMm = [double]$nServeMargin.Value
   $c.edgeMarginMm = [double]$nEdgeMargin.Value
   $c.zOffsetJ1mm = [double]$nZOffJ1.Value; $c.zOffsetJ2mm = [double]$nZOffJ2.Value
+  $c.reboundExtraJ1mm = [double]$nRebJ1.Value; $c.reboundExtraJ2mm = [double]$nRebJ2.Value
   $c.gameCurrentZma = [int]$nZCurrent.Value
   $c.gameCurrentXma = [int]$nXCurrent.Value; $c.gameCurrentYma = [int]$nYCurrent.Value; $c.gameCurrentE0ma = [int]$nE0Current.Value
   $c.forceZSpreadCycle = [int]$cForceSpreadCycle.Checked
@@ -808,6 +807,8 @@ function Append-DebugLine([string]$line) {
   $isFault = ($line -match '^(ARRET|DEFAUT|MESURE ECHEC|HOME ECHEC|UARTTEST ECHEC)' -or $line -match 'REFUSE')
   $start = $rtfDebug.TextLength
   $rtfDebug.AppendText("[$ts] $line`r`n")
+  # Journal enregistre automatiquement dans Sorties\journal_debug_<date>.txt (lecture apres la partie).
+  if ($script:DebugLogFile) { try { [System.IO.File]::AppendAllText($script:DebugLogFile, "[$ts] $line`r`n") } catch {} }
   $end = $rtfDebug.TextLength
   $rtfDebug.Select($start, $end - $start)
   $style = if ($isFault) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }
@@ -853,7 +854,9 @@ $btnDebugConn = New-Btn $tD (T 'btn_debugconn') 10 100 220 30 {
     $script:DebugTimer.Start()
     $btnDebugConn.Text = (T 'btn_debugdisc')
     $lblDebugStatus.Text = (T 'status_debugon'); $lblDebugStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+    $script:DebugLogFile = Join-Path $script:OutDir ('journal_debug_' + (Get-Date).ToString('yyyyMMdd_HHmmss') + '.txt')
     Append-DebugLine (T 'log_debugstart')
+    Append-DebugLine ('Journal : ' + $script:DebugLogFile)
   }
 }
 New-Btn $tD (T 'btn_debugclear') 240 100 150 30 { $rtfDebug.Clear(); $script:DebugFaultCount = 0; $lblDebugFaults.Text = (T 'lbl_debugfaults' 0); $lblDebugFaults.ForeColor = [System.Drawing.Color]::Gray } | Out-Null
@@ -1158,7 +1161,7 @@ New-Btn $tV (T 'btn_speedrun') 10 220 200 32 { Run-SpeedTest } | Out-Null
 function Apply-SpeedToGame {
   $code = $script:SpeedAxisCodes[$cmbSpeedAxis.SelectedIndex]
   $steps = [int][math]::Round([double]$nSpeedVel.Value * 800)
-  $limit = if ($cIsr56.Checked) { 55000 } else { 47000 }  # 1/8 en jeu : 47000 a 48 kHz, 55000 en essai 56 kHz
+  $limit = 47000  # 1/8 en jeu, comptage direct (interruption moteurs a 24 kHz)
   if ($steps -gt $limit) { [System.Windows.Forms.MessageBox]::Show((T 'msg_speedtoohigh' $steps), 'Smash Makers Studio') | Out-Null; return }
   $axisName = $cmbSpeedAxis.SelectedItem
   $r = [System.Windows.Forms.MessageBox]::Show((T 'msg_speedapplyq' @($steps, (Fmt ($steps / 800.0)), $axisName)), 'Smash Makers Studio', 'YesNo', 'Question')
@@ -1188,9 +1191,9 @@ $tB.Controls.Add($script:cmbPortB)
 New-Btn $tB (T 'btn_refreshport') 585 69 150 24 { Refresh-SkrPorts } | Out-Null
 
 New-Label $tB (T 'lbl_bouncevy') 10 112 200 | Out-Null
-$nBounceVy = New-Num $tB 215 110 1.25 68.75 2 50
+$nBounceVy = New-Num $tB 215 110 1.25 58.75 2 50
 New-Label $tB (T 'lbl_bouncevz') 490 112 200 | Out-Null
-$nBounceVz = New-Num $tB 695 110 1.25 68.75 2 50
+$nBounceVz = New-Num $tB 695 110 1.25 58.75 2 50
 New-Label $tB (T 'lbl_bounceay') 10 146 200 | Out-Null
 $nBounceAy = New-Num $tB 215 144 0.25 25 2 1.5
 New-Label $tB (T 'lbl_bounceaz') 490 146 200 | Out-Null
@@ -1227,8 +1230,8 @@ function Update-BounceRound {
 # Valeurs de depart = vitesses et courants du jeu (onglet Reglages SKR).
 function Set-BounceDefaults {
   Update-BounceLimits
-  $nBounceVy.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallY.Value / 800.0, 2), 1.25), 68.75)
-  $nBounceVz.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallZ.Value / 800.0, 2), 1.25), 68.75)
+  $nBounceVy.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallY.Value / 800.0, 2), 1.25), 58.75)
+  $nBounceVz.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallZ.Value / 800.0, 2), 1.25), 58.75)
   $nBounceMaY.Value = [decimal][math]::Min([math]::Max([double]$nYCurrent.Value, 200), 2000)
   $nBounceMaZ.Value = [decimal][math]::Min([math]::Max([double]$nZCurrent.Value, 200), 2000)
   if ([double]$nBounceCy.Value -gt [double]$nBounceCy.Maximum) { $nBounceCy.Value = $nBounceCy.Maximum }

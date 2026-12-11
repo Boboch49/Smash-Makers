@@ -25,19 +25,22 @@ struct BallAxisRun {
   uint32_t v = 0, phase = 0;
   int8_t motion = 0;                          // sens reel du mouvement, 0 = arrete
   bool dirPending = false;                    // un tick d'attente apres changement de DIR
+  // Comptage direct 1/8 (STEP_NATIVE_8) : shift=1, chaque pas emis vaut 2 pas 1/16. v, vmax, accel et les
+  // distances internes sont alors en pas 1/8 ; target / pos restent en pas 1/16.
+  uint8_t shift = 0;
 
   void reset() { v = 0; phase = 0; motion = 0; dirPending = false; arrived = false; halt = false; autoBounce = false; vmax = 0; }
-  void configure(uint32_t vmaxInc, uint32_t accelInc) {
-    vmax = vmaxInc; accel = accelInc ? accelInc : 1; brakeK = 2 * accel; brakeLimit = 0xFFFFFFFFu / brakeK;
+  void configure(uint32_t vmaxInc, uint32_t accelInc, uint8_t sh = 0) {
+    shift = sh; vmax = vmaxInc; accel = accelInc ? accelInc : 1; brakeK = 2 * accel; brakeLimit = 0xFFFFFFFFu / brakeK;
   }
   // Un tick. Retour : sens du pas a emettre (+1/-1) ou 0. newDir != 0 : regler la broche DIR sur ce sens.
   int8_t tick(int32_t pos, int8_t &newDir) {
     newDir = 0;
-    const int32_t diff = target - pos;
+    const int32_t diff = (target - pos) >> shift; // en pas emis (1/16, ou 1/8 en comptage direct)
     if (motion == 0) {
       if (halt) return 0;
       const uint32_t distance = uint32_t(diff < 0 ? -diff : diff);
-      if (distance <= ARRIVE_TOL) {
+      if (distance <= (ARRIVE_TOL >> shift)) {
         if (autoBounce) { target = target == autoHigh ? autoLow : autoHigh; ++bounces; }
         else arrived = true;
         return 0;

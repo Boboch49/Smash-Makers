@@ -19,6 +19,16 @@ constexpr int paddleInsetSteps=int((paddleMm*.5f+clearanceMm)*stepsPerMm);
 #define REBOUND_INSET_MM 10
 #endif
 inline float reboundInset(){return REBOUND_INSET_MM;} // marge balle/butee au service, reglable depuis Studio (build flag)
+// Recul de la ligne de frappe de chaque cote (dixiemes de mm, Studio) : la balle s'arrete plus tot devant la
+// raquette J1 (Y bas) ou J2 (Y haut), au service et en jeu. Sert si la balle touche une raquette.
+#ifndef REBOUND_EXTRA_J1_TENTHS
+#define REBOUND_EXTRA_J1_TENTHS 0
+#endif
+#ifndef REBOUND_EXTRA_J2_TENTHS
+#define REBOUND_EXTRA_J2_TENTHS 0
+#endif
+static_assert(REBOUND_EXTRA_J1_TENTHS>=0&&REBOUND_EXTRA_J1_TENTHS<=300&&REBOUND_EXTRA_J2_TENTHS>=0&&REBOUND_EXTRA_J2_TENTHS<=300,"Recul ligne de frappe : 0..30 mm");
+inline int32_t reboundInsetSteps(uint8_t player){return int32_t(REBOUND_INSET_MM*80)+(player==2?REBOUND_EXTRA_J2_TENTHS:REBOUND_EXTRA_J1_TENTHS)*8;}
 #ifndef EDGE_INSET_MM
 #define EDGE_INSET_MM 0
 #endif

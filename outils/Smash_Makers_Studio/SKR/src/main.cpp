@@ -1246,7 +1246,7 @@ void updateAI(){
 
 static ServePlacement::Target serveTarget(){
   uint8_t player=gameServer();int32_t paddle=player==2?currentPosJ2:currentPosJ1;
-  return ServePlacement::target(player,paddleToBallZ(player,paddle),BALL_RANGE_X_STEPS,BALL_RANGE_Y_STEPS,int32_t(SafePlay::reboundInset()*80),int32_t(SafePlay::yInset()*80));
+  return ServePlacement::target(player,paddleToBallZ(player,paddle),BALL_RANGE_X_STEPS,BALL_RANGE_Y_STEPS,SafePlay::reboundInsetSteps(player),int32_t(SafePlay::yInset()*80));
 }
 static void refreshServePlacement(){
   if(!paddleServeAttached||!waitingServe||matchOver||faultLatched||paused)return;
@@ -1358,7 +1358,7 @@ static void motionSyncPositions();
 // Marge de 32 pas (0,4 mm) avec les limites du moteur de pas : l'arret peut deborder de 1 ou 2 pas.
 static constexpr int32_t BALL_LINE_MARGIN=32;
 static int32_t ballLineY(bool right){
-  const int32_t inset=int32_t(SafePlay::reboundInset()*80);
+  const int32_t inset=SafePlay::reboundInsetSteps(right?2:1); // J1 cote Y bas, J2 cote Y haut
   if(right){const int32_t line=int32_t(BALL_RANGE_X_STEPS)-inset,limit=stepEngine.upperBound(1)-BALL_LINE_MARGIN;return line<limit?line:limit;}
   const int32_t limit=stepEngine.lowerBound(1)+BALL_LINE_MARGIN;return inset>limit?inset:limit;
 }
@@ -1825,7 +1825,14 @@ void loop() {
           Serial.print(F(" IRQ_CODEURS="));Serial.print(i1);Serial.print('/');Serial.print(i2);
           Serial.print(F(" ISR_MOTEURS_MAX_US="));Serial.print(StepEngine::takeIsrMaxUs());
           Serial.print(F(" ISR_CPU%="));Serial.print(StepEngine::takeIsrLoadPct());
-          Serial.print(F(" TOURS="));Serial.print(loopCount);loopCount=0;Serial.println();
+          Serial.print(F(" TOURS="));Serial.print(loopCount);loopCount=0;
+          Serial.print(F(" ISR_KHZ="));Serial.print(StepEngine::frequency/1000);Serial.print(F(" OPTI="));Serial.print(SMASH_FAST);
+#ifdef __OPTIMIZE_SIZE__
+          Serial.print(F(" COMPIL=Os"));
+#else
+          Serial.print(F(" COMPIL=O2"));
+#endif
+          Serial.println();
         }
       }
       if (!referenceValid || paused) { astraAudio.stop(); break; }
