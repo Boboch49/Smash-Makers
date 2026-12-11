@@ -1,0 +1,106 @@
+#pragma once
+#include <stdint.h>
+// Couleurs et effets de la bande LED par jeu (0 = Smash Makers, 1 = Smash Hockey, 2 = Strange Makers).
+// Reglables dans le Studio, onglet "Couleurs LED". Valeurs par defaut = aspect d'origine.
+//  BG_MODE  : fond  0 = theme d'origine, 1 = couleur fixe, 2 = respiration, 3 = vague qui defile
+//  HIT_MODE : effet a chaque frappe / rebond  0 = aucun, 1 = vague, 2 = flash de toute la bande, 3 = eclat local
+//  HIT_MS   : duree de l'effet (ms) ; WIDTH : largeur de la vague / de l'eclat (LED)
+//  POINT_MODE : 0 = effet d'origine, 1 = vague aux couleurs J1 / J2
+//  Couleurs en 0xRRGGBB : BG = fond, J1 / J2 = frappe de chaque joueur, WALL = rebond sur un bord.
+#ifndef LED_G0_BG_MODE
+#define LED_G0_BG_MODE 0
+#endif
+#ifndef LED_G0_BG
+#define LED_G0_BG 0x100A01
+#endif
+#ifndef LED_G0_J1
+#define LED_G0_J1 0xFF1A00
+#endif
+#ifndef LED_G0_J2
+#define LED_G0_J2 0xFFA000
+#endif
+#ifndef LED_G0_WALL
+#define LED_G0_WALL 0xFFA020
+#endif
+#ifndef LED_G0_HIT_MODE
+#define LED_G0_HIT_MODE 1
+#endif
+#ifndef LED_G0_HIT_MS
+#define LED_G0_HIT_MS 200
+#endif
+#ifndef LED_G0_WIDTH
+#define LED_G0_WIDTH 5
+#endif
+#ifndef LED_G0_POINT_MODE
+#define LED_G0_POINT_MODE 0
+#endif
+#ifndef LED_G1_BG_MODE
+#define LED_G1_BG_MODE 0
+#endif
+#ifndef LED_G1_BG
+#define LED_G1_BG 0x041014
+#endif
+#ifndef LED_G1_J1
+#define LED_G1_J1 0x80E0FF
+#endif
+#ifndef LED_G1_J2
+#define LED_G1_J2 0x80E0FF
+#endif
+#ifndef LED_G1_WALL
+#define LED_G1_WALL 0xFFFFFF
+#endif
+#ifndef LED_G1_HIT_MODE
+#define LED_G1_HIT_MODE 1
+#endif
+#ifndef LED_G1_HIT_MS
+#define LED_G1_HIT_MS 200
+#endif
+#ifndef LED_G1_WIDTH
+#define LED_G1_WIDTH 5
+#endif
+#ifndef LED_G1_POINT_MODE
+#define LED_G1_POINT_MODE 0
+#endif
+#ifndef LED_G2_BG_MODE
+#define LED_G2_BG_MODE 0
+#endif
+#ifndef LED_G2_BG
+#define LED_G2_BG 0x140008
+#endif
+#ifndef LED_G2_J1
+#define LED_G2_J1 0xFF0040
+#endif
+#ifndef LED_G2_J2
+#define LED_G2_J2 0xFF0040
+#endif
+#ifndef LED_G2_WALL
+#define LED_G2_WALL 0xB000FF
+#endif
+#ifndef LED_G2_HIT_MODE
+#define LED_G2_HIT_MODE 1
+#endif
+#ifndef LED_G2_HIT_MS
+#define LED_G2_HIT_MS 250
+#endif
+#ifndef LED_G2_WIDTH
+#define LED_G2_WIDTH 6
+#endif
+#ifndef LED_G2_POINT_MODE
+#define LED_G2_POINT_MODE 0
+#endif
+namespace smash_lights {
+struct Theme {uint8_t bgMode;uint32_t bg,j1,j2,wall;uint8_t hitMode;uint16_t hitMs;uint8_t width,pointMode;};
+static constexpr Theme THEMES[3]={
+ {LED_G0_BG_MODE,LED_G0_BG,LED_G0_J1,LED_G0_J2,LED_G0_WALL,LED_G0_HIT_MODE,LED_G0_HIT_MS,LED_G0_WIDTH,LED_G0_POINT_MODE},
+ {LED_G1_BG_MODE,LED_G1_BG,LED_G1_J1,LED_G1_J2,LED_G1_WALL,LED_G1_HIT_MODE,LED_G1_HIT_MS,LED_G1_WIDTH,LED_G1_POINT_MODE},
+ {LED_G2_BG_MODE,LED_G2_BG,LED_G2_J1,LED_G2_J2,LED_G2_WALL,LED_G2_HIT_MODE,LED_G2_HIT_MS,LED_G2_WIDTH,LED_G2_POINT_MODE}};
+static_assert(LED_G0_BG_MODE<=3&&LED_G1_BG_MODE<=3&&LED_G2_BG_MODE<=3,"LED : fond 0..3");
+static_assert(LED_G0_HIT_MODE<=3&&LED_G1_HIT_MODE<=3&&LED_G2_HIT_MODE<=3,"LED : effet frappe 0..3");
+static_assert(LED_G0_HIT_MS>=50&&LED_G0_HIT_MS<=2000&&LED_G1_HIT_MS>=50&&LED_G1_HIT_MS<=2000&&LED_G2_HIT_MS>=50&&LED_G2_HIT_MS<=2000,"LED : duree effet 50..2000 ms");
+static_assert(LED_G0_WIDTH>=1&&LED_G0_WIDTH<=60&&LED_G1_WIDTH>=1&&LED_G1_WIDTH<=60&&LED_G2_WIDTH>=1&&LED_G2_WIDTH<=60,"LED : largeur 1..60");
+// Derniere frappe / dernier rebond, note par le jeu (astraEvent) avec la vraie position de la balle sur la bande.
+// kind : 1 = frappe J1, 2 = frappe J2, 3 = rebond sur un bord.
+struct Hit {volatile uint8_t kind=0;volatile int16_t origin=-1;volatile uint32_t at=0;};
+inline Hit&lastHit(){static Hit h;return h;}
+inline void noteHit(uint8_t kind,int origin,uint32_t now){Hit&h=lastHit();h.kind=0;h.origin=int16_t(origin);h.at=now;h.kind=kind;}
+}

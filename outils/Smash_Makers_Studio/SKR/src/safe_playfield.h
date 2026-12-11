@@ -13,7 +13,7 @@ constexpr float startSpeedMm=trajectoryStepsPerSecond/stepsPerMm,maxSpeedMm=star
 #define PADDLE_SPEED_STEPS 40000
 #endif
 constexpr float paddleSpeedSteps=PADDLE_SPEED_STEPS;
-static_assert(PADDLE_SPEED_STEPS>=1000&&PADDLE_SPEED_STEPS<=50000,"Vitesse raquettes : 1000..50000 pas/s (limite exacte selon PADDLE_MICROSTEPS dans mechanical_profile.h)");
+static_assert(PADDLE_SPEED_STEPS>=1000&&PADDLE_SPEED_STEPS<=55000,"Vitesse raquettes : 1000..55000 pas/s (limite exacte selon PADDLE_MICROSTEPS dans mechanical_profile.h)");
 constexpr int paddleInsetSteps=int((paddleMm*.5f+clearanceMm)*stepsPerMm);
 #ifndef REBOUND_INSET_MM
 #define REBOUND_INSET_MM 10

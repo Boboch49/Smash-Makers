@@ -11,7 +11,13 @@ inline const Profile&profile(Game game){
  static const Profile profiles[]={
   {"SMASH MAKERS",2500,0,100,0,0,0},
   {"SMASH HOCKEY",10520,180000,40,0,0,0},
+#ifdef SMASH_FILM
+  // Firmware FILM : l'horloge (22,28 s) arrive apres 3 s de jeu au lieu de 29,7 s, puis le monde s'inverse 8 s.
+  // Sinon une partie en 2 points finit avant et on ne voit jamais l'inversion. Le jeu normal n'est pas modifie.
+  {"STRANGE MAKERS",53480,0,100,3000+22280+8000,8000,22280}
+#else
   {"STRANGE MAKERS",53480,0,100,60000,8000,22280}
+#endif
  };
  return profiles[game<GAME_COUNT?game:SMASH];
 }

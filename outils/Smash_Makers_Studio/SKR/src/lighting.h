@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include "display_model.h"
+#include "led_theme.h"
 #ifndef SMASH_STRIP_LEDS
 #define SMASH_STRIP_LEDS 60
 #endif
@@ -22,7 +23,7 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
   case BOOT:{int v=pulse(i,int((age/18)%(COUNT+12))-6,8);r=v;g=v*180/255;b=0;break;}
   case READY:r=i<COUNT/2?20:24;g=i<COUNT/2?1:18;b=2;break;
   case GO:{int pos=int(age*(COUNT+12)/960)-6;int v=pulse(i,pos,8);r=0;g=high(5,v*205/255);b=high(6,v*245/255);break;}
-  case BOUNCE:{int origin=(s.event==1||s.event==16)?0:(s.event==2||s.event==17)?COUNT-1:COUNT/2;int dist=int(i)-origin;if(dist<0)dist=-dist;int v=pulse(dist,int(age*COUNT/400),5);r=v;g=(s.event==1||s.event==16)?v/10:v*160/255;b=(s.event==3||s.event==18)?v/8:0;break;}
+  // BOUNCE : dessine plus bas par l effet de frappe (couleurs reglables par jeu).
   case POINT1:case POINT2:{int origin=scene==POINT1?0:COUNT-1;int dist=int(i)-origin;if(dist<0)dist=-dist;int v=high(8,pulse(dist,int(age*COUNT/700),8));r=v;g=scene==POINT2?v*205/255:v/20;b=0;break;}
   case BONUS:r=i<=age*COUNT/700?150:8;g=r*180/255;b=0;break;
   case JACKPOT1:case JACKPOT2:case CHAMPION1:case CHAMPION2:{int dist=int(2*i)-(int(COUNT)-1);if(dist<0)dist=-dist;int v=high(12,pulse(dist,int((age%1800)*(COUNT+10)/1800),9));r=v;g=v*205/255;b=0;break;}
@@ -42,7 +43,34 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
     if(s.gameEvent==2){int v=pulse(i,int((now/25)%(COUNT+12))-6,6);r=high(r,v/2);b=high(b,v/2);}
     if(scene==POINT1||scene==POINT2||s.gameEvent==1){r=high(r,pulse(i,int((now/20)%(COUNT+12))-6,8));b=r/2;}
   }
-  out[i]={uint8_t(r),uint8_t(g),uint8_t(b)};
+  // Reglages du Studio (onglet Couleurs LED) : fond, points et effet de frappe / rebond pour chaque jeu.
+  const bool playScene=themed&&game<3;
+  if(playScene){
+    const Theme&t=THEMES[game];
+    const bool bgScene=scene!=POINT1&&scene!=POINT2&&scene!=CHAMPION1&&scene!=CHAMPION2&&scene!=JACKPOT1&&scene!=JACKPOT2&&scene!=GO&&scene!=BONUS&&!(game==makers::STRANGE&&s.gameEvent);
+    if(t.bgMode&&bgScene){
+      int k=255;
+      if(t.bgMode==2){int p=int(now%3200);k=64+(p<1600?p:3200-p)*191/1600;}
+      else if(t.bgMode==3){k=high(50,pulse(i,int((now/30)%(COUNT+12))-6,8));}
+      r=int((t.bg>>16)&255)*k/255;g=int((t.bg>>8)&255)*k/255;b=int(t.bg&255)*k/255;
+    }
+    if(t.pointMode&&(scene==POINT1||scene==POINT2)){
+      const uint32_t c=scene==POINT1?t.j1:t.j2;int origin=scene==POINT1?0:COUNT-1;int dist=int(i)-origin;if(dist<0)dist=-dist;
+      int v=high(8,pulse(dist,int(age*COUNT/700),8));r=int((c>>16)&255)*v/255;g=int((c>>8)&255)*v/255;b=int(c&255)*v/255;
+    }
+    const Hit&h=lastHit();const uint8_t kind=h.kind;const uint32_t hitAge=now-h.at;
+    if(t.hitMode&&kind&&hitAge<t.hitMs&&!(s.flags&WAIT_SERVE)){
+      const uint32_t c=kind==1?t.j1:kind==2?t.j2:t.wall;
+      int origin=h.origin>=0&&h.origin<int(COUNT)?h.origin:(kind==1?0:kind==2?int(COUNT)-1:int(COUNT)/2);
+      int dist=int(i)-origin;if(dist<0)dist=-dist;
+      const int fade=255-int(hitAge*255/t.hitMs);int v=0;
+      if(t.hitMode==1)v=pulse(dist,int(hitAge*COUNT/(2u*t.hitMs)),t.width);   // vague qui part du point d impact
+      else if(t.hitMode==2)v=fade;                                              // flash de toute la bande
+      else v=pulse(dist,0,t.width)*fade/255;                                    // eclat autour du point d impact
+      r=high(r,int((c>>16)&255)*v/255);g=high(g,int((c>>8)&255)*v/255);b=high(b,int(c&255)*v/255);
+    }
+  }
+  out[i]={uint8_t(r>255?255:r),uint8_t(g>255?255:g),uint8_t(b>255?255:b)};
  }
 }
 }

@@ -10,12 +10,18 @@
 
 Double-clic sur `Lancer_Studio.bat`. Au premier lancement, PlatformIO est installé si besoin (Internet requis). Les réglages sont enregistrés dans `studio_reglages.json` (créé au premier lancement) et les firmwares compilés dans `Sorties/`.
 
-## Onglets de test
+## Onglets
 
-- **Test vitesse** et **Test micro-pas** (firmware `skr_speed`) : vitesse maximale par axe, en 1/16, 1/8 ou 1/4, StealthChop ou SpreadCycle, avec contrôle des pas perdus.
-- **Test rebonds** (firmware `skr_rebond`) : la balle rebondit sur Y et Z en même temps, chaque axe freinant puis repartant à sa propre accélération ; pas perdus contrôlés sur les deux axes.
+- **Réglages SKR** : codeurs, vitesses, longueurs de table, partie, courants. Case d'essai « moteur de pas 56 kHz » pour dépasser 47000 pas/s (jusqu'à 55000), à vérifier avec `ISR_CPU%` dans l'onglet Debug.
+- **Son / ESP32** : volumes.
+- **Couleurs LED** : pour Smash Makers, Smash Hockey et Strange Makers, fond (thème d'origine, couleur fixe, respiration, vague), couleurs des frappes J1 / J2 et des rebonds, effet à chaque frappe (vague depuis l'impact, flash, éclat), durée, largeur et effet des points. Le rebond sur un bord part de la vraie position de la balle.
+- **Debug** : console série en direct avec la carte pendant le jeu, bouton « Agrandir la console ».
+- **Calibration codeurs** : sens et sensibilité en temps réel.
+- **Test vitesse** (firmware `skr_speed`) : vitesse maximale par axe avec contrôle des pas perdus.
+- **Test rebonds** (firmware `skr_rebond`) : la balle rebondit sur Y et Z en même temps, chaque axe freinant puis repartant à sa propre accélération.
+- **Jeu final** : jeu SKR (`skr_smash`), firmware ESP32, et firmware FILM IA contre IA (`skr_film`, partie en 2 points, choix du jeu).
 
-Ces firmwares de test ne modifient pas le jeu : après les essais, recompiler le jeu depuis l'onglet « Jeu final ».
+Les firmwares de test ne modifient pas le jeu : après les essais, recompiler le jeu depuis l'onglet « Jeu final ».
 
 ## Valeurs validées au banc (10/12/2026)
 

@@ -316,7 +316,7 @@ static void executeCommand(char *line) {
     const int fields = sscanf(line, "VR %ld %ld %ld %ld %ld %ld %ld %ld %ld", &vY, &vZ, &aY, &aZ, &cY, &cZ, &sec, &maY, &maZ);
     if (fields < 7) { Serial.println(F("VR ECHEC : syntaxe VR <vY> <vZ> <aY> <aZ> <course Y mm> <course Z mm> <secondes> [mA Y] [mA Z]")); return; }
     if (faultLatched || !allDriversReady()) { Serial.println(F("VR ECHEC : defaut verrouille ou driver indisponible (REFUSE)")); return; }
-    if (vY < 1000 || vY > 46000 || vZ < 1000 || vZ > 46000) { Serial.println(F("VR ECHEC : vitesses 1000..46000 pas/s (57,5 cm/s)")); return; }
+    if (vY < 1000 || vY > (long)Mechanical::SPEED_LIMIT_1_8 || vZ < 1000 || vZ > (long)Mechanical::SPEED_LIMIT_1_8) { Serial.print(F("VR ECHEC : vitesses 1000..")); Serial.print(Mechanical::SPEED_LIMIT_1_8); Serial.println(F(" pas/s")); return; }
     if (aY < 20000 || aY > 2000000 || aZ < 20000 || aZ > 2000000) { Serial.println(F("VR ECHEC : accelerations 20000..2000000 pas/s2")); return; }
     const long maxY = 2L * (Mechanical::AXIS_CENTER[1] - 3600) / 80, maxZ = 2L * (Mechanical::AXIS_CENTER[2] - 3600) / 80;
     if (cY < 50 || cY > maxY || cZ < 50 || cZ > maxZ) { Serial.print(F("VR ECHEC : course Y 50..")); Serial.print(maxY); Serial.print(F(" mm, course Z 50..")); Serial.print(maxZ); Serial.println(F(" mm")); return; }
