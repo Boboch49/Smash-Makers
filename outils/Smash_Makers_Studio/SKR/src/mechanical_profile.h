@@ -79,20 +79,27 @@ static_assert(BALL_Z_MICROSTEPS==8||BALL_Z_MICROSTEPS==16,"BALL_Z_MICROSTEPS : 8
 #define BALL_ACCEL 400000
 #endif
 static_assert(BALL_ACCEL>=20000&&BALL_ACCEL<=800000,"Acceleration balle : 20000..800000 pas/s2 (0,25..10 m/s2)");
-// Frequence du moteur de pas (interruption TIM2). 48 kHz valide. 56 kHz = ESSAI pour depasser 47000 pas/s :
-// a verifier au banc avec ISR_CPU% dans la ligne VIVANT (onglet Debug) avant de jouer.
-#ifndef STEP_ISR_HZ
-#define STEP_ISR_HZ 48000
+// Moteur de pas (interruption TIM2) en COMPTAGE DIRECT 1/8 (par defaut, valide en jeu le 11/12/2026) : les axes en
+// 1/8 avancent de 2 pas 1/16 a chaque impulsion (une impulsion possible a chaque passage) -> interruption a 24 kHz au
+// lieu de 48 pour la meme vitesse maximale (47000 pas/s). Mesure en jeu : ISR_CPU% 66 -> 32 %, boucle principale
+// ~6 fois plus rapide, plus aucun debordement de l'interruption. Positions, butees et cibles restent en pas 1/16.
+// STEP_NATIVE_8=0 : ancien fonctionnement a 48 kHz.
+#ifndef STEP_NATIVE_8
+#define STEP_NATIVE_8 1
 #endif
-static_assert(STEP_ISR_HZ==48000||STEP_ISR_HZ==56000,"STEP_ISR_HZ : 48000 ou 56000");
+#ifndef STEP_ISR_HZ
+#define STEP_ISR_HZ (STEP_NATIVE_8?24000:48000)
+#endif
+static_assert(STEP_ISR_HZ==24000||STEP_ISR_HZ==48000||STEP_ISR_HZ==56000,"STEP_ISR_HZ : 24000, 48000 ou 56000");
 namespace Mechanical {
-constexpr uint32_t SPEED_LIMIT_1_8=STEP_ISR_HZ-1000; // 1/8 : une impulsion pour 2 pas comptes, un pas compte max par tick
-constexpr uint32_t PADDLE_SPEED_LIMIT=PADDLE_MICROSTEPS==8?SPEED_LIMIT_1_8:24000;
+// 1/8 : plafond = une impulsion par passage en comptage direct (2 pas comptes), sinon un pas compte par passage.
+constexpr uint32_t SPEED_LIMIT_1_8=STEP_NATIVE_8?2u*STEP_ISR_HZ-1000u:STEP_ISR_HZ-1000u;
+constexpr uint32_t PADDLE_SPEED_LIMIT=PADDLE_MICROSTEPS==8?SPEED_LIMIT_1_8:STEP_ISR_HZ/2;
 static_assert(PADDLE_SPEED_STEPS>=1000&&PADDLE_SPEED_STEPS<=PADDLE_SPEED_LIMIT,"Vitesse raquettes : 1000..24000 pas/s en 1/16, 1000..47000 en 1/8 (55000 en essai 56 kHz)");
 constexpr uint16_t MAX_SPEED=30000,ACCELERATION=24000;
 constexpr uint16_t AXIS_MAX_SPEED[4]={PADDLE_SPEED_STEPS,BALL_Y_MAX_STEPS,BALL_Z_MAX_STEPS,PADDLE_SPEED_STEPS};
-constexpr uint32_t BALL_SPEED_LIMIT=BALL_MICROSTEPS==8?SPEED_LIMIT_1_8:24000;
-constexpr uint32_t BALL_Z_SPEED_LIMIT=BALL_Z_MICROSTEPS==8?SPEED_LIMIT_1_8:24000;
+constexpr uint32_t BALL_SPEED_LIMIT=BALL_MICROSTEPS==8?SPEED_LIMIT_1_8:STEP_ISR_HZ/2;
+constexpr uint32_t BALL_Z_SPEED_LIMIT=BALL_Z_MICROSTEPS==8?SPEED_LIMIT_1_8:STEP_ISR_HZ/2;
 static_assert(BALL_Y_MAX_STEPS>=1000&&BALL_Y_MAX_STEPS<=BALL_SPEED_LIMIT,"Vitesse balle Y : 1000..24000 pas/s en 1/16, 1000..47000 en 1/8 (55000 en essai 56 kHz)");
 static_assert(BALL_Z_MAX_STEPS>=1000&&BALL_Z_MAX_STEPS<=BALL_Z_SPEED_LIMIT,"Vitesse balle Z : 1000..24000 pas/s en 1/16, 1000..47000 en 1/8 (55000 en essai 56 kHz)");
 constexpr int32_t MIN_POSITION=800,TRAVEL=TRAVEL_X_STEPS,CENTER=TRAVEL_X_STEPS/2,SEEK_LIMIT=65000;

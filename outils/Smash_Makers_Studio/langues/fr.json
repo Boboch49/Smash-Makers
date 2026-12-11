@@ -218,7 +218,6 @@
   "lbl_filmgamenote": "Smash et Strange : partie en 2 points. Hockey : match chronométré (3 min de jeu). Choisis le jeu avant de compiler.",
   "btn_debugbig": "Agrandir la console",
   "btn_debugsmall": "Réduire la console",
-  "chk_isr56k": "ESSAI : moteur de pas à 56 kHz (vitesses jusqu'à 55000 pas/s). Processeur plus chargé : vérifier ISR_CPU% dans l'onglet Debug avant de jouer.",
   "tab_led": "Couleurs LED",
   "sec_led": "Bande LED (NeoPixel) : couleurs et effets pour chaque jeu",
   "lbl_ledhint": "Les réglages sont compilés dans le firmware SKR : recompile et reflashe le jeu (ou le firmware FILM) pour les voir. Les couleurs de sécurité (défaut, pause, surchauffe) restent prioritaires.",
@@ -242,5 +241,7 @@
   "led_point0": "Effet d'origine",
   "led_point1": "Vague aux couleurs J1 / J2",
   "btn_leddefaults": "Valeurs d'origine (3 jeux)",
-  "lbl_lednote": "Le rebond sur un bord part maintenant de la vraie position de la balle le long de la table. Clic sur une couleur pour la choisir."
+  "lbl_lednote": "Le rebond sur un bord part maintenant de la vraie position de la balle le long de la table. Clic sur une couleur pour la choisir.",
+  "lbl_reboundj1": "Recul ligne de frappe J1 (mm, 0 = normal)",
+  "lbl_reboundj2": "Recul ligne de frappe J2 (mm)"
 }

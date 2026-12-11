@@ -12,10 +12,10 @@ Double-clic sur `Lancer_Studio.bat`. Au premier lancement, PlatformIO est instal
 
 ## Onglets
 
-- **Réglages SKR** : codeurs, vitesses, longueurs de table, partie, courants. Case d'essai « moteur de pas 56 kHz » pour dépasser 47000 pas/s (jusqu'à 55000), à vérifier avec `ISR_CPU%` dans l'onglet Debug.
+- **Réglages SKR** : codeurs, vitesses (jusqu'à 47000 pas/s), longueurs de table, partie, courants, recul de la ligne de frappe J1 / J2 si la balle touche une raquette.
 - **Son / ESP32** : volumes.
 - **Couleurs LED** : pour Smash Makers, Smash Hockey et Strange Makers, fond (thème d'origine, couleur fixe, respiration, vague), couleurs des frappes J1 / J2 et des rebonds, effet à chaque frappe (vague depuis l'impact, flash, éclat), durée, largeur et effet des points. Le rebond sur un bord part de la vraie position de la balle.
-- **Debug** : console série en direct avec la carte pendant le jeu, bouton « Agrandir la console ».
+- **Debug** : console série en direct avec la carte pendant le jeu, bouton « Agrandir la console », journal enregistré automatiquement dans `Sorties/journal_debug_<date>.txt`.
 - **Calibration codeurs** : sens et sensibilité en temps réel.
 - **Test vitesse** (firmware `skr_speed`) : vitesse maximale par axe avec contrôle des pas perdus.
 - **Test rebonds** (firmware `skr_rebond`) : la balle rebondit sur Y et Z en même temps, chaque axe freinant puis repartant à sa propre accélération.
@@ -23,8 +23,15 @@ Double-clic sur `Lancer_Studio.bat`. Au premier lancement, PlatformIO est instal
 
 Les firmwares de test ne modifient pas le jeu : après les essais, recompiler le jeu depuis l'onglet « Jeu final ».
 
+## Optimisations du firmware SKR (validées en jeu le 11/12/2026)
+
+- **Comptage direct 1/8** : chaque impulsion fait avancer l'axe de 2 pas 1/16, l'interruption moteurs tourne à 24 kHz au lieu de 48 pour la même vitesse maximale.
+- **Interruption moteurs en RAM** et compilation en **-O2** au lieu de -Os.
+
+Mesure en partie (onglet Debug, ligne `VIVANT`) : interruption moteurs 66–73 % → 29–34 % du processeur, boucle principale environ 20 fois plus rapide, plus long blocage 125 ms → 6 ms.
+
 ## Valeurs validées au banc (10/12/2026)
 
-Raquettes X/E0 et balle Y/Z à 50 cm/s en 1/8 SpreadCycle, accélération de la balle 5 m/s² (rebonds arrondis sur 25 mm), courants X/Y/E0 1200 mA et Z 2000 mA (pont à deux moteurs).
+Raquettes X/E0 et balle Y/Z à 50 cm/s en 1/8 SpreadCycle, accélération de la balle 7,5 m/s² validée (rebonds arrondis sur 17 mm), courants X/Y/E0 1200 mA et Z 2000 mA (pont à deux moteurs).
 
 Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). © 2026 Cédric Boboch.

@@ -75,19 +75,20 @@ struct PulseAxis {
   uint32_t phase = 0;
   volatile int8_t direction = 0;
   volatile int32_t position = 0;
-  int tick(uint32_t increment, int8_t requestedDirection, int32_t low, int32_t high) {
+  // stride = pas 1/16 par impulsion (2 en comptage direct 1/8). Le premier pas qui sortirait des butees est refuse.
+  int tick(uint32_t increment, int8_t requestedDirection, int32_t low, int32_t high, int32_t stride = 1) {
     if (!increment || !requestedDirection) { phase = 0; direction = requestedDirection; return 0; }
     if (direction != requestedDirection) {
       direction = requestedDirection; phase = 0;
       return 0; // une période complète pour établir DIR avant STEP
     }
-    if ((direction > 0 && position >= high) || (direction < 0 && position <= low)) {
+    if ((direction > 0 && position + stride > high) || (direction < 0 && position - stride < low)) {
       phase = 0; return 0;
     }
     const uint32_t previous = phase;
     phase += increment;
     if (phase >= previous) return 0;
-    position += direction;
+    position += direction * stride;
     return direction;
   }
 };
