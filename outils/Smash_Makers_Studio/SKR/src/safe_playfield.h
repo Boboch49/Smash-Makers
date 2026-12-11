@@ -28,7 +28,10 @@ inline float reboundInset(){return REBOUND_INSET_MM;} // marge balle/butee au se
 #define REBOUND_EXTRA_J2_TENTHS 0
 #endif
 static_assert(REBOUND_EXTRA_J1_TENTHS>=0&&REBOUND_EXTRA_J1_TENTHS<=300&&REBOUND_EXTRA_J2_TENTHS>=0&&REBOUND_EXTRA_J2_TENTHS<=300,"Recul ligne de frappe : 0..30 mm");
-inline int32_t reboundInsetSteps(uint8_t player){return int32_t(REBOUND_INSET_MM*80)+(player==2?REBOUND_EXTRA_J2_TENTHS:REBOUND_EXTRA_J1_TENTHS)*8;}
+// Valeurs de depart = Studio (build flags) ; modifiables en direct par la commande serie RECUL (reglage du
+// placement depuis le Studio), non sauvegardees dans la carte : le Studio les recopie dans ses reglages.
+inline int16_t* reboundExtraTenths(){static int16_t t[2]={REBOUND_EXTRA_J1_TENTHS,REBOUND_EXTRA_J2_TENTHS};return t;}
+inline int32_t reboundInsetSteps(uint8_t player){return int32_t(REBOUND_INSET_MM*80)+int32_t(reboundExtraTenths()[player==2?1:0])*8;}
 #ifndef EDGE_INSET_MM
 #define EDGE_INSET_MM 0
 #endif

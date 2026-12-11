@@ -1331,7 +1331,7 @@ void resetBall(int server) {
   if(paddleServeAttached){
     const auto goal=serveTarget();
     ballX=float(goal.x)/BALL_RANGE_X_STEPS*TABLE_WIDTH;ballY=float(goal.z)/BALL_RANGE_Y_STEPS*TABLE_HEIGHT;
-  }else{ballX=TABLE_WIDTH*.5f;ballY=TABLE_HEIGHT*.5f;}
+  }else{ballX=float(Mechanical::AXIS_CENTER[1])/BALL_RANGE_X_STEPS*TABLE_WIDTH;ballY=TABLE_HEIGHT*.5f;} // centre reel entre les lignes de frappe
 
   float angle=float(random(-35,36))*.01f;
   if(fabsf(angle)<.12f)angle=.22f;

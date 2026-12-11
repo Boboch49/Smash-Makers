@@ -248,5 +248,17 @@
   "ai_level1": "Easy",
   "ai_level2": "Medium",
   "ai_level3": "Hard",
-  "lbl_ailevelnote": "The lower the level, the later the AI reacts, the slower it moves and the worse it aims (it misses more often). Also applies to AI vs AI. Rebuild the game after changing it."
+  "lbl_ailevelnote": "The lower the level, the later the AI reacts, the slower it moves and the worse it aims (it misses more often). Also applies to AI vs AI. Rebuild the game after changing it.",
+  "sec_place": "Live ball / paddle placement adjustment",
+  "lbl_placehint": "Game firmware flashed, HOME done, 2-player game started and waiting for the serve. Connect, place the ball in front of J1 or J2, measure the ball / paddle gap and adjust the offset: the ball moves immediately. \"Save\" copies the values into SKR settings (rebuild to keep them).",
+  "place_idle": "Not connected.",
+  "place_notconnected": "Connect to the board first.",
+  "place_fail": "Sending to the board failed.",
+  "place_noreply": "No reply from the board (game firmware up to date?).",
+  "btn_placeconnect": "Connect to the board",
+  "btn_placedisconnect": "Disconnect",
+  "btn_placej1": "Place in front of J1",
+  "btn_placej2": "Place in front of J2",
+  "btn_placesave": "Save to SKR settings",
+  "place_saved": "Saved: J1 offset = {0} mm, J2 = {1} mm. Rebuild the game to keep them."
 }

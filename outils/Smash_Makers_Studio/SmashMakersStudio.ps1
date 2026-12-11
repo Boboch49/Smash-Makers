@@ -1411,6 +1411,62 @@ foreach ($a in $script:TravelAxes) { $a.field.Add_ValueChanged({ Update-TravelNo
 Update-TravelNow
 Refresh-PortCombo $script:cmbPortM
 $tM.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($ty + 110))
+# --- Reglage du placement balle / raquette en direct (commandes PLACE / RECUL du firmware du jeu) ---
+$py = $ty + 112
+New-Label $tM (T 'sec_place') 10 $py 900 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tM (T 'lbl_placehint') 10 ($py + 22) 1010 52 | Out-Null
+$script:PlacePort = $null
+$lblPlaceStatus = New-Label $tM (T 'place_idle') 10 ($py + 82) 1010 20
+$lblPlaceStatus.ForeColor = [System.Drawing.Color]::Gray
+function Send-PlaceCmd([string]$cmd) {
+  $sp = $script:PlacePort
+  if (-not $sp -or -not $sp.IsOpen) { $lblPlaceStatus.Text = (T 'place_notconnected'); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkRed; return }
+  $txtLog.AppendText('> ' + $cmd + "`r`n")
+  try { $sp.DiscardInBuffer(); $sp.WriteLine($cmd) } catch { $lblPlaceStatus.Text = (T 'place_fail'); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkRed; return }
+  $deadline = (Get-Date).AddMilliseconds(800)
+  while ((Get-Date) -lt $deadline) {
+    [System.Windows.Forms.Application]::DoEvents()
+    $line = $null
+    try { $line = $sp.ReadLine() } catch [System.TimeoutException] { continue } catch { break }
+    if ([string]::IsNullOrEmpty($line)) { continue }
+    $line = $line.TrimEnd("`r"); $txtLog.AppendText($line + "`r`n")
+    if ($line -like 'PLACEMENT SERVICE=*') { $lblPlaceStatus.Text = $line; $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkGreen; return }
+    if ($line -like 'PLACEMENT ECHEC*') { $lblPlaceStatus.Text = $line; $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkRed; return }
+  }
+  $lblPlaceStatus.Text = (T 'place_noreply'); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkOrange
+}
+function Connect-Place {
+  if ($script:PlacePort -and $script:PlacePort.IsOpen) { Close-SkrPort; $script:PlacePort = $null; $btnPlaceConn.Text = (T 'btn_placeconnect'); $lblPlaceStatus.Text = (T 'place_idle'); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::Gray; return }
+  if ($script:CalActive) { Stop-EncCal }
+  if ($script:DebugActive) { [System.Windows.Forms.MessageBox]::Show((T 'msg_encaldebug'), 'Smash Makers Studio') | Out-Null; return }
+  $portOverride = if ($script:cmbPortM.SelectedItem) { [string]$script:cmbPortM.SelectedItem } else { $null }
+  $sp = Open-SkrPort $portOverride
+  if (-not $sp) { return }
+  $sp.ReadTimeout = 100
+  $script:PlacePort = $sp
+  $btnPlaceConn.Text = (T 'btn_placedisconnect')
+  # La carte repart des valeurs compilees : on lui envoie celles affichees.
+  Send-PlaceCmd ('RECUL J1 {0}' -f [int][math]::Round([double]$nPlaceJ1.Value * 10))
+  Send-PlaceCmd ('RECUL J2 {0}' -f [int][math]::Round([double]$nPlaceJ2.Value * 10))
+}
+$btnPlaceConn = New-Btn $tM (T 'btn_placeconnect') 10 ($py + 108) 200 28 { Connect-Place }
+New-Btn $tM (T 'btn_placej1') 220 ($py + 108) 180 28 { Send-PlaceCmd 'PLACE J1' } | Out-Null
+New-Btn $tM (T 'btn_placej2') 410 ($py + 108) 180 28 { Send-PlaceCmd 'PLACE J2' } | Out-Null
+New-Label $tM (T 'lbl_reboundj1') 10 ($py + 150) 260 | Out-Null
+$nPlaceJ1 = New-Num $tM 275 ($py + 148) 0 30 1 ([double]$nRebJ1.Value)
+$nPlaceJ1.Increment = 0.5
+New-Label $tM (T 'lbl_reboundj2') 410 ($py + 150) 220 | Out-Null
+$nPlaceJ2 = New-Num $tM 635 ($py + 148) 0 30 1 ([double]$nRebJ2.Value)
+$nPlaceJ2.Increment = 0.5
+$nPlaceJ1.Add_ValueChanged({ if ($script:PlacePort) { Send-PlaceCmd ('RECUL J1 {0}' -f [int][math]::Round([double]$nPlaceJ1.Value * 10)) } })
+$nPlaceJ2.Add_ValueChanged({ if ($script:PlacePort) { Send-PlaceCmd ('RECUL J2 {0}' -f [int][math]::Round([double]$nPlaceJ2.Value * 10)) } })
+New-Btn $tM (T 'btn_placesave') 10 ($py + 186) 300 30 {
+  $nRebJ1.Value = $nPlaceJ1.Value; $nRebJ2.Value = $nPlaceJ2.Value
+  Read-UiToCfg
+  $lblPlaceStatus.Text = (T 'place_saved' @((Fmt ([double]$nPlaceJ1.Value)), (Fmt ([double]$nPlaceJ2.Value)))); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+} | Out-Null
+$tM.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($py + 240))
+
 
 # ---------------- onglet Jeu final ----------------
 $tF = New-Tab (T 'tab_final')

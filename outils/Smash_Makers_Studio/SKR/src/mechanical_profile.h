@@ -104,7 +104,17 @@ static_assert(BALL_Y_MAX_STEPS>=1000&&BALL_Y_MAX_STEPS<=BALL_SPEED_LIMIT,"Vitess
 static_assert(BALL_Z_MAX_STEPS>=1000&&BALL_Z_MAX_STEPS<=BALL_Z_SPEED_LIMIT,"Vitesse balle Z : 1000..24000 pas/s en 1/16, 1000..SPEED_LIMIT_1_8 en 1/8 (51000 a 26 kHz)");
 constexpr int32_t MIN_POSITION=800,TRAVEL=TRAVEL_X_STEPS,CENTER=TRAVEL_X_STEPS/2,SEEK_LIMIT=65000;
 constexpr int32_t AXIS_TRAVEL[4]={TRAVEL_X_STEPS,TRAVEL_Y_STEPS,TRAVEL_Z_STEPS,TRAVEL_E0_STEPS}; // X/Y/Z/E0 : chaque axe a desormais sa propre course mesuree
-constexpr int32_t AXIS_CENTER[4]={TRAVEL_X_STEPS/2,TRAVEL_Y_STEPS/2,TRAVEL_Z_STEPS/2,TRAVEL_E0_STEPS/2};
+// Centre reel de Y (balle) = milieu des deux lignes de frappe, pas le milieu de la course : la marge commune
+// s'annule, il reste la moitie de la difference des reculs J1 / J2 (dixiemes de mm -> 8 pas, /2 = 4 pas).
+#ifndef REBOUND_EXTRA_J1_TENTHS
+#define REBOUND_EXTRA_J1_TENTHS 0
+#endif
+#ifndef REBOUND_EXTRA_J2_TENTHS
+#define REBOUND_EXTRA_J2_TENTHS 0
+#endif
+constexpr int32_t BALL_Y_REAL_CENTER=TRAVEL_Y_STEPS/2+(int32_t(REBOUND_EXTRA_J1_TENTHS)-int32_t(REBOUND_EXTRA_J2_TENTHS))*4;
+constexpr int32_t AXIS_CENTER[4]={TRAVEL_X_STEPS/2,BALL_Y_REAL_CENTER,TRAVEL_Z_STEPS/2,TRAVEL_E0_STEPS/2};
+static_assert(BALL_Y_REAL_CENTER>8000&&BALL_Y_REAL_CENTER<TRAVEL_Y_STEPS-8000,"Centre reel Y hors course");
 constexpr uint16_t DETECTION_CURRENT[4]={50,50,100,50}; // X / Y / Z / E0
 constexpr uint16_t HOME_PERIOD_US=500,BACKOFF_PERIOD_US=2000;
 inline float ballPosition(float coordinate,float extent,int32_t travel){
