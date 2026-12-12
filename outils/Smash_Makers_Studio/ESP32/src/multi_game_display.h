@@ -61,7 +61,7 @@ static void themedScore(const State&s,Scene scene,uint32_t now){
  }else label(s.flags&WAIT_SERVE?(s.flags&REPOSITION?"PLACEMENT":"APPUYER POUR SERVIR"):(s.game==makers::HOCKEY?"HOCKEY MAKERS":"STRANGE MAKERS"),25,c);
 }
 static bool multiGameDisplay(const State&s,Scene scene,uint32_t now){
- if(s.app!=0||s.phase!=RUN||scene==SECURITY||scene==HEAT||scene==REFERENCE||scene==LOST)return false;
+ if(s.app!=0||s.phase!=RUN||scene==SECURITY||scene==HEAT||scene==REFERENCE||scene==LOST||scene==SERVICE_SCREEN)return false;
  if(s.menu==makers::CHOOSE_PLAYERS&&s.aiLevel){aiLevelScreen(s);return true;}  // avant l'ecran Hockey
  const bool hockeySelected=s.menu==makers::CHOOSE_PLAYERS?s.selectedGame==makers::HOCKEY:s.game==makers::HOCKEY;
  if(scene==PAUSE){if(hockeySelected)return hockeyDisplay(s,now);return false;}

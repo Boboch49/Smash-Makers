@@ -45,6 +45,18 @@ static void remoteEvent(Sfx e);
 static bool remoteMenu=false;
 static char remoteText[16]={};
 static void remoteMessage(const char* s){strncpy(remoteText,s,15);remoteText[15]=0;}
+// Message de defaut precis (ex. "ORIGINE Y") : garde pour l'ecran ESP32 au lieu d'un simple "ERR".
+static char faultText[16]="";
+static const char *const AXIS_SHORT[4]={"J1","Y","Z","J2"};   // X/J1, Y/BALLE, Z/PONT, E0/J2
+static void faultStore(const char*text);   // sauvegarde flash (definie apres service_store.h)
+// Defaut : texte court + axe (axis>=4 = sans axe). Le premier defaut d'un demarrage est garde en flash
+// (ligne DERN ERREUR du menu CFG) ; les suivants ne remplacent pas la cause d'origine a l'ecran.
+static void setFaultText(const char*what,unsigned axis){
+  if(faultText[0])return;
+  if(axis<4)snprintf(faultText,sizeof(faultText),"%s %s",what,AXIS_SHORT[axis]);else{strncpy(faultText,what,15);faultText[15]=0;}
+  remoteMessage(faultText);faultStore(faultText);
+}
+static const char*faultOr(const char*fallback){return faultText[0]?faultText:fallback;}
 
 // ---------------------------------------------------------------------------
 //  Interrupteurs de compilation (build_flags dans platformio.ini)
@@ -101,7 +113,11 @@ static void serialTick();
 static void controlsTick();
 static void diagnosticsTick();
 static void lightsTestTick();
-static void settingsMenu();
+static bool settingsMenu();
+static uint8_t volumePreviewGame=255;   // CFG : jeu dont on regle le volume (255 = jeu du menu / en cours)
+#include "service_store.h"
+static char lastErrorText[16]="";   // derniere erreur lue en flash au demarrage
+static void faultStore(const char*text){service_store::saveError(text);strncpy(lastErrorText,text,15);lastErrorText[15]=0;}
 static void stopAllDrivers();
 static void (*homingStopHook)() = nullptr;
 static void ledPump();
@@ -436,7 +452,7 @@ static void ledPump() {
   ledBus.budgetMa = settings.ledBudgetMa; ledBus.otherMa = settings.otherLoadsMa;
   ledBus.poll();
   if (ledBus.errors && !faultLatched) {
-    faultLatched = true; referenceValid = false; stopAllDrivers();
+    faultLatched = true; referenceValid = false; stopAllDrivers(); setFaultText("LED DMA", 9);
     if (serialReady) Serial.println(F("DEFAUT DMA LED : moteurs desactives."));
   }
 #endif
@@ -755,7 +771,53 @@ static void ledsOff() {}
 static void serviceBreathe(AppMode) {remoteTick();}
 #endif
 
-enum Press : uint8_t { PRESS_NONE, PRESS_SHORT, PRESS_LONG };
+enum Press : uint8_t { PRESS_NONE, PRESS_SHORT, PRESS_LONG, PRESS_NEXT, PRESS_PREV, PRESS_OK };
+
+// ---- Menu service au codeur J1 ----
+// Lecture par scrutation : dans le menu service les interruptions des codeurs ne sont pas encore branchees.
+// SERVICE_ENC_STEP fronts par cran de menu (600 imp/tour x 4 fronts = 2400 fronts/tour -> 600 = un quart de tour).
+#ifndef SERVICE_ENC_STEP
+#define SERVICE_ENC_STEP 600
+#endif
+// Lecture par interruptions (A et B, chaque front) : une scrutation ratait des fronts avec un codeur 600 imp/tour.
+// Ces interruptions ne servent qu'au menu service ; elles sont retirees avant de brancher celles du jeu.
+static volatile int32_t svcEncCount = 0; static volatile uint8_t svcEncState = 0;
+static bool svcBtnPrev = false; static uint32_t svcBtnAt = 0;
+static inline uint8_t svcEncRead() { return uint8_t(((digitalRead(J1_ENC_A) == HIGH) << 1) | (digitalRead(J1_ENC_B) == HIGH)); }
+static void svcEncIsr() {
+  static const int8_t T[16] = {0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0};
+  const uint8_t s = svcEncRead();
+  svcEncCount += T[(svcEncState << 2) | s]; svcEncState = s;
+}
+static void svcInputBegin() {
+  pinMode(J1_ENC_A, INPUT_PULLUP); pinMode(J1_ENC_B, INPUT_PULLUP);
+  pinMode(BTN_1P_PIN, INPUT_PULLUP); pinMode(BTN_2P_PIN, INPUT_PULLUP);
+  noInterrupts(); svcEncState = svcEncRead(); svcEncCount = 0; interrupts();
+  attachInterrupt(digitalPinToInterrupt(J1_ENC_A), svcEncIsr, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(J1_ENC_B), svcEncIsr, CHANGE);
+  svcBtnPrev = digitalRead(BTN_1P_PIN) == LOW; svcBtnAt = millis();
+}
+static void svcInputEnd() {
+  detachInterrupt(digitalPinToInterrupt(J1_ENC_A)); detachInterrupt(digitalPinToInterrupt(J1_ENC_B));
+}
+static int8_t svcEncPoll() {               // +1 / -1 quand un cran de menu est atteint
+  noInterrupts(); const int32_t c = svcEncCount; interrupts();
+  const int8_t sign = settings.reverse[0] ? -1 : 1;
+  if (c >= SERVICE_ENC_STEP) { noInterrupts(); svcEncCount -= SERVICE_ENC_STEP; interrupts(); return sign; }
+  if (c <= -SERVICE_ENC_STEP) { noInterrupts(); svcEncCount += SERVICE_ENC_STEP; interrupts(); return int8_t(-sign); }
+  return 0;
+}
+static bool svcOkPoll() {                  // front d'appui du bouton J1 (anti-rebond 30 ms)
+  const bool down = digitalRead(BTN_1P_PIN) == LOW; const uint32_t now = millis();
+  if (down == svcBtnPrev || now - svcBtnAt < 30) return false;
+  svcBtnPrev = down; svcBtnAt = now; return down;
+}
+
+// Entree SERVICE du choix des jeux : on note la demande dans un registre de sauvegarde (TAMP, garde au reset)
+// puis on redemarre : la carte repart moteurs coupes directement dans le menu service.
+#define SERVICE_BOOT_MAGIC 0x5E7C1CE5UL
+static void backupAccess() { __HAL_RCC_PWR_CLK_ENABLE(); HAL_PWR_EnableBkUpAccess(); __HAL_RCC_RTCAPB_CLK_ENABLE(); }
+static bool serviceBootRequested() { backupAccess(); const bool r = TAMP->BKP0R == SERVICE_BOOT_MAGIC; if (r) TAMP->BKP0R = 0; return r; }
 
 // Attend un appui (timeoutMs écoulé -> PRESS_NONE). Appui long validé dès qu'il atteint LONG_PRESS_MS,
 // puis on attend le relâchement pour ne pas re-déclencher.
@@ -763,6 +825,9 @@ static Press readPress(AppMode shown, uint32_t timeoutMs) {
   uint32_t t0 = millis();
   while (!modeBtn()) {
     serviceBreathe(shown);
+    const int8_t turn = svcEncPoll();
+    if (turn) return turn > 0 ? PRESS_NEXT : PRESS_PREV;
+    if (svcOkPoll()) return PRESS_OK;
     if (timeoutMs && millis() - t0 >= timeoutMs) return PRESS_NONE;
   }
   delay(20);                                   // anti-rebond
@@ -787,11 +852,14 @@ static bool confirmHoming() {
   dispSetColor(255, 70, 0);
   dispPrint("OK?");
   beep(500, 150);
-  return readPress(APP_HOMING, HOMING_CONFIRM_MS) == PRESS_LONG;
+  Press p;
+  do p = readPress(APP_HOMING, HOMING_CONFIRM_MS); while (p == PRESS_NEXT || p == PRESS_PREV);
+  return p == PRESS_LONG || p == PRESS_OK;   // appui long service ou bouton J1
 }
 
 static AppMode serviceMenu() {
   remoteMenu=true;
+  svcInputBegin();
   AppMode sel = APP_SMASH;
   dispSetColor(255, 255, 255);
   dispPrint("SERV");
@@ -801,11 +869,11 @@ static AppMode serviceMenu() {
   showMode(sel);
   while (true) {
     Press p = readPress(sel, 0);
-    if (p == PRESS_SHORT) {
-      sel = (AppMode)((sel + 1) % APP_COUNT);
+    if (p == PRESS_SHORT || p == PRESS_NEXT || p == PRESS_PREV) {   // codeur J1 dans les 2 sens, bouton service = suivant
+      sel = (AppMode)(p == PRESS_PREV ? (sel + APP_COUNT - 1) % APP_COUNT : (sel + 1) % APP_COUNT);
       showMode(sel);
       beep(1000, 25);
-    } else if (p == PRESS_LONG) {
+    } else if (p == PRESS_LONG || p == PRESS_OK) {                 // appui long service ou bouton J1 = entrer
       if (sel == APP_HOMING && !confirmHoming()) { showMode(sel); continue; }
       remoteMenu=false;
       return sel;
@@ -818,13 +886,13 @@ static AppMode serviceMenu() {
 #include "thermal_runtime.h"
 #include "display_link.h"
 static void modeButtonTick() {
-  if(aiStopRequested){bool report=!faultLatched;faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();if(report&&serialReady)Serial.println("ARRET STOP PHYSIQUE PC2 - moteurs desactives.");return;}
+  if(aiStopRequested){bool report=!faultLatched;faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();if(report)setFaultText("STOP BOUTON",9);if(report&&serialReady)Serial.println("ARRET STOP PHYSIQUE PC2 - moteurs desactives.");return;}
   if (stepEngine.begun && !paused && !faultLatched) {
     if (appMode == APP_ENCODER) motionControlTick(true);
     else if (appMode == APP_SMASH && referenceValid) motionControlTick(false);
   }
   astraAudio.poll();
-  if (astraAudio.failed() && !faultLatched) {faultLatched=true;paused=true;stopAllDrivers();dispPrint("AUD");if(serialReady)Serial.println(F("ARRET: ECHEC AUDIO (CODEC/ESP32) - moteurs desactives."));}
+  if (astraAudio.failed() && !faultLatched) {faultLatched=true;paused=true;stopAllDrivers();setFaultText("AUDIO ESP32",9);if(serialReady)Serial.println(F("ARRET: ECHEC AUDIO (CODEC/ESP32) - moteurs desactives."));}
   if(stallGuardEnabled())thermalExclusive=true;
   thermalPoll();
   thermalDisplayTick();
@@ -1053,7 +1121,7 @@ void motorTest() {
     { E0_STEP_PIN, E0_DIR_PIN, "E0 (J2)"     },
   };
   const uint8_t enables[4] = {X_ENABLE_PIN, Y_ENABLE_PIN, Z_ENABLE_PIN, E0_ENABLE_PIN};
-  if (!setGameDrivers(false)) { faultLatched = true; stopAllDrivers(); return; }
+  if (!setGameDrivers(false)) { faultLatched = true; stopAllDrivers(); setFaultText("CONFIG DRIVERS", 9); return; }
   for (int a = 0; a < 4; a++) {
     if (!driverOK[a] || faultLatched) continue;
     stopAllDrivers(); digitalWrite(enables[a], LOW);
@@ -1101,7 +1169,7 @@ unsigned long lastStallCheck = 0;
 static void stallRecover(uint8_t axis) {
   Serial.print(F("BLOCAGE SUSPECT axe=")); Serial.println(axis);
   faultLatched = true; referenceValid = false; paused = true;
-  stopAllDrivers(); dispPrint("STAL"); beep(300, 300);
+  stopAllDrivers(); setFaultText("BLOCAGE", axis); beep(300, 300);
   Serial.println(F("Redemarrer et referencer apres controle mecanique."));
 }
 
@@ -1111,7 +1179,7 @@ static uint32_t iaTransactionSteps=0;
 static void resetGameUart(){iaTransaction=RegisterTransaction{};lastStallCheck=millis();for(auto &hits:stallHits)hits=0;}
 static void iaUartFault(){
  thermal.missing(iaTransaction.axis,true);
- faultLatched=true;referenceValid=false;paused=true;stopAllDrivers();
+ faultLatched=true;referenceValid=false;paused=true;stopAllDrivers();setFaultText("UART",iaTransaction.axis);
  Serial.print("ARRET UART AXE=");Serial.print(iaTransaction.axis);Serial.print(" REG=0x");Serial.print(iaTransaction.reg,HEX);
  Serial.print(iaTransaction.badCrc?" CRC_INVALIDE":" ABSENT/TRONQUE");Serial.print(" RX_HEX=");
  for(unsigned j=0;j<iaTransaction.count;++j){if(iaTransaction.rx[j]<16)Serial.print('0');Serial.print(iaTransaction.rx[j],HEX);Serial.print(' ');}Serial.println();
@@ -1143,7 +1211,7 @@ static void stallGuardTick() {
  const uint8_t a=iaTransaction.axis;const uint32_t value=iaTransaction.value;
  if(iaTransaction.reg==0x6F){
   thermal.status(a,value,millis());
-  if(value&bench::DRIVER_FAULT_MASK){faultLatched=true;referenceValid=false;paused=true;stopAllDrivers();Serial.print("ARRET DRIVER AXE=");Serial.print(a);Serial.print(" STATUS=0x");Serial.println(value,HEX);return;}
+  if(value&bench::DRIVER_FAULT_MASK){faultLatched=true;referenceValid=false;paused=true;stopAllDrivers();setFaultText((value&3)?"CHAUFFE":"DRIVER",a);Serial.print("ARRET DRIVER AXE=");Serial.print(a);Serial.print(" STATUS=0x");Serial.println(value,HEX);return;}
   // StallGuard n'est valable qu'en StealthChop (bit 30 "stealth" de DRV_STATUS). Raquette passee en
   // SpreadCycle a haute vitesse : pas de lecture, sinon faux "BLOCAGE SUSPECT".
   if(iaTransactionSteps>=STALL_MIN_STEPS&&(value&(1UL<<30))){iaTransaction.begin(a,0x41,micros());return;}
@@ -1389,6 +1457,11 @@ void checkButtons() {
     pointHoldUntil=matchAlertAt=0;rallyHits=0;waitingServe=true;scoreNeedsUpdate=true;
     resetBall(1);return;
   }
+  if(action==makers::ENTER_SERVICE){
+    stopAllDrivers();astraAudio.stop();
+    if(serialReady)Serial.println(F("MENU SERVICE : redemarrage moteurs coupes."));
+    backupAccess();TAMP->BKP0R=SERVICE_BOOT_MAGIC;delay(30);NVIC_SystemReset();
+  }
   if(action==makers::SHOW_PLAYERS){currentMode=MODE_DEMO;scoreNeedsUpdate=true;return;}
   if(action==makers::START_MATCH){
     currentMode=selectedGameMode;match.reset(1);servicePlayer=1;gameSession.begin(gameMenu.active,millis());hockeyCue=hockey_event::NONE;hockeyCueAt=0;
@@ -1429,7 +1502,7 @@ static void ballAxisSpeeds(float&vy,float&vz){
   ballSpeedY=vz*.015f*TABLE_HEIGHT/BALL_RANGE_Y_STEPS;
 }
 static void ballMotionFault(const char*reason){
-  faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();
+  faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();setFaultText("TRAJET BALLE",9);
   Serial.print("ARRET BALLE : ");Serial.print(reason);Serial.print(" Y=");Serial.print(currentBallXSteps);Serial.print(" Z=");Serial.println(currentBallYSteps);
 }
 // Lance la balle (service ou reprise apres une attente) depuis sa position actuelle.
@@ -1493,6 +1566,8 @@ static bool runoutClear(bool right,float paddleExtraSweep,float travelTime=0.f,b
 #endif
 static bool earlyMissCheck(){
   if(earlyMissChecked||gameMenu.active==makers::HOCKEY||currentMode==MODE_DEMO)return false;
+  // But SMASH reduit : le point se decide sur la ligne (but ou rebond au fond), pas de sortie anticipee.
+  if(gameMenu.active==makers::SMASH&&SMASH_GOAL_MM>0&&float(SMASH_GOAL_MM)<TABLE_HEIGHT_MM)return false;
   const bool right=ballSpeedX>0;
   const int32_t line=ballLineY(right);
   if(stepEngine.ballYTarget()!=line)return false;
@@ -1578,7 +1653,7 @@ void updateBallPhysics() {
   }
   // Raquette ratee : point (au hockey, hors du but = poteau, la balle repart).
   scoreNeedsUpdate=true;
-  if(!gameSession.goal(ballY,TABLE_HEIGHT)){
+  if(!gameSession.goal(ballY,TABLE_HEIGHT,TABLE_HEIGHT_MM)){
     ballSpeedX=left?fabsf(ballSpeedX):-fabsf(ballSpeedX);ballRedirect();
     astraEvent(Sfx::WALL,left?0:NUM_STRIP_LEDS-1);if(gameMenu.active==makers::HOCKEY)hockeyNote(hockey_event::POST);return;
   }
@@ -1620,14 +1695,14 @@ static bool applyGameCurrents(){
  digitalWrite(X_ENABLE_PIN,HIGH);digitalWrite(Y_ENABLE_PIN,HIGH);digitalWrite(Z_ENABLE_PIN,HIGH);digitalWrite(E0_ENABLE_PIN,HIGH);
  driverX.rms_current(GAME_CURRENT_X_MA,1.0f);driverE0.rms_current(GAME_CURRENT_E0_MA,1.0f);
  driverY.rms_current(GAME_CURRENT_Y_MA,1.0f);driverZ.rms_current(GAME_CURRENT_Z_MA,1.0f);
- uint16_t actualX=driverX.rms_current();if(driverX.CRCerror){faultLatched=true;stopAllDrivers();Serial.println("ARRET CRC COURANT X");return false;}
- uint16_t actualE0=driverE0.rms_current();if(driverE0.CRCerror){faultLatched=true;stopAllDrivers();Serial.println("ARRET CRC COURANT E0");return false;}
- uint16_t actualY=driverY.rms_current();if(driverY.CRCerror){faultLatched=true;stopAllDrivers();Serial.println("ARRET CRC COURANT Y");return false;}
- uint16_t actualZ=driverZ.rms_current();if(driverZ.CRCerror){faultLatched=true;stopAllDrivers();Serial.println("ARRET CRC COURANT Z");return false;}
+ uint16_t actualX=driverX.rms_current();if(driverX.CRCerror){faultLatched=true;stopAllDrivers();setFaultText("UART",0);Serial.println("ARRET CRC COURANT X");return false;}
+ uint16_t actualE0=driverE0.rms_current();if(driverE0.CRCerror){faultLatched=true;stopAllDrivers();setFaultText("UART",3);Serial.println("ARRET CRC COURANT E0");return false;}
+ uint16_t actualY=driverY.rms_current();if(driverY.CRCerror){faultLatched=true;stopAllDrivers();setFaultText("UART",1);Serial.println("ARRET CRC COURANT Y");return false;}
+ uint16_t actualZ=driverZ.rms_current();if(driverZ.CRCerror){faultLatched=true;stopAllDrivers();setFaultText("UART",2);Serial.println("ARRET CRC COURANT Z");return false;}
  Serial.print("COURANTS JEU X_CIBLE=");Serial.print(GAME_CURRENT_X_MA);Serial.print(" X_QUANTIFIE=");Serial.print(actualX);
  Serial.print(" E0_CIBLE=");Serial.print(GAME_CURRENT_E0_MA);Serial.print(" E0_QUANTIFIE=");Serial.print(actualE0);
  Serial.print(" Y_CIBLE=");Serial.print(GAME_CURRENT_Y_MA);Serial.print(" Y_QUANTIFIE=");Serial.print(actualY);Serial.print(" Z_TOTAL_CIBLE=");Serial.print(GAME_CURRENT_Z_MA);Serial.print(" Z_QUANTIFIE=");Serial.println(actualZ);
- if(!setGameDrivers(true)){faultLatched=true;stopAllDrivers();return false;}
+ if(!setGameDrivers(true)){faultLatched=true;stopAllDrivers();setFaultText("CONFIG DRIVERS",9);return false;}
  return true;
 }
 #ifdef SMASH_AI_BENCH
@@ -1770,6 +1845,9 @@ void setup() {
   //    Bouton, buzzer, afficheur et LEDs sont les seuls éléments utilisés par le menu service.
   settings.sensitivity[0] = ENCODER_SENSITIVITY_J1; settings.sensitivity[1] = ENCODER_SENSITIVITY_J2;
   settings.matrixBrightness = MATRIX_BRIGHTNESS;
+  for (uint8_t g = 0; g < service_store::GAMES; ++g) settings.volume[g] = service_store::DEFAULTS[g];
+  service_store::load(settings.volume);       // volumes sauvegardes au menu service (sinon defauts du Studio)
+  service_store::loadError(lastErrorText);    // derniere erreur (ligne DERN ERREUR du menu CFG)
   loadCalibration();
   pinMode(MODE_BTN_PIN, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(MODE_BTN_PIN),aiStopISR,FALLING);
@@ -1787,7 +1865,7 @@ void setup() {
 #ifdef FORCE_APP
   appMode = (AppMode)FORCE_APP;                // mode imposé à la compilation : pas de menu
 #else
-  if (modeBtn()) appMode = serviceMenu();      // bouton maintenu au démarrage = mode service
+  if (serviceBootRequested() || modeBtn()) appMode = serviceMenu();   // entree SERVICE du menu, ou bouton maintenu au démarrage
 #endif
   ledsOff();                                   // la suite (jeu) repeint le bandeau à sa façon
   dispSetColor(255, 255, 255);                 // texte blanc par défaut (le menu l'avait peut-être coloré)
@@ -1796,7 +1874,7 @@ void setup() {
   serialReady = true;
   { uint32_t w = (appMode == APP_SMASH) ? SERIAL_WAIT_MS : 3000;   // test / homing : laisse le temps d'ouvrir le moniteur
     uint32_t t0 = millis(); while (!Serial.dtr() && (millis() - t0) < w) { remoteTick(); delay(1); } }
-  if (appMode >= APP_COUNT) { faultLatched = true; dispPrint("ERR"); if (serialReady) Serial.println(F("ARRET: MODE INVALIDE (configuration incorrecte).")); return; }
+  if (appMode >= APP_COUNT) { faultLatched = true; setFaultText("MODE INVALIDE", 9); if (serialReady) Serial.println(F("ARRET: MODE INVALIDE (configuration incorrecte).")); return; }
   if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST)) Serial.println(F("REDEMARRAGE APRES BLOCAGE LOGICIEL (chien de garde) - controler mecanique avant de rejouer."));
   else if (__HAL_RCC_GET_FLAG(RCC_FLAG_WWDGRST)) Serial.println(F("REDEMARRAGE APRES BLOCAGE LOGICIEL (chien de garde fenetre) - controler mecanique avant de rejouer."));
   else if (__HAL_RCC_GET_FLAG(RCC_FLAG_SFTRST)) Serial.println(F("REDEMARRAGE LOGICIEL (reset demande par le programme)."));
@@ -1805,11 +1883,14 @@ void setup() {
   Serial.println(F("TMC UART PRIORITE=0 ; TIMER STEP PRIORITE=1 ; CRC NON IGNORE"));
   Serial.print(F("SMASH MAKERS - mode : ")); Serial.println(APP_NAMES[appMode]);
   pinMode(BTN_1P_PIN, INPUT_PULLUP); pinMode(BTN_2P_PIN, INPUT_PULLUP);
-  while (appMode == APP_SETTINGS) { settingsMenu(); appMode = serviceMenu(); }
+  while (appMode == APP_SETTINGS) { if (settingsMenu()) { remoteMenu = false; appMode = APP_SMASH; } else appMode = serviceMenu(); }
   if (appMode == APP_ZERO) {
     dispPrint("ZERO?");
     Serial.println(F("ZERO manuel : placer TOUS les axes a leur origine physique. Appui long pour confirmer."));
-    referenceValid = readPress(APP_ZERO, 0) == PRESS_LONG;
+    svcInputBegin();
+    Press p;
+    do p = readPress(APP_ZERO, 0); while (p == PRESS_NEXT || p == PRESS_PREV);
+    referenceValid = p == PRESS_LONG || p == PRESS_OK;
     appMode = APP_SMASH;
   }
   if (appMode == APP_DISPLAY || appMode == APP_LIGHTS) return; // moteurs toujours désactivés
@@ -1837,6 +1918,7 @@ void setup() {
   pinMode(BTN_2P_PIN, INPUT_PULLUP);
   pinMode(J1_ENC_A, INPUT_PULLUP); pinMode(J1_ENC_B, INPUT_PULLUP);
   pinMode(J2_ENC_A, INPUT_PULLUP); pinMode(J2_ENC_B, INPUT_PULLUP);
+  svcInputEnd();                               // retire les interruptions du menu service avant celles du jeu
   quadDecoder[0].reset(digitalRead(J1_ENC_A) == HIGH, digitalRead(J1_ENC_B) == HIGH);
   quadDecoder[1].reset(digitalRead(J2_ENC_A) == HIGH, digitalRead(J2_ENC_B) == HIGH);
   // Codeurs : ENCODER_EDGES=2 -> interruptions sur A seulement (2 fois moins), =4 -> A et B (ancien comportement).
@@ -1853,7 +1935,7 @@ void setup() {
   menuTestRun();   // ne revient jamais : banc de test du menu, sans moteur
 #endif
 
-  if (faultLatched) { stopAllDrivers(); dispPrint("ERR"); return; }
+  if (faultLatched) { stopAllDrivers(); dispPrint(faultOr("ERR")); return; }
 
   if (appMode == APP_ENCODER) {
     astraAudio.stop();
@@ -1892,17 +1974,17 @@ void setup() {
   if (homingEnabled()) {
 #ifdef HOME_WITHOUT_SYNC
     // Homing des la mise sous tension, sans attendre l'ESP32 (la synchronisation est attendue APRES le homing).
-    if (faultLatched) { stopAllDrivers();dispPrint("ERR");return; }
+    if (faultLatched) { stopAllDrivers();dispPrint(faultOr("ERR"));return; }
     dispPrint("HOME");
 #else
     const uint32_t syncStart = millis();
     while (!gamePeerReady() && millis() - syncStart < 90000 && !faultLatched) {
       dispPrint("SYNCHRO");modeButtonTick();delay(1);
     }
-    if (!gamePeerReady() || faultLatched) { stopAllDrivers();dispPrint("SYNC / HOME");return; }
+    if (!gamePeerReady() || faultLatched) { stopAllDrivers();if(!faultLatched)setFaultText("LIEN ESP32",9);dispPrint(faultOr("SYNC / HOME"));return; }
 #endif
     if (!(driverOK[0] && driverOK[1] && driverOK[2] && driverOK[3])) {
-      faultLatched = true; dispPrint("ERR"); stopAllDrivers();
+      faultLatched = true; for (unsigned i = 0; i < 4; ++i) if (!driverOK[i]) { setFaultText("DRIVER", i); break; } dispPrint(faultOr("ERR")); stopAllDrivers();
       if (serialReady) Serial.println(F("ARRET: DRIVER(S) NON PRETS AVANT HOME - controler cablage/alimentation."));
       return;
     }
@@ -1914,11 +1996,11 @@ void setup() {
   performHoming();
   thermalExclusive=false;
   referenceValid = homingEnabled() ? homingSucceeded : manuallyReferenced;
-  if (homingEnabled() && !referenceValid) { faultLatched = true; stopAllDrivers(); dispPrint("ERR"); if (serialReady) Serial.println(F("ARRET: HOME ECHOUE - voir message ci-dessus, redemarrer apres controle.")); return; }
+  if (homingEnabled() && !referenceValid) { faultLatched = true; stopAllDrivers(); setFaultText("HOME ECHEC", 9); dispPrint(faultOr("HOME ECHEC")); if (serialReady) Serial.println(F("ARRET: HOME ECHOUE - voir message ci-dessus, redemarrer apres controle.")); return; }
   if (appMode == APP_HOMING) { stopAllDrivers(); dispPrint("DONE"); return; }
   if (!referenceValid) { stopAllDrivers(); dispPrint("REF?"); return; }
   if (!(driverOK[0] && driverOK[1] && driverOK[2] && driverOK[3])) {
-    faultLatched = true; stopAllDrivers(); dispPrint("ERR");
+    faultLatched = true; stopAllDrivers(); for (unsigned i = 0; i < 4; ++i) if (!driverOK[i]) { setFaultText("DRIVER", i); break; } dispPrint(faultOr("ERR"));
     if (serialReady) Serial.println(F("ARRET: DRIVER(S) NON PRETS APRES HOME."));
     return;
   }

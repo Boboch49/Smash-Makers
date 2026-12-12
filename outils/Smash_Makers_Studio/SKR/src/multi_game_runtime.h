@@ -16,7 +16,11 @@ static void multiGameTick(){
  const bool moving=gameMenu.stage==makers::PLAYING&&!paused&&!faultLatched&&referenceValid&&gamePeerReady()&&
                    !waitingServe&&!ballRepositioning&&!pointHoldUntil&&!matchOver;
  if(paused||faultLatched||!referenceValid||!gamePeerReady()||gameMenu.stage!=makers::PLAYING)gameSession.normalWorld();
- gameSession.tick(now,moving);
+ // HOCKEY : le chrono tourne aussi quand la balle n'est pas lancee ; il ne s'arrete qu'en pause, defaut,
+ // liaison ESP32 perdue ou fin de match. STRANGE garde le temps de jeu effectif (faille).
+ const bool clockRuns=gameMenu.active==makers::HOCKEY
+   ?(gameMenu.stage==makers::PLAYING&&!paused&&!faultLatched&&referenceValid&&gamePeerReady()&&!matchOver):moving;
+ gameSession.tick(now,clockRuns);
  if(gameMenu.active==makers::HOCKEY&&gameMenu.stage==makers::PLAYING&&gameSession.expired()&&!matchOver){
   gameSession.finished=true;match.over=matchOver=true;
   pendingWinner=scoreJ1==scoreJ2?0:scoreJ1>scoreJ2?1:2;

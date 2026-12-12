@@ -3,6 +3,12 @@
 #include <math.h>
 
 // Game identity is separate from the existing Solo J1 / Solo J2 / two-player mode.
+#ifndef HOCKEY_SECONDS
+#define HOCKEY_SECONDS 180   // duree d'une partie HOCKEY (Studio, 60 a 900 s)
+#endif
+#ifndef SMASH_GOAL_MM
+#define SMASH_GOAL_MM 150    // SMASH : largeur du but centre en mm (Studio ; 0 = toute la largeur)
+#endif
 namespace makers {
 enum Game:uint8_t {SMASH=0,HOCKEY=1,STRANGE=2,GAME_COUNT=3};
 enum Menu:uint8_t {CHOOSE_GAME=0,CHOOSE_PLAYERS=1,INTRO=2,PLAYING=3,RESULTS=4};
@@ -10,7 +16,7 @@ struct Profile {const char*name;uint32_t introMs,matchMs;uint8_t goalPercent;uin
 inline const Profile&profile(Game game){
  static const Profile profiles[]={
   {"SMASH MAKERS",2500,0,100,0,0,0},
-  {"SMASH HOCKEY",10520,180000,40,0,0,0},
+  {"SMASH HOCKEY",10520,uint32_t(HOCKEY_SECONDS)*1000UL,40,0,0,0},
 #ifdef SMASH_FILM
   // Firmware FILM : l'horloge (22,28 s) arrive apres 3 s de jeu au lieu de 29,7 s, puis le monde s'inverse 8 s.
   // Sinon une partie en 3 points finit avant et on ne voit jamais l'inversion. Le jeu normal n'est pas modifie.
@@ -21,7 +27,7 @@ inline const Profile&profile(Game game){
  };
  return profiles[game<GAME_COUNT?game:SMASH];
 }
-enum Action:uint8_t {NONE,SHOW_MENU,SHOW_PLAYERS,START_MATCH};
+enum Action:uint8_t {NONE,SHOW_MENU,SHOW_PLAYERS,START_MATCH,ENTER_SERVICE};
 #ifndef AI_LEVEL
 #define AI_LEVEL 2   // niveau propose par defaut (Studio) : 1 Easy, 2 Medium, 3 Hard
 #endif
@@ -32,9 +38,12 @@ struct Selector {
  // Solo contre l'IA : apres le choix SOLO J1 / SOLO J2, un ecran de difficulte (codeur ou MODE = niveau,
  // bouton du joueur = depart). Le niveau reste choisi pour les parties suivantes.
  uint8_t level=AI_LEVEL;bool choosingLevel=false;
+ // Entree SERVICE apres le dernier jeu (comme les flippers) : valider = redemarrage dans le menu service.
+ bool service=false;
  Action input(bool mode,bool j1,bool j2,uint32_t now,int8_t dir=1){
   if(stage==CHOOSE_GAME){
-   if(mode){selected=Game((selected+(dir<0?GAME_COUNT-1:1))%GAME_COUNT);since=now;return SHOW_MENU;}
+   if(mode){uint8_t i=service?GAME_COUNT:selected;i=uint8_t((i+(dir<0?GAME_COUNT:1))%(GAME_COUNT+1));service=i==GAME_COUNT;if(!service)selected=Game(i);since=now;return SHOW_MENU;}
+   if(service&&(j1||j2)){since=now;return ENTER_SERVICE;}
    if(j1||j2){stage=CHOOSE_PLAYERS;since=now;return SHOW_PLAYERS;}
   }else if(stage==CHOOSE_PLAYERS&&choosingLevel){
    if(mode){level=dir<0?(level==1?3:level-1):(level==3?1:level+1);since=now;return SHOW_PLAYERS;}
@@ -44,7 +53,7 @@ struct Selector {
    if((players==1&&j1)||(players==3&&j2)){choosingLevel=true;since=now;return SHOW_PLAYERS;}
    if(players==2&&(j1||j2)){active=selected;stage=INTRO;since=now;return START_MATCH;}
   }else if(stage==RESULTS){
-   if(mode){stage=CHOOSE_GAME;choosingLevel=false;since=now;return SHOW_MENU;}
+   if(mode){stage=CHOOSE_GAME;choosingLevel=false;service=false;since=now;return SHOW_MENU;}
    if((players==1&&j1)||(players==3&&j2)||(players==2&&(j1||j2))){stage=INTRO;since=now;return START_MATCH;}
   }
   return NONE;
@@ -67,7 +76,10 @@ struct Session {
   return activeMs>=duration?0:uint16_t((duration-activeMs+999)/1000);
  }
  bool expired()const{return game==HOCKEY&&activeMs>=profile(game).matchMs;}
- bool goal(float y,float height)const{
+ // heightMm : largeur reelle du terrain (mm). SMASH : but de SMASH_GOAL_MM centre, 0 = toute la largeur.
+ bool goal(float y,float height,float heightMm=0.f)const{
+  if(game==SMASH){if(SMASH_GOAL_MM<=0||heightMm<=0.f||float(SMASH_GOAL_MM)>=heightMm)return true;
+   const float half=height*float(SMASH_GOAL_MM)/heightMm*.5f;return y>=height*.5f-half&&y<=height*.5f+half;}
   if(game!=HOCKEY)return true;
   float half=height*profile(game).goalPercent*.005f;
   return y>=height*.5f-half&&y<=height*.5f+half;

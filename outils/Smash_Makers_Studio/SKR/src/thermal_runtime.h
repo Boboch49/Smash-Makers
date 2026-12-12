@@ -53,6 +53,8 @@ static void thermalPoll() {
   }
   if((thermal.critical || thermal.communicationFault) && !faultLatched) {
     faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();
+    if(thermal.critical)setFaultText((thermal.faultStatus&3)?"CHAUFFE":"DRIVER",thermal.faultAxis);
+    else{unsigned ax=9;for(unsigned i=0;i<4;++i)if(thermal.unavailable&(1U<<i)){ax=i;break;}setFaultText("UART",ax);}
   }
   fanWrite(thermalExclusive || thermal.full()?100:(now<1000?100:20));
 }

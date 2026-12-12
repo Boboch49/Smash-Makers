@@ -38,7 +38,7 @@ $script:Cfg = [ordered]@{
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
   ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
-  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60
+  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; smashGoalMm = 150
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
@@ -127,7 +127,7 @@ function Get-SkrFlags {
   "-DFORCE_Z_SPREADCYCLE=$([int]$c.forceZSpreadCycle) " +
   "-DSG_CONTACT_PCT_X=$([int]$c.sgPctX) -DSG_CONTACT_PCT_Y=$([int]$c.sgPctY) -DSG_CONTACT_PCT_Z=$([int]$c.sgPctZ) -DSG_CONTACT_PCT_E0=$([int]$c.sgPctE0) " +
   "-DBALL_Y_MAX_STEPS=$([int]$c.ballYSteps) -DBALL_Z_MAX_STEPS=$([int]$c.ballZSteps) -DPADDLE_SPEED_STEPS=$([int]$c.paddleSteps) " +
-  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) -DBALL_RETURN_SPEED=$([int][math]::Round([double]$c.ballReturnCms * 800)) -DBALL_RETURN_ACCEL=$([int][math]::Round([double]$c.ballReturnAccel * 80000)) -DPADDLE_ACCEL=$([int][math]::Round([double]$c.paddleAccelMs2 * 80000)) -DPADDLE_JERK=$([int][math]::Round([double]$c.paddleAccelMs2 * 8000000)) -DPADDLE_GAIN_X10=$([int][math]::Round([double]$c.paddleGain * 10)) -DPOINT_RECENTER=$([int]$c.pointRecenter) -DPADDLE_MM=$([int]$c.paddleMm) " +
+  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) -DBALL_RETURN_SPEED=$([int][math]::Round([double]$c.ballReturnCms * 800)) -DBALL_RETURN_ACCEL=$([int][math]::Round([double]$c.ballReturnAccel * 80000)) -DPADDLE_ACCEL=$([int][math]::Round([double]$c.paddleAccelMs2 * 80000)) -DPADDLE_JERK=$([int][math]::Round([double]$c.paddleAccelMs2 * 8000000)) -DPADDLE_GAIN_X10=$([int][math]::Round([double]$c.paddleGain * 10)) -DPOINT_RECENTER=$([int]$c.pointRecenter) -DPADDLE_MM=$([int]$c.paddleMm) -DSOUND_VOL_SMASH=$([int]$c.volSmash) -DSOUND_VOL_HOCKEY=$([int]$c.volHockey) -DSOUND_VOL_STRANGE=$([int]$c.volStrange) -DHOCKEY_SECONDS=$([int][math]::Round([double]$c.hockeyMin * 60)) -DSMASH_GOAL_MM=$([int]$c.smashGoalMm) " +
   "-DBALL_SPEED_STEPS=$(([math]::Sqrt([double]$c.ballYSteps * [double]$c.ballYSteps + [double]$c.ballZSteps * [double]$c.ballZSteps)).ToString('0.00', $inv))f" + " " + (Get-LedFlags)
 }
 function Get-EspFlags { "-DAUDIO_MASTER_VOLUME=$($script:Cfg.audioMaster) -DAUDIO_CODEC_VOLUME=$($script:Cfg.audioCodec)" }
@@ -343,7 +343,11 @@ $cPointRecenter = New-Chk $tR (T 'chk_pointrecenter') 10 1250 600 ([int]$script:
 New-Label $tR (T 'lbl_paddlenote') 10 1278 900 36 | Out-Null
 New-Label $tR (T 'lbl_paddlemm') 10 1318 330 | Out-Null
 $nPaddleMm = New-Num $tR 345 1316 30 100 0 $script:Cfg.paddleMm
-$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1370)
+New-Label $tR (T 'lbl_smashgoal') 10 1352 330 | Out-Null
+$nSmashGoal = New-Num $tR 345 1350 0 400 0 $script:Cfg.smashGoalMm
+New-Label $tR (T 'lbl_hockeymin') 10 1386 330 | Out-Null
+$nHockeyMin = New-Num $tR 345 1384 1 15 1 $script:Cfg.hockeyMin
+$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1440)
 
 # ---------------- onglet Son ESP32 ----------------
 $tS = New-Tab (T 'tab_sound')
@@ -352,6 +356,14 @@ $nAudM = New-Num $tS 345 18 0 100 0 $script:Cfg.audioMaster
 New-Label $tS (T 'lbl_codec') 10 52 330 | Out-Null
 $nAudC = New-Num $tS 345 50 0 100 0 $script:Cfg.audioCodec
 New-Label $tS (T 'lbl_soundnote') 10 90 900 | Out-Null
+New-Label $tS (T 'sec_gamevol') 10 180 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tS (T 'lbl_volsmash') 10 206 330 | Out-Null
+$nVolSmash = New-Num $tS 345 204 0 100 0 $script:Cfg.volSmash
+New-Label $tS (T 'lbl_volhockey') 10 236 330 | Out-Null
+$nVolHockey = New-Num $tS 345 234 0 100 0 $script:Cfg.volHockey
+New-Label $tS (T 'lbl_volstrange') 10 266 330 | Out-Null
+$nVolStrange = New-Num $tS 345 264 0 100 0 $script:Cfg.volStrange
+New-Label $tS (T 'lbl_gamevolnote') 10 298 900 54 | Out-Null
 
 function Read-UiToCfg {
   $c = $script:Cfg
@@ -373,6 +385,8 @@ function Read-UiToCfg {
   $c.aiLevel = [int]$cmbAiLevel.SelectedIndex + 1
   $c.ballReturnCms = [double]$nBallReturnSpeed.Value; $c.ballReturnAccel = [double]$nBallReturnAccel.Value
   $c.paddleAccelMs2 = [double]$nPaddleAccel.Value; $c.paddleGain = [double]$nPaddleGain.Value; $c.pointRecenter = [int]$cPointRecenter.Checked; $c.paddleMm = [int]$nPaddleMm.Value
+  $c.smashGoalMm = [int]$nSmashGoal.Value; $c.hockeyMin = [double]$nHockeyMin.Value
+  $c.volSmash = [int]$nVolSmash.Value; $c.volHockey = [int]$nVolHockey.Value; $c.volStrange = [int]$nVolStrange.Value
   $c.audioMaster = [int]$nAudM.Value; $c.audioCodec = [int]$nAudC.Value
   if ($cEspSd) { $c.espSd = [int]$cEspSd.Checked }
   Save-Cfg

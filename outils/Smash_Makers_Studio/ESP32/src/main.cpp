@@ -203,6 +203,8 @@ void loop(){
  }
  static uint32_t rendered=0;
  static uint8_t appliedGame=255;
+ static uint8_t appliedVolume=0;   // volume du jeu envoye par la SKR (1..101 = 0..100, 0 = inchange)
+ if(live&&s.volume&&s.volume!=appliedVolume){audio.setMasterVolume(s.volume-1);appliedVolume=s.volume;}
  uint8_t wantedGame=(s.menu==makers::CHOOSE_GAME||s.menu==makers::CHOOSE_PLAYERS)?s.selectedGame:s.game;
  if(live&&wantedGame!=appliedGame&&audio.setGame(wantedGame))appliedGame=wantedGame;
  if(uint32_t(local-rendered)<40){delay(1);return;}
@@ -226,7 +228,7 @@ void loop(){
  case BONUS:bonus(v,elapsed);break;
  case GO:pinFrame(smash_pinball::skill_shot,elapsed,0,true);footer(v);break;
  case HEAT:frame(securite,elapsed);break;
- case SECURITY:message("SECU ARRET",s.flags&HOT?"CHAUFFE":s.flags&TMC_FAULT?"TMC UART":s.text[0]?s.text:"DEFAUT SKR",RED);break;
+ case SECURITY:message("SECU ARRET",s.text[0]?s.text:s.flags&HOT?"CHAUFFE":s.flags&TMC_FAULT?"TMC UART":"DEFAUT SKR",RED);break;   // cause precise envoyee par la SKR (ex. ORIGINE Y)
  case PAUSE:message("PAUSE","SMASH MAKERS",YELLOW);break;
  case REFERENCE:if(syncing)message("SYNCHRO","SKR + ESP32",YELLOW);else message("REFERENCE",s.text[0]?s.text:"ZERO / ARM",YELLOW);break;
  case SERVICE_SCREEN:message(s.app==6?"TEST LED":"SERVICE",s.text[0]?s.text:"SKR",BLUE);break;

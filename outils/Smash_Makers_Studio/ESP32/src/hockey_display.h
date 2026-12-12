@@ -87,6 +87,9 @@ static bool hockeyRender(const State&s,hockey::Plan plan,uint32_t now){
  else{char score[16];snprintf(score,sizeof(score),"%u:%u",s.score1,s.score2);hockeyScore(score,strlen(score)>5?12:9,strlen(score)>5?1:2);}
  hockeyText(bottom,27,tone);
  unsigned human=hockey::human(s);hockeyText(human==2?"IA":"J1",2,orange,0,29);hockeyText(human==1?"IA":"J2",2,cyan,99,128);
+ // Chrono toujours visible pendant la partie (coin bas gauche), orange dans les 10 dernieres secondes.
+ if(s.menu==makers::PLAYING&&s.remainingSeconds&&!hockeyIsTimer(top)){char t[8];snprintf(t,sizeof(t),"%u:%02u",s.remainingSeconds/60,s.remainingSeconds%60);
+  hockeyText(t,24,s.remainingSeconds<=10?orange:WHITE,0,30);}
  (void)now;return true;
 }
 static bool hockeyDisplay(const State&s,uint32_t now){return hockeyRender(s,hockey::presentation(s,now),now);}

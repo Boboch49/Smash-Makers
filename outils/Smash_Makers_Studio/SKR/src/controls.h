@@ -34,4 +34,5 @@ struct RuntimeSettings {
   uint16_t speed = GAME_SPEED, acceleration = GAME_ACCEL;
   uint32_t jerk = 400000;
   uint16_t ledBudgetMa = 10000, otherLoadsMa = 2000;
+  uint8_t volume[3] = {65, 65, 65};   // SMASH, HOCKEY, STRANGE (0..100), charges depuis service_store
 };

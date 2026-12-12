@@ -57,6 +57,12 @@ static smash_link::State remoteSnapshot(uint32_t now) {
   if(displayPeer.samples)s.flags|=smash_link::CLOCK_VALID;
   if(!displayPeer.usable(now))s.flags|=smash_link::LINK_WAIT;
   memcpy(s.text,remoteText,16);
+  if(faultLatched&&faultText[0])memcpy(s.text,faultText,16);   // cause du defaut (ex. ORIGINE Y)
+  {const bool inMenu=gameMenu.stage==makers::CHOOSE_GAME||gameMenu.stage==makers::CHOOSE_PLAYERS;
+   const uint8_t g=volumePreviewGame<3?volumePreviewGame:uint8_t(inMenu?gameMenu.selected:gameMenu.active);
+   s.volume=uint8_t((g<3?settings.volume[g]:settings.volume[0])+1);}
+  if(appMode==APP_SMASH&&gameMenu.service&&gameMenu.stage==makers::CHOOSE_GAME){
+   s.flags|=smash_link::SERVICE;static const char t[16]="MENU  J1=ENTRER";memcpy(s.text,t,16);}
   return s;
 }
 static void remoteTick() {

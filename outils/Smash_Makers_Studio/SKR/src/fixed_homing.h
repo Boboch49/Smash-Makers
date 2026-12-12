@@ -24,9 +24,9 @@ static void communicationFail(const Axis&a,const char*reg){
  fault=true;referenceValid=false;paused=true;calibrationFaultAxis=axisIndex(a);calibrationFaultStatusValid=false;
  ++communicationErrors[calibrationFaultAxis];disableAll();
  Serial.print("ARRET COMM_CRC AXE=");Serial.print(a.name);Serial.print(" REG=");Serial.print(reg);Serial.print(" PHASE=");Serial.print(activeHomePhase);Serial.print(" ERREURS=");Serial.println(communicationErrors[calibrationFaultAxis]);
- Serial.println("DONNEE REJETEE - AUCUN CONTACT VALIDE - AUCUNE REPRISE AUTOMATIQUE");dispPrint("CRC UART");
+ Serial.println("DONNEE REJETEE - AUCUN CONTACT VALIDE - AUCUNE REPRISE AUTOMATIQUE");setFaultText("UART",calibrationFaultAxis);
 }
-static void fail(const Axis&a,uint32_t status,const char*reason){fault=true;referenceValid=false;paused=true;disableAll();calibrationFaultStatusValid=true;calibrationFaultStatus=status;calibrationFaultAxis=a.driver==&driverX?0:a.driver==&driverY?1:a.driver==&driverZ?2:3;Serial.print(a.name);Serial.print(" DRV_STATUS=0x");Serial.println(status,HEX);Serial.print("ARRET HOME: ");Serial.println(reason);dispPrint("HOME ECHEC");}
+static void fail(const Axis&a,uint32_t status,const char*reason){fault=true;referenceValid=false;paused=true;disableAll();calibrationFaultStatusValid=true;calibrationFaultStatus=status;calibrationFaultAxis=a.driver==&driverX?0:a.driver==&driverY?1:a.driver==&driverZ?2:3;Serial.print(a.name);Serial.print(" DRV_STATUS=0x");Serial.println(status,HEX);Serial.print("ARRET HOME: ");Serial.println(reason);setFaultText((status&bench::DRIVER_FAULT_MASK)?"DRIVER":"ORIGINE",calibrationFaultAxis);}
 static bool statusOK(const Axis&a){uint32_t status=a.driver->DRV_STATUS();if(a.driver->CRCerror){communicationFail(a,"DRV_STATUS");return false;}thermal.status(a.driver==&driverX?0:a.driver==&driverY?1:a.driver==&driverZ?2:3,status,millis());if(status&bench::DRIVER_FAULT_MASK){fail(a,status,bench::driverFaultDescription(status));return false;}return !fault;}
 static void failRead(const Axis&a,const char*reason){uint32_t status=a.driver->DRV_STATUS();if(a.driver->CRCerror){communicationFail(a,"DRV_STATUS_DIAG");return;}fail(a,status,(status&bench::DRIVER_FAULT_MASK)?bench::driverFaultDescription(status):reason);}
 static void service(){modeButtonTick();}
@@ -499,7 +499,7 @@ static bool runCalibration(bool){
  if(calibrationRunning||faultLatched||!allDriversReadyForMotion())return false;
  stopIsArmed=true;resetGameUart();motionStopAndSync();bool oldPause=paused;paused=true;referenceValid=false;
  calibrationRunning=thermalExclusive=true;fanWrite(100);
- if(!tmcExclusiveEnter()){faultLatched=true;calibrationRunning=thermalExclusive=false;stopAllDrivers();Serial.println("HOME REFUSE BUS TMC NON CALME");return false;}
+ if(!tmcExclusiveEnter()){faultLatched=true;calibrationRunning=thermalExclusive=false;stopAllDrivers();setFaultText("BUS TMC",9);Serial.println("HOME REFUSE BUS TMC NON CALME");return false;}
  loadCalibration();
  calibrationFaultAxis=255;calibrationFaultStatus=0;calibrationFaultStatusValid=true;homingStopHook=validated_home::stopPulseTimer;
  if(!setGameDrivers(false)){faultLatched=true;calibrationRunning=thermalExclusive=false;homingStopHook=nullptr;stopAllDrivers();return false;}

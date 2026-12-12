@@ -139,6 +139,8 @@ static bool settingValue(const char *name, long value) {
     settings.ledBudgetMa = value;
   else if (strcmp(name, "OTH") == 0 && value >= 0 && value <= 5000 && value + 500 < settings.ledBudgetMa)
     settings.otherLoadsMa = value;
+  else if (!strncmp(name, "VOL", 3) && (name[3] == 'S' || name[3] == 'H' || name[3] == 'T') && !name[4] && value >= 0 && value <= 100)
+    settings.volume[name[3] == 'S' ? 0 : name[3] == 'H' ? 1 : 2] = uint8_t(value);
   else if ((!strcmp(name,"SGX") || !strcmp(name,"SGY") || !strcmp(name,"SGZ") || !strcmp(name,"SGE")) && value>=1 && value<=255) {
     const unsigned axis = name[2]=='X'?0:name[2]=='Y'?1:name[2]=='Z'?2:3;
     sgThresholds[axis]=value;
@@ -235,7 +237,7 @@ static void executeCommand(char *line) {
     astraAudio.stop();
 #endif
     faultLatched = true; referenceValid = false; paused = true;
-    stopAllDrivers(); dispPrint("STOP");
+    stopAllDrivers(); setFaultText("STOP USB", 9);
     Serial.println(F("STOP verrouille : moteurs desactives. Redemarrage puis nouveau referencement requis.")); return;
   }
   // Reglage du placement balle / raquette en direct (Studio, onglet Test course) :
@@ -377,7 +379,9 @@ static void executeCommand(char *line) {
     if (appMode == APP_ENCODER && !paused) {
       Serial.println(F("PAUSE requise pour modifier les reglages.")); return;
     }
-    Serial.println(settingValue(name, value) ? F("OK") : F("VALEUR INVALIDE")); return;
+    const bool done = settingValue(name, value);
+    if (done && !strncmp(name, "VOL", 3)) service_store::save(settings.volume);   // SET VOLS/VOLH/VOLT : sauvegarde
+    Serial.println(done ? F("OK") : F("VALEUR INVALIDE")); return;
   }
   Serial.println(F("COMMANDE INVALIDE : HELP"));
 }
@@ -417,39 +421,101 @@ static void serialTick() {
   }
 }
 
-static void settingsMenu() {
-  const char *names[] = {"S1", "S2", "I1", "I2", "MB", "SB", "VEL", "ACC", "JRK", "BUD", "OTH"};
-  uint8_t selection = 0;
+// Menu CFG : codeur J1 = choisir le reglage ; bouton J1 = editer (la valeur clignote), codeur J1 = monter / baisser,
+// bouton J1 = valider ; bouton service = retour (annule pendant l'edition). Le bouton 2P garde l'ancien
+// fonctionnement (valeur suivante). Les volumes VOLS / VOLH / VOLT (SMASH / HOCKEY / STRANGE) sont entendus
+// en direct et sauvegardes en flash a la validation ; les autres reglages restent ceux du Studio au redemarrage.
+static long settingStep(uint8_t sel, long v, int8_t dir) {
+  auto clampL = [](long x, long lo, long hi) { return x < lo ? lo : x > hi ? hi : x; };
+  switch (sel) {
+    case 0: case 1: return clampL(v + dir, 1, 500);
+    case 2: case 3: return !v;
+    case 4: return clampL(v + 5 * dir, 1, 100);
+    case 5: return clampL(v + 10 * dir, 10, 150);
+    case 6: return clampL(v + 500L * dir, 500, Mechanical::MAX_SPEED);
+    case 7: return clampL(v + 1000L * dir, 1000, Mechanical::ACCELERATION);
+    case 8: return clampL(v + 100000L * dir, 100000, 2000000);
+    case 9: return clampL(v + 1000L * dir, settings.otherLoadsMa + 1000, 12000);
+    case 10: return clampL(v + 500L * dir, 0, settings.ledBudgetMa > 6000 ? 5000 : settings.ledBudgetMa - 1000);
+    default: return clampL(v + 5 * dir, 0, 100);       // volumes
+  }
+}
+
+static bool settingsMenu() {   // true = EXIT : sauvegarde puis retour au jeu
+  static const char *const names[] = {"S1", "S2", "I1", "I2", "MB", "SB", "VEL", "ACC", "JRK", "BUD", "OTH", "VOLS", "VOLH", "VOLT", "ERR", "EXIT"};
+  static const char *const labels[] = {"S1", "S2", "I1", "I2", "MB", "SB", "VEL", "ACC", "JRK", "BUD", "OTH", "VOL SMASH", "VOL HOCKEY", "VOL STRANGE", "DERN ERREUR", "EXIT > JEU"};
+  const uint8_t COUNT = sizeof(names) / sizeof(names[0]);
+  uint8_t selection = 0; bool editing = false; long before = 0;
   bool serviceReleased = !modeBtn();
   uint32_t lastDraw = 0;
-  Serial.println(F("CFG : 1P=parametre suivant, 2P=valeur suivante, service=retour au menu. HELP par USB."));
+  svcInputBegin();
+  Serial.println(F("CFG : codeur J1 = choisir, bouton J1 = editer puis valider, service = retour (annule en edition). HELP par USB."));
   while (true) {
-    ledPump(); controlsTick(); serialTick();remoteTick();
-    if (!modeBtn()) serviceReleased = true;
-    if (serviceReleased && modeBtn()) { while (modeBtn()) { ledPump();remoteTick();delay(1); } return; }
-    if (button1Edge) { selection = (selection + 1) % 11; lastDraw = 0; }
+    ledPump(); controlsTick(); serialTick(); remoteTick();
     long values[] = {settings.sensitivity[0], settings.sensitivity[1], settings.reverse[0], settings.reverse[1],
       settings.matrixBrightness, settings.stripBrightness, settings.speed, settings.acceleration,
-      (long)settings.jerk, settings.ledBudgetMa, settings.otherLoadsMa};
-    if (button2Edge) {
-      long value = values[selection];
-      if (selection < 2) value = value >= 24 ? 1 : value + 1;
-      else if (selection < 4) value = !value;
-      else if (selection == 4) value = value >= 100 ? 10 : value + 10;
-      else if (selection == 5) value = value >= 150 ? 10 : value + 10;
-      else if (selection == 6) value = value >= Mechanical::MAX_SPEED ? 500 : value + 500;
-      else if (selection == 7) value = value >= Mechanical::ACCELERATION ? 1000 : value + 1000;
-      else if (selection == 8) value = value >= 2000000 ? 100000 : value + 100000;
-      else if (selection == 9) value = value >= 12000 ? settings.otherLoadsMa + 1000 : value + 1000;
-      else value = value >= 5000 ? 0 : value + 500;
-      settingValue(names[selection], value); lastDraw = 0;
-      Serial.print(names[selection]); Serial.print('='); Serial.println(value);
+      (long)settings.jerk, settings.ledBudgetMa, settings.otherLoadsMa, settings.volume[0], settings.volume[1], settings.volume[2], 0, 0};   // ERR, EXIT
+    const bool isVolume = selection >= 11 && selection <= 13;
+    const bool isError = selection == 14;
+    const bool isExit = selection == 15;
+    volumePreviewGame = isVolume ? uint8_t(selection - 11) : 255;   // l'ESP32 joue au volume du jeu regle
+    if (!modeBtn()) serviceReleased = true;
+    if (serviceReleased && modeBtn()) {
+      while (modeBtn()) { ledPump(); remoteTick(); delay(1); }
+      serviceReleased = false;
+      if (editing) { settingValue(names[selection], before); editing = false; lastDraw = 0; beep(500, 80); Serial.println(F("ANNULE")); continue; }
+      volumePreviewGame = 255;
+      return false;
     }
-    if (!lastDraw || millis() - lastDraw >= 650) {
+    const int8_t turn = svcEncPoll();
+    const bool ok = svcOkPoll();
+    if (!editing) {
+      if (turn) { selection = uint8_t((selection + COUNT + turn) % COUNT); lastDraw = 0; beep(1000, 25); }
+      if (ok && isExit) {                                 // EXIT : sauvegarde et retour au jeu
+        service_store::save(settings.volume); beep(1800, 200); volumePreviewGame = 255;
+        Serial.println(F("CFG : sauvegarde, retour au jeu."));
+        return true;
+      }
+      if (ok && isError) {                                // DERN ERREUR : bouton J1 = effacer
+        faultStore(""); beep(1400, 80); lastDraw = 0; Serial.println(F("CFG : derniere erreur effacee."));
+      } else if (ok) { editing = true; before = values[selection]; lastDraw = 0; beep(1400, 40); }
+      if (button2Edge && !isExit && !isError) {                                  // ancien fonctionnement : valeur suivante en boucle
+        long v = settingStep(selection, values[selection], 1);
+        if (v == values[selection] && selection != 2 && selection != 3) v = settingStep(selection, -1000000000L, 1);
+        settingValue(names[selection], v); lastDraw = 0;
+        if (isVolume) service_store::save(settings.volume);
+        Serial.print(names[selection]); Serial.print('='); Serial.println(v);
+      }
+    } else {
+      if (turn) {
+        const long v = settingStep(selection, values[selection], turn);
+        if (settingValue(names[selection], v) && isVolume) beep(880, 150);   // on entend le nouveau volume
+        lastDraw = 0;
+      }
+      if (ok) {
+        editing = false; lastDraw = 0;
+        if (isVolume) service_store::save(settings.volume);
+        beep(1800, 120);
+        long now[] = {settings.sensitivity[0], settings.sensitivity[1], settings.reverse[0], settings.reverse[1],
+          settings.matrixBrightness, settings.stripBrightness, settings.speed, settings.acceleration,
+          (long)settings.jerk, settings.ledBudgetMa, settings.otherLoadsMa, settings.volume[0], settings.volume[1], settings.volume[2], 0, 0};   // ERR, EXIT
+        Serial.print(names[selection]); Serial.print('='); Serial.print(now[selection]);
+        Serial.println(isVolume ? F(" (sauvegarde)") : F(""));
+      }
+    }
+    const uint16_t period = editing ? 300 : 650;
+    if (!lastDraw || millis() - lastDraw >= period) {
       lastDraw = millis();
-      if ((millis() / 650) % 2 == 0) dispPrint(names[selection]);
-      else { char text[8]; if (selection == 8) snprintf(text, sizeof(text), "%ldK", values[selection]/1000);
-        else snprintf(text, sizeof(text), "%ld", values[selection]); dispPrint(text); }
+      char text[16];
+      long shown[] = {settings.sensitivity[0], settings.sensitivity[1], settings.reverse[0], settings.reverse[1],
+        settings.matrixBrightness, settings.stripBrightness, settings.speed, settings.acceleration,
+        (long)settings.jerk, settings.ledBudgetMa, settings.otherLoadsMa, settings.volume[0], settings.volume[1], settings.volume[2], 0, 0};   // ERR, EXIT
+      if (isExit) snprintf(text, sizeof(text), "J1=OK");
+      else if (isError) snprintf(text, sizeof(text), "%s", lastErrorText[0] ? lastErrorText : "AUCUNE");
+      else if (selection == 8) snprintf(text, sizeof(text), "%ldK", shown[selection] / 1000);
+      else snprintf(text, sizeof(text), "%ld", shown[selection]);
+      if (editing) dispPrint((millis() / 300) % 2 == 0 ? text : " ");
+      else dispPrint((millis() / 650) % 2 == 0 ? labels[selection] : text);
     }
     delay(1);
   }

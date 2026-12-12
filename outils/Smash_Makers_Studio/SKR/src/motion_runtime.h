@@ -57,7 +57,7 @@ static void motionStartFromCurrent() {
 static void motionPollFault() {
   if ((stepEngine.stopRequested||stepEngine.segmentFault) && !faultLatched) {
     faultLatched = true; paused = true; referenceValid = false;
-    stopAllDrivers(); dispPrint("STOP");
+    stopAllDrivers(); setFaultText(stepEngine.stopRequested ? "STOP BOUTON" : "HORS LIMITES", 9);
     if (serialReady) Serial.println(stepEngine.stopRequested?F("ARRET STOP PHYSIQUE PC2 - moteurs desactives."):F("ARRET : trajet hors limites ou axe desactive. Referencer apres controle."));
   }
 }

@@ -13,7 +13,7 @@ static void astraPoint(int player){
     if(match.points[player-1]==65535)result=SmashRules::Result::Overflow;
     else{++match.points[player-1];gameSession.server=3-player;}
   }else result=match.award(uint8_t(player));
-  if(result==SmashRules::Result::Overflow){faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();dispPrint("SCORE MAX");if(serialReady)Serial.println(F("ARRET: SCORE MAXIMUM ATTEINT - redemarrer pour reinitialiser."));return;}
+  if(result==SmashRules::Result::Overflow){faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();setFaultText("SCORE MAX",9);if(serialReady)Serial.println(F("ARRET: SCORE MAXIMUM ATTEINT - redemarrer pour reinitialiser."));return;}
   if(result==SmashRules::Result::Ignored)return;
   servicePlayer=uint8_t(3-player);
   const uint32_t now=millis();

@@ -36,7 +36,7 @@
   "sec_match": "PARTIE",
   "lbl_points": "Points par set",
   "lbl_sets": "Sets pour gagner",
-  "lbl_vol": "Volume général (0 à 100, défaut 65)",
+  "lbl_vol": "Volume ESP32 au démarrage, avant la liaison SKR (0 à 100, défaut 65)",
   "lbl_codec": "Volume du codec ES8311 (0 à 100, défaut 85)",
   "lbl_soundnote": "Le son est compilé dans le firmware de l'ESP32 : onglet « Jeu final » pour compiler et téléverser (USB).",
   "status_ready": "Prêt.",
@@ -300,5 +300,12 @@
   "lbl_paddlegain": "Réactivité (6 = d'origine, 6 à 15)",
   "chk_pointrecenter": "Recentrer les raquettes après un point (décocher pour tester)",
   "lbl_paddlenote": "Pour des raquettes plus vives, essayer 3 m/s² et une réactivité de 12. Rester sous 7,5 m/s² (valeur validée au test de vitesse). Recompiler le jeu après changement.",
-  "lbl_paddlemm": "Largeur des raquettes (mm, défaut 60)"
+  "lbl_paddlemm": "Largeur des raquettes (mm, défaut 60)",
+  "lbl_smashgoal": "But SMASH au centre (mm, défaut 150, 0 = toute la largeur)",
+  "lbl_hockeymin": "Durée d'une partie HOCKEY (minutes, défaut 3)",
+  "sec_gamevol": "Volume par jeu (firmware SKR)",
+  "lbl_volsmash": "Volume SMASH (0 à 100, défaut 65)",
+  "lbl_volhockey": "Volume HOCKEY (0 à 100, défaut 65)",
+  "lbl_volstrange": "Volume STRANGE (0 à 100, défaut 65)",
+  "lbl_gamevolnote": "Réglables aussi en direct au menu SERVICE (CFG : VOL SMASH / VOL HOCKEY / VOL STRANGE) ; la valeur sauvegardée dans la carte reste prioritaire tant que ces défauts ne changent pas. Recompiler le jeu SKR et flasher aussi l'ESP32 (même version)."
 }
