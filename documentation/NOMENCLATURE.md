@@ -21,7 +21,7 @@ Version du 12/12/2026. Créateur : Cédric Boboch.
 
 | Désignation | Quantité | Référence | Fournisseur / prix | Remarques |
 |---|---|---|---|---|
-| Moteur pas à pas NEMA 17 | 5 | 42SHD0801-25B (Casun) |  | X (J1), E0 (J2), Y (balle), Z (pont) |
+| Moteur pas à pas NEMA 17 | 5 | 42SHD0801-25B (Casun) ou 17HS24-2104S |  | X (J1), E0 (J2), Y (balle), Z (pont) |
 | Profilé Alu Vslot 2020 660mm | 4 |  |  |  |
 | Profilé alu Vslot 2020 750mm | 1 |  |  |  |
 | Profiler 2040 860mm | 1 |  |  |  |
