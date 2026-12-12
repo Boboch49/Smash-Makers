@@ -38,7 +38,7 @@ $script:Cfg = [ordered]@{
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
   ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
-  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1
+  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
@@ -122,13 +122,12 @@ function Get-SkrFlags {
   "-DREBOUND_INSET_MM=$([int][math]::Round([double]$c.serveMarginMm)) " +
   "-DEDGE_INSET_MM=$([int][math]::Round([double]$c.edgeMarginMm)) " +
   "-DREBOUND_EXTRA_J1_TENTHS=$([int][math]::Round([double]$c.reboundExtraJ1mm * 10)) -DREBOUND_EXTRA_J2_TENTHS=$([int][math]::Round([double]$c.reboundExtraJ2mm * 10)) " +
-  "-DPADDLE_Z_OFFSET_J1_TENTHS=$([int][math]::Round([double]$c.zOffsetJ1mm * 10)) -DPADDLE_Z_OFFSET_J2_TENTHS=$([int][math]::Round([double]$c.zOffsetJ2mm * 10)) " +
   "-DGAME_CURRENT_Z_MA=$([int]$c.gameCurrentZma) " +
   "-DGAME_CURRENT_X_MA=$([int]$c.gameCurrentXma) -DGAME_CURRENT_Y_MA=$([int]$c.gameCurrentYma) -DGAME_CURRENT_E0_MA=$([int]$c.gameCurrentE0ma) " +
   "-DFORCE_Z_SPREADCYCLE=$([int]$c.forceZSpreadCycle) " +
   "-DSG_CONTACT_PCT_X=$([int]$c.sgPctX) -DSG_CONTACT_PCT_Y=$([int]$c.sgPctY) -DSG_CONTACT_PCT_Z=$([int]$c.sgPctZ) -DSG_CONTACT_PCT_E0=$([int]$c.sgPctE0) " +
   "-DBALL_Y_MAX_STEPS=$([int]$c.ballYSteps) -DBALL_Z_MAX_STEPS=$([int]$c.ballZSteps) -DPADDLE_SPEED_STEPS=$([int]$c.paddleSteps) " +
-  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) -DBALL_RETURN_SPEED=$([int][math]::Round([double]$c.ballReturnCms * 800)) -DBALL_RETURN_ACCEL=$([int][math]::Round([double]$c.ballReturnAccel * 80000)) -DPADDLE_ACCEL=$([int][math]::Round([double]$c.paddleAccelMs2 * 80000)) -DPADDLE_JERK=$([int][math]::Round([double]$c.paddleAccelMs2 * 8000000)) -DPADDLE_GAIN_X10=$([int][math]::Round([double]$c.paddleGain * 10)) -DPOINT_RECENTER=$([int]$c.pointRecenter) " +
+  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) -DBALL_RETURN_SPEED=$([int][math]::Round([double]$c.ballReturnCms * 800)) -DBALL_RETURN_ACCEL=$([int][math]::Round([double]$c.ballReturnAccel * 80000)) -DPADDLE_ACCEL=$([int][math]::Round([double]$c.paddleAccelMs2 * 80000)) -DPADDLE_JERK=$([int][math]::Round([double]$c.paddleAccelMs2 * 8000000)) -DPADDLE_GAIN_X10=$([int][math]::Round([double]$c.paddleGain * 10)) -DPOINT_RECENTER=$([int]$c.pointRecenter) -DPADDLE_MM=$([int]$c.paddleMm) " +
   "-DBALL_SPEED_STEPS=$(([math]::Sqrt([double]$c.ballYSteps * [double]$c.ballYSteps + [double]$c.ballZSteps * [double]$c.ballZSteps)).ToString('0.00', $inv))f" + " " + (Get-LedFlags)
 }
 function Get-EspFlags { "-DAUDIO_MASTER_VOLUME=$($script:Cfg.audioMaster) -DAUDIO_CODEC_VOLUME=$($script:Cfg.audioCodec)" }
@@ -259,16 +258,11 @@ $lw.ForeColor = [System.Drawing.Color]::DarkRed
 New-Label $tR (T 'sec_safety') 10 300 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 New-Label $tR (T 'lbl_servemargin') 10 324 330 | Out-Null
 $nServeMargin = New-Num $tR 345 322 0 50 1 $script:Cfg.serveMarginMm
-# Reglage fin de l'alignement balle / raquette sur Z (mm, + = balle vers le Z max), au service et a la frappe.
-New-Label $tR (T 'lbl_zoffsetj1') 450 324 200 | Out-Null
-$nZOffJ1 = New-Num $tR 655 322 -50 50 1 $script:Cfg.zOffsetJ1mm
 New-Label $tR (T 'lbl_servemarginwarn') 10 350 900 | Out-Null
 
 New-Label $tR (T 'lbl_edgemargin') 10 378 330 | Out-Null
 # Doit rester sous la ligne de rebond (10 mm) : a 10 mm ou plus, un point marque coupait la carte.
 $nEdgeMargin = New-Num $tR 345 376 0 9 1 $script:Cfg.edgeMarginMm
-New-Label $tR (T 'lbl_zoffsetj2') 450 378 200 | Out-Null
-$nZOffJ2 = New-Num $tR 655 376 -50 50 1 $script:Cfg.zOffsetJ2mm
 New-Label $tR (T 'lbl_edgemarginwarn') 10 404 900 | Out-Null
 $lew = New-Label $tR (T 'lbl_edgemarginwarn2') 10 424 900
 $lew.ForeColor = [System.Drawing.Color]::DarkRed
@@ -347,7 +341,9 @@ New-Label $tR (T 'lbl_paddlegain') 450 1222 200 | Out-Null
 $nPaddleGain = New-Num $tR 655 1220 6 15 1 $script:Cfg.paddleGain
 $cPointRecenter = New-Chk $tR (T 'chk_pointrecenter') 10 1250 600 ([int]$script:Cfg.pointRecenter -eq 1)
 New-Label $tR (T 'lbl_paddlenote') 10 1278 900 36 | Out-Null
-$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1330)
+New-Label $tR (T 'lbl_paddlemm') 10 1318 330 | Out-Null
+$nPaddleMm = New-Num $tR 345 1316 30 100 0 $script:Cfg.paddleMm
+$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1370)
 
 # ---------------- onglet Son ESP32 ----------------
 $tS = New-Tab (T 'tab_sound')
@@ -368,7 +364,6 @@ function Read-UiToCfg {
   $c.travelZmm = [double]$nTz.Value; $c.travelE0mm = [double]$nTe0.Value
   $c.serveMarginMm = [double]$nServeMargin.Value
   $c.edgeMarginMm = [double]$nEdgeMargin.Value
-  $c.zOffsetJ1mm = [double]$nZOffJ1.Value; $c.zOffsetJ2mm = [double]$nZOffJ2.Value
   $c.reboundExtraJ1mm = [double]$nRebJ1.Value; $c.reboundExtraJ2mm = [double]$nRebJ2.Value
   $c.gameCurrentZma = [int]$nZCurrent.Value
   $c.gameCurrentXma = [int]$nXCurrent.Value; $c.gameCurrentYma = [int]$nYCurrent.Value; $c.gameCurrentE0ma = [int]$nE0Current.Value
@@ -377,7 +372,7 @@ function Read-UiToCfg {
   $c.matchTarget = [int]$nTarget.Value; $c.setsToWin = [int]$nSets.Value
   $c.aiLevel = [int]$cmbAiLevel.SelectedIndex + 1
   $c.ballReturnCms = [double]$nBallReturnSpeed.Value; $c.ballReturnAccel = [double]$nBallReturnAccel.Value
-  $c.paddleAccelMs2 = [double]$nPaddleAccel.Value; $c.paddleGain = [double]$nPaddleGain.Value; $c.pointRecenter = [int]$cPointRecenter.Checked
+  $c.paddleAccelMs2 = [double]$nPaddleAccel.Value; $c.paddleGain = [double]$nPaddleGain.Value; $c.pointRecenter = [int]$cPointRecenter.Checked; $c.paddleMm = [int]$nPaddleMm.Value
   $c.audioMaster = [int]$nAudM.Value; $c.audioCodec = [int]$nAudC.Value
   if ($cEspSd) { $c.espSd = [int]$cEspSd.Checked }
   Save-Cfg

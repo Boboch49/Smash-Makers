@@ -103,11 +103,11 @@ public:
   int32_t ballYTarget()const{return ball[0].target;}
   // Sortie apres un point : Y file vers yTarget, Z freine jusqu'a l'arret sur place (plus de rebond ni de
   // glissement de cote : la balle ne peut pas venir taper le flanc d'une raquette derriere la ligne).
-  bool ballRunoutY(int32_t yTarget,float vy){
+  bool ballRunoutY(int32_t yTarget,float vy,bool haltZ=true){
     if(!ballMode||yTarget<lower[1]||yTarget>upper[1])return false;
     const uint32_t key=__get_PRIMASK();__disable_irq();
     ball[0].vmax=axisSpeedIncrement(1,vy);ball[0].target=yTarget;ball[0].arrived=false;ball[0].halt=false;ballYCaptured=false;
-    ball[1].halt=true;
+    if(haltZ)ball[1].halt=true;   // sinon Z continue sa diagonale (et ses rebonds) pendant la sortie
     __set_PRIMASK(key);return true;
   }
   int8_t ballZHeading()const{const int32_t d=ball[1].target-axes[2].position;return d>0?1:d<0?-1:0;}

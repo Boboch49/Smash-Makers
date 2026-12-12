@@ -36,5 +36,22 @@ struct QuadDecoder {
     pending = out;                                                     // premier cran inverse : mis de côté
     return 0;
   }
+  // Décodage x2 : appelé seulement sur les fronts de A (deux fois moins d'interruptions). Même résolution
+  // en sortie (1 cran = 1 période A/B = 2 fronts de A), même filtre du cran inverse isolé.
+  // Sens avant (même que la table x4) : A monte avec B = 1, A descend avec B = 0 -> A == B après le front.
+  int8_t updateA(bool a, bool b) {
+    const bool lastA = (state & 2) != 0;
+    state = (uint8_t)((a ? 2 : 0) | (b ? 1 : 0));
+    if (a == lastA) return 0;                                          // pas de vrai changement de A (rebond lu en retard)
+    acc += (a == b) ? 1 : -1;
+    int8_t out = 0;
+    if (acc >= 2)  { acc -= 2; out = +1; }
+    else if (acc <= -2) { acc += 2; out = -1; }
+    if (!out) return 0;
+    if (lastOutput == 0 || out == lastOutput) { pending = 0; lastOutput = out; return out; }
+    if (pending == out) { pending = 0; lastOutput = out; return out; }
+    pending = out;
+    return 0;
+  }
 };
 }  // namespace makers

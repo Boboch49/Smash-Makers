@@ -1,7 +1,12 @@
 #pragma once
 #include <math.h>
 namespace SafePlay {
-constexpr float stepsPerMm=80, paddleMm=60,ballMm=20,clearanceMm=5,paddleFaceMm=30;
+// Largeur des raquettes (mm), reglable depuis le Studio (detection des frappes, limites de course, securites).
+#ifndef PADDLE_MM
+#define PADDLE_MM 60
+#endif
+static_assert(PADDLE_MM>=30&&PADDLE_MM<=100,"Largeur raquette : 30..100 mm");
+constexpr float stepsPerMm=80, paddleMm=PADDLE_MM,ballMm=20,clearanceMm=5,paddleFaceMm=30;
 // Vitesse de trajectoire de la balle = combinaison des deux maxima par axe (sqrt(22000^2+14000^2)).
 // Calculee par le Studio a partir des vitesses Y et Z ; valeur par defaut = valeur validee.
 #ifndef BALL_SPEED_STEPS

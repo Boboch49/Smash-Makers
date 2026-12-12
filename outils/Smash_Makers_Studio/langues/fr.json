@@ -280,7 +280,7 @@
   "ai_level3": "Hard",
   "lbl_ailevelnote": "En solo contre l'IA, après le choix SOLO J1 / SOLO J2, l'écran propose EASY / MEDIUM / HARD : tourner le codeur (ou MODE) pour changer, bouton du joueur pour lancer. Ce réglage est le niveau affiché au départ (et celui de l'IA contre IA). Recompiler le jeu après changement.",
   "sec_place": "Réglage du placement balle / raquette en direct",
-  "lbl_placehint": "Firmware du jeu flashé, HOME fait, partie lancée en mode 2 joueurs et en attente de service. Connecte, place la balle devant J1 ou J2, mesure l'écart balle / raquette et ajuste le recul : la balle bouge tout de suite. « Enregistrer » recopie les valeurs dans Réglages SKR (recompiler pour les garder).",
+  "lbl_placehint": "Firmware du jeu flashé, HOME fait, partie lancée en mode 2 joueurs et en attente de service. Connecte, place la balle devant J1 ou J2, mesure l'écart balle / raquette et ajuste le recul : la balle bouge tout de suite. « Enregistrer » recopie les valeurs dans Réglages SKR (recompiler pour les garder). Le centrage sur la raquette est automatique (raquettes et pont alignés sur leurs butées MIN, zone commune).",
   "place_idle": "Non connecté.",
   "place_notconnected": "Connecte-toi d'abord à la carte.",
   "place_fail": "Échec d'envoi à la carte.",
@@ -299,5 +299,6 @@
   "lbl_paddleaccel": "Accélération des raquettes (m/s², défaut 0,75)",
   "lbl_paddlegain": "Réactivité (6 = d'origine, 6 à 15)",
   "chk_pointrecenter": "Recentrer les raquettes après un point (décocher pour tester)",
-  "lbl_paddlenote": "Pour des raquettes plus vives, essayer 3 m/s² et une réactivité de 12. Rester sous 7,5 m/s² (valeur validée au test de vitesse). Recompiler le jeu après changement."
+  "lbl_paddlenote": "Pour des raquettes plus vives, essayer 3 m/s² et une réactivité de 12. Rester sous 7,5 m/s² (valeur validée au test de vitesse). Recompiler le jeu après changement.",
+  "lbl_paddlemm": "Largeur des raquettes (mm, défaut 60)"
 }

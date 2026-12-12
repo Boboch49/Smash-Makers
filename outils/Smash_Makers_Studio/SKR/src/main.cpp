@@ -264,9 +264,9 @@ static long paddleMaximum(uint8_t player) { return paddleTravel[player == 2 ? 1 
 #define PADDLE_Z_OFFSET_J2_TENTHS 0
 #endif
 static_assert(PADDLE_Z_OFFSET_J1_TENTHS>=-500&&PADDLE_Z_OFFSET_J1_TENTHS<=500&&PADDLE_Z_OFFSET_J2_TENTHS>=-500&&PADDLE_Z_OFFSET_J2_TENTHS<=500,"Ecart balle/raquette : -50..+50 mm");
-static int32_t paddleZOffset(uint8_t player){
-  return Mechanical::AXIS_CENTER[2]-Mechanical::AXIS_CENTER[player==2?3:0]+(player==2?PADDLE_Z_OFFSET_J2_TENTHS:PADDLE_Z_OFFSET_J1_TENTHS)*8;
-}
+// Alignement balle / raquette sur Z : raquettes et pont partent de leurs butees MIN et partagent la meme zone
+// (Mechanical::COMMON_TRAVEL) -> aucune correction : la balle est en face de la raquette par construction.
+static int32_t paddleZOffset(uint8_t player){(void)player;return Mechanical::AXIS_CENTER[2]-Mechanical::AXIS_CENTER[player==2?3:0];}
 static int32_t paddleToBallZ(uint8_t player,int32_t paddle){return paddle+paddleZOffset(player);}
 static bool calibrationLoaded = false, calibrationRunning = false;
 static uint16_t sgThresholds[4] = {X_SGTHRS, Y_SGTHRS, Z_SGTHRS, E0_SGTHRS};
@@ -1190,6 +1190,10 @@ static void encoderTestTick() {
 
 // Décodage en quadrature : appelé à chaque changement de A ou de B ; ne produit un cran que sur 4 transitions valides
 // consécutives dans le même sens, donc un parasite sur une ligne (aller puis retour) s'annule.
+#ifndef ENCODER_EDGES
+#define ENCODER_EDGES 2
+#endif
+static_assert(ENCODER_EDGES==2||ENCODER_EDGES==4,"ENCODER_EDGES : 2 ou 4");
 static makers::QuadDecoder quadDecoder[2];
 
 static inline bool encoderMenuActive() {
@@ -1202,7 +1206,11 @@ static inline bool encoderMenuActive() {
 
 void handleEncoderJ1() {
   ++encoderIrq[0];
+#if ENCODER_EDGES == 2
+  const int8_t step = quadDecoder[0].updateA(digitalRead(J1_ENC_A) == HIGH, digitalRead(J1_ENC_B) == HIGH);
+#else
   const int8_t step = quadDecoder[0].update(digitalRead(J1_ENC_A) == HIGH, digitalRead(J1_ENC_B) == HIGH);
+#endif
   if (!step) return;
   const int direction = step * (settings.reverse[0] ? -1 : 1);
   encoderCount[0] += direction; encoderDirection[0] = direction;
@@ -1218,7 +1226,11 @@ void handleEncoderJ1() {
 
 void handleEncoderJ2() {
   ++encoderIrq[1];
+#if ENCODER_EDGES == 2
+  const int8_t step = quadDecoder[1].updateA(digitalRead(J2_ENC_A) == HIGH, digitalRead(J2_ENC_B) == HIGH);
+#else
   const int8_t step = quadDecoder[1].update(digitalRead(J2_ENC_A) == HIGH, digitalRead(J2_ENC_B) == HIGH);
+#endif
   if (!step) return;
   const int direction = step * (settings.reverse[1] ? -1 : 1);
   encoderCount[1] += direction; encoderDirection[1] = direction;
@@ -1448,19 +1460,27 @@ static bool paddleHit(bool left,int32_t impactZ,float&relative){
 // On verifie que la zone balayee par la balle (Z qui freine jusqu'a l'arret) et celle de la raquette (position
 // actuelle + deplacement possible avant l'arret net) restent separees d'au moins demi-raquette + demi-balle +
 // marge. Sinon pas de sortie : la balle reste sur la ligne (devant la raquette) et le point est donne.
-#ifndef RUNOUT_CLEAR_MM
-#define RUNOUT_CLEAR_MM 12
+#ifndef RUNOUT_GLIDE_SPEED
+#define RUNOUT_GLIDE_SPEED 48000 // sortie apres un arret sur la ligne : vitesse de jeu (plus de ralenti)
 #endif
-static bool runoutClear(bool right,float paddleExtraSweep){
+// Marge de securite de la sortie (mm) : 0 = retiree (balle validee a 7,5 m/s2). Le rate anticipe garde
+// toujours le test de contact reel (demi-raquette + demi-balle) pour ne jamais traverser une raquette qui peut frapper.
+#ifndef RUNOUT_CLEAR_MM
+#define RUNOUT_CLEAR_MM 0
+#endif
+static bool runoutClear(bool right,float paddleExtraSweep,float travelTime=0.f,bool zContinues=false){
   const float a=float(BALL_ACCEL),vz=stepEngine.ballAxisSpeed(1),hz=float(stepEngine.ballZHeading());
-  const float zNow=float(currentBallYSteps);
-  const float zEnd=fminf(fmaxf(zNow+hz*vz*vz/(2.f*a),float(stepEngine.lowerBound(2))),float(stepEngine.upperBound(2)));
-  const float bLo=fminf(zNow,zEnd),bHi=fmaxf(zNow,zEnd);
+  const float zNow=float(currentBallYSteps),lo=float(stepEngine.lowerBound(2)),hi=float(stepEngine.upperBound(2));
+  // Z freine (sortie avec Z arrete) ou continue sa diagonale pendant travelTime (sortie diagonale) : zone balayee.
+  const float run=zContinues?vz*travelTime+vz*vz/(2.f*a):vz*vz/(2.f*a);
+  float bLo=zNow,bHi=zNow;const float zFar=zNow+hz*run;
+  if(zFar>hi||zFar<lo){bLo=lo;bHi=hi;}   // rebond sur un bord possible pendant le trajet : zone entiere
+  else{bLo=fminf(zNow,zFar);bHi=fmaxf(zNow,zFar);}
   const uint8_t player=right?2:1;const unsigned axis=right?3:0;
   const float pos=float(paddleToBallZ(player,right?currentPosJ2:currentPosJ1)),v0=followers[axis].velocity;
   const float glide=v0*fabsf(v0)/(2.f*float(PADDLE_STOP_ACCEL));
   const float pLo=fminf(pos,pos+glide)-paddleExtraSweep,pHi=fmaxf(pos,pos+glide)+paddleExtraSweep;
-  const float tol=(SafePlay::paddleMm*.5f+SafePlay::ballMm*.5f+RUNOUT_CLEAR_MM)*80.f;
+  const float tol=(SafePlay::paddleMm*.5f+SafePlay::ballMm*.5f+RUNOUT_CLEAR_MM+(zContinues?5.f:0.f))*80.f; // diagonale : 5 mm de marge
   return bLo-pHi>tol||pLo-bHi>tol;
 }
 // Rate anticipe (effet de point table Atari) : juste avant que la balle commence a freiner sur la ligne de
@@ -1482,16 +1502,21 @@ static bool earlyMissCheck(){
   if(d<=0)return false;
   const float a=float(BALL_ACCEL),brake=vy*vy/(2.f*a);
   if(d>brake+EARLY_MISS_MARGIN_MM*80.f)return false;          // pas encore au point de freinage
-  earlyMissChecked=true;                                        // une seule evaluation par approche
+  // Reevalue a chaque tour pendant le freinage : des que le rate devient certain, la balle file sans s arreter.
   const float b=fminf(brake,d),t=(d-b)/vy+2.f*b/vy;              // temps jusqu'a la ligne (freinage compris)
   // Portee de la raquette si on la laissait libre jusqu'a la ligne (asservissement limite a PADDLE_ACCEL,
   // +20 %), vitesse actuelle comprise : la zone doit rester loin de la balle, sinon decision normale.
   const unsigned axis=right?3:0;const float v0=followers[axis].velocity;
   const float sweep=fabsf(v0)*t+.5f*1.2f*float(PADDLE_ACCEL)*t*t;
-  if(!runoutClear(right,sweep))return false;
   const int32_t endY=right?stepEngine.upperBound(1)-BALL_LINE_MARGIN:stepEngine.lowerBound(1)+BALL_LINE_MARGIN;
+  // Diagonale gardee seulement si tout le trajet jusqu'au fond (Z qui continue) reste loin de la raquette ;
+  // sinon sortie droite (Z freine sur place) si elle est sure ; sinon decision normale sur la ligne.
+  const float tEnd=t+fabsf(float(endY-line))/fmaxf(vy,2000.f);
+  const bool diag=runoutClear(right,sweep,tEnd,true);
+  if(!diag&&!runoutClear(right,sweep,0.f,false))return false;
   float cy,cz;ballAxisSpeeds(cy,cz);
-  if(!stepEngine.ballRunoutY(endY,fabsf(cy)))return false;
+  // Jamais plus vite que la vitesse actuelle : si la balle avait deja commence a freiner, elle ne re-accelere pas.
+  if(!stepEngine.ballRunoutY(endY,fminf(fabsf(cy),fmaxf(vy,2000.f)),!diag))return false;
   ballRunout=true;ballRunoutPlayer=uint8_t(right?1:2);ballRunoutSince=millis()|1;scoreNeedsUpdate=true;
   freezePaddles();                                              // raquettes arretees net tout de suite
   return true;
@@ -1561,7 +1586,11 @@ void updateBallPhysics() {
   {
     const int32_t endY=left?stepEngine.lowerBound(1)+BALL_LINE_MARGIN:stepEngine.upperBound(1)-BALL_LINE_MARGIN;
     float vy,vz;ballAxisSpeeds(vy,vz);
-    if(runoutClear(!left,0.f)&&stepEngine.ballRunoutY(endY,fabsf(vy))){
+    // Balle deja arretee sur la ligne : glissade lente jusqu'au fond (plus d'elan brutal a pleine vitesse).
+    const float glide=fminf(fabsf(vy),float(RUNOUT_GLIDE_SPEED));
+    const float tGlide=fabsf(float(endY-currentBallXSteps))/fmaxf(glide,2000.f)+glide/float(BALL_ACCEL);
+    const bool diag=runoutClear(!left,0.f,tGlide,true);   // diagonale seulement si elle ne croise pas la raquette
+    if((diag||RUNOUT_CLEAR_MM==0||runoutClear(!left,0.f))&&stepEngine.ballRunoutY(endY,glide,!diag)){
       ballRunout=true;ballRunoutPlayer=uint8_t(left?2:1);ballRunoutSince=millis()|1;freezePaddles();return;
     }
   }
@@ -1810,10 +1839,16 @@ void setup() {
   pinMode(J2_ENC_A, INPUT_PULLUP); pinMode(J2_ENC_B, INPUT_PULLUP);
   quadDecoder[0].reset(digitalRead(J1_ENC_A) == HIGH, digitalRead(J1_ENC_B) == HIGH);
   quadDecoder[1].reset(digitalRead(J2_ENC_A) == HIGH, digitalRead(J2_ENC_B) == HIGH);
+  // Codeurs : ENCODER_EDGES=2 -> interruptions sur A seulement (2 fois moins), =4 -> A et B (ancien comportement).
   attachInterrupt(digitalPinToInterrupt(J1_ENC_A), handleEncoderJ1, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(J1_ENC_B), handleEncoderJ1, CHANGE);
   attachInterrupt(digitalPinToInterrupt(J2_ENC_A), handleEncoderJ2, CHANGE);
+#if ENCODER_EDGES != 2
+  attachInterrupt(digitalPinToInterrupt(J1_ENC_B), handleEncoderJ1, CHANGE);
   attachInterrupt(digitalPinToInterrupt(J2_ENC_B), handleEncoderJ2, CHANGE);
+#endif
+  // Les codeurs (EXTI 4..15 : PB5, PA15, PB9, PD6) passent apres l'interruption des moteurs (TIM2, priorite 1) :
+  // une rafale de crans ne retarde plus jamais un pas moteur.
+  HAL_NVIC_SetPriority(EXTI4_15_IRQn, 3, 0);
 #ifdef MENU_TEST
   menuTestRun();   // ne revient jamais : banc de test du menu, sans moteur
 #endif
