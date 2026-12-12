@@ -1235,10 +1235,8 @@ void handleEncoderJ2() {
 // Difficulte de l'IA (Studio : 1 = Easy, 2 = Medium, 3 = Hard). Par niveau : erreur de visee maxi tiree au
 // hasard a chaque balle qui arrive (la raquette touche a +/-40 mm du centre), temps de reaction avant de
 // partir vers la balle, et vitesse maxi de la raquette en % de la vitesse validee.
-#ifndef AI_LEVEL
-#define AI_LEVEL 2
-#endif
-static_assert(AI_LEVEL>=1&&AI_LEVEL<=3,"AI_LEVEL : 1..3");
+static_assert(AI_LEVEL>=1&&AI_LEVEL<=3,"AI_LEVEL : 1..3"); // defini dans game_catalog.h (niveau propose au menu)
+static inline uint8_t aiLevelIndex(){const uint8_t l=gameMenu.level;return l>=1&&l<=3?uint8_t(l-1):uint8_t(AI_LEVEL-1);}
 namespace ai_level{
 constexpr int16_t ERROR_MM[3]={70,40,18};
 constexpr uint16_t REACTION_MS[3]={260,140,60};
@@ -1250,7 +1248,7 @@ void updateAI(){
 #ifdef SMASH_FILM
  float seconds=fminf(.05f,elapsed*.001f);long increment=long(SafePlay::paddleSpeedSteps*seconds);
 #else
- float seconds=fminf(.05f,elapsed*.001f);long increment=long(SafePlay::paddleSpeedSteps*seconds*ai_level::SPEED_PCT[AI_LEVEL-1]/100.f);
+ float seconds=fminf(.05f,elapsed*.001f);long increment=long(SafePlay::paddleSpeedSteps*seconds*ai_level::SPEED_PCT[aiLevelIndex()]/100.f);
 #endif
  for(unsigned player=1;player<=2;++player){if(!aiControls(currentMode,player))continue;
   float aim=ballY;bool incoming=player==1?ballSpeedX<0:ballSpeedX>0;
@@ -1263,11 +1261,11 @@ void updateAI(){
    wasIncoming[player]=incoming;if(incoming)aim+=errorMm[player]/TABLE_HEIGHT_MM*TABLE_HEIGHT;}
 #else
   {static bool wasIncoming[3]={};static float errorMm[3]={};static uint32_t incomingSince[3]={};
-   const int16_t e=ai_level::ERROR_MM[AI_LEVEL-1];
+   const int16_t e=ai_level::ERROR_MM[aiLevelIndex()];
    if(incoming&&!wasIncoming[player]){errorMm[player]=e?float(random(-e,e+1)):0.f;incomingSince[player]=millis();}
    wasIncoming[player]=incoming;
    if(incoming){
-     if(millis()-incomingSince[player]<ai_level::REACTION_MS[AI_LEVEL-1])continue; // pas encore reagi : la raquette garde sa cible
+     if(millis()-incomingSince[player]<ai_level::REACTION_MS[aiLevelIndex()])continue; // pas encore reagi : la raquette garde sa cible
      aim+=errorMm[player]/TABLE_HEIGHT_MM*TABLE_HEIGHT;
    }}
 #endif

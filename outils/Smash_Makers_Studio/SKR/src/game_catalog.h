@@ -13,7 +13,7 @@ inline const Profile&profile(Game game){
   {"SMASH HOCKEY",10520,180000,40,0,0,0},
 #ifdef SMASH_FILM
   // Firmware FILM : l'horloge (22,28 s) arrive apres 3 s de jeu au lieu de 29,7 s, puis le monde s'inverse 8 s.
-  // Sinon une partie en 2 points finit avant et on ne voit jamais l'inversion. Le jeu normal n'est pas modifie.
+  // Sinon une partie en 3 points finit avant et on ne voit jamais l'inversion. Le jeu normal n'est pas modifie.
   {"STRANGE MAKERS",53480,0,100,3000+22280+8000,8000,22280}
 #else
   {"STRANGE MAKERS",53480,0,100,60000,8000,22280}
@@ -22,19 +22,29 @@ inline const Profile&profile(Game game){
  return profiles[game<GAME_COUNT?game:SMASH];
 }
 enum Action:uint8_t {NONE,SHOW_MENU,SHOW_PLAYERS,START_MATCH};
+#ifndef AI_LEVEL
+#define AI_LEVEL 2   // niveau propose par defaut (Studio) : 1 Easy, 2 Medium, 3 Hard
+#endif
 struct Selector {
  Game selected=SMASH,active=SMASH;Menu stage=CHOOSE_GAME;uint32_t since=0;
  // Player mode values match game_modes.h: 1=solo J1, 2=duel, 3=solo J2.
  uint8_t players=1;
+ // Solo contre l'IA : apres le choix SOLO J1 / SOLO J2, un ecran de difficulte (codeur ou MODE = niveau,
+ // bouton du joueur = depart). Le niveau reste choisi pour les parties suivantes.
+ uint8_t level=AI_LEVEL;bool choosingLevel=false;
  Action input(bool mode,bool j1,bool j2,uint32_t now,int8_t dir=1){
   if(stage==CHOOSE_GAME){
    if(mode){selected=Game((selected+(dir<0?GAME_COUNT-1:1))%GAME_COUNT);since=now;return SHOW_MENU;}
    if(j1||j2){stage=CHOOSE_PLAYERS;since=now;return SHOW_PLAYERS;}
+  }else if(stage==CHOOSE_PLAYERS&&choosingLevel){
+   if(mode){level=dir<0?(level==1?3:level-1):(level==3?1:level+1);since=now;return SHOW_PLAYERS;}
+   if((players==1&&j1)||(players==3&&j2)){choosingLevel=false;active=selected;stage=INTRO;since=now;return START_MATCH;}
   }else if(stage==CHOOSE_PLAYERS){
    if(mode){players=dir<0?(players==1?2:players==2?3:1):(players==1?3:players==3?2:1);since=now;return SHOW_PLAYERS;}
-   if((players==1&&j1)||(players==3&&j2)||(players==2&&(j1||j2))){active=selected;stage=INTRO;since=now;return START_MATCH;}
+   if((players==1&&j1)||(players==3&&j2)){choosingLevel=true;since=now;return SHOW_PLAYERS;}
+   if(players==2&&(j1||j2)){active=selected;stage=INTRO;since=now;return START_MATCH;}
   }else if(stage==RESULTS){
-   if(mode){stage=CHOOSE_GAME;since=now;return SHOW_MENU;}
+   if(mode){stage=CHOOSE_GAME;choosingLevel=false;since=now;return SHOW_MENU;}
    if((players==1&&j1)||(players==3&&j2)||(players==2&&(j1||j2))){stage=INTRO;since=now;return START_MATCH;}
   }
   return NONE;

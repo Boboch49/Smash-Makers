@@ -38,7 +38,7 @@ $script:Cfg = [ordered]@{
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
   ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
-  matchTarget = 11; setsToWin = 2; aiLevel = 2
+  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
@@ -128,7 +128,7 @@ function Get-SkrFlags {
   "-DFORCE_Z_SPREADCYCLE=$([int]$c.forceZSpreadCycle) " +
   "-DSG_CONTACT_PCT_X=$([int]$c.sgPctX) -DSG_CONTACT_PCT_Y=$([int]$c.sgPctY) -DSG_CONTACT_PCT_Z=$([int]$c.sgPctZ) -DSG_CONTACT_PCT_E0=$([int]$c.sgPctE0) " +
   "-DBALL_Y_MAX_STEPS=$([int]$c.ballYSteps) -DBALL_Z_MAX_STEPS=$([int]$c.ballZSteps) -DPADDLE_SPEED_STEPS=$([int]$c.paddleSteps) " +
-  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) " +
+  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) -DBALL_RETURN_SPEED=$([int][math]::Round([double]$c.ballReturnCms * 800)) -DBALL_RETURN_ACCEL=$([int][math]::Round([double]$c.ballReturnAccel * 80000)) -DPADDLE_ACCEL=$([int][math]::Round([double]$c.paddleAccelMs2 * 80000)) -DPADDLE_JERK=$([int][math]::Round([double]$c.paddleAccelMs2 * 8000000)) -DPADDLE_GAIN_X10=$([int][math]::Round([double]$c.paddleGain * 10)) -DPOINT_RECENTER=$([int]$c.pointRecenter) " +
   "-DBALL_SPEED_STEPS=$(([math]::Sqrt([double]$c.ballYSteps * [double]$c.ballYSteps + [double]$c.ballZSteps * [double]$c.ballZSteps)).ToString('0.00', $inv))f" + " " + (Get-LedFlags)
 }
 function Get-EspFlags { "-DAUDIO_MASTER_VOLUME=$($script:Cfg.audioMaster) -DAUDIO_CODEC_VOLUME=$($script:Cfg.audioCodec)" }
@@ -334,7 +334,20 @@ foreach ($k in @('ai_level1', 'ai_level2', 'ai_level3')) { [void]$cmbAiLevel.Ite
 $cmbAiLevel.SelectedIndex = [math]::Min(2, [math]::Max(0, [int]$script:Cfg.aiLevel - 1))
 $tR.Controls.Add($cmbAiLevel)
 New-Label $tR (T 'lbl_ailevelnote') 10 1050 900 36 | Out-Null
-$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1100)
+New-Label $tR (T 'sec_ballreturn') 10 1096 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tR (T 'lbl_ballreturnspeed') 10 1122 330 | Out-Null
+$nBallReturnSpeed = New-Num $tR 345 1120 10 60 0 $script:Cfg.ballReturnCms
+New-Label $tR (T 'lbl_ballreturnaccel') 450 1122 200 | Out-Null
+$nBallReturnAccel = New-Num $tR 655 1120 1 7.5 1 $script:Cfg.ballReturnAccel
+New-Label $tR (T 'lbl_ballreturnnote') 10 1150 900 36 | Out-Null
+New-Label $tR (T 'sec_paddles') 10 1196 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tR (T 'lbl_paddleaccel') 10 1222 330 | Out-Null
+$nPaddleAccel = New-Num $tR 345 1220 0.5 7.5 2 $script:Cfg.paddleAccelMs2
+New-Label $tR (T 'lbl_paddlegain') 450 1222 200 | Out-Null
+$nPaddleGain = New-Num $tR 655 1220 6 15 1 $script:Cfg.paddleGain
+$cPointRecenter = New-Chk $tR (T 'chk_pointrecenter') 10 1250 600 ([int]$script:Cfg.pointRecenter -eq 1)
+New-Label $tR (T 'lbl_paddlenote') 10 1278 900 36 | Out-Null
+$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1330)
 
 # ---------------- onglet Son ESP32 ----------------
 $tS = New-Tab (T 'tab_sound')
@@ -363,6 +376,8 @@ function Read-UiToCfg {
   $c.sgPctX = [int]$nSgPctX.Value; $c.sgPctY = [int]$nSgPctY.Value; $c.sgPctZ = [int]$nSgPctZ.Value; $c.sgPctE0 = [int]$nSgPctE0.Value
   $c.matchTarget = [int]$nTarget.Value; $c.setsToWin = [int]$nSets.Value
   $c.aiLevel = [int]$cmbAiLevel.SelectedIndex + 1
+  $c.ballReturnCms = [double]$nBallReturnSpeed.Value; $c.ballReturnAccel = [double]$nBallReturnAccel.Value
+  $c.paddleAccelMs2 = [double]$nPaddleAccel.Value; $c.paddleGain = [double]$nPaddleGain.Value; $c.pointRecenter = [int]$cPointRecenter.Checked
   $c.audioMaster = [int]$nAudM.Value; $c.audioCodec = [int]$nAudC.Value
   if ($cEspSd) { $c.espSd = [int]$cEspSd.Checked }
   Save-Cfg
@@ -1480,7 +1495,7 @@ New-Label $tF (T 'lbl_espnote') 340 72 600 40 | Out-Null
 $cEspSd = New-Chk $tF (T 'chk_espsd') 10 150 900 ([int]$script:Cfg.espSd -eq 1)
 $btnEspCopy = New-Btn $tF (T 'btn_espcopy') 10 180 420 34 { Do-CopyEspSd }
 New-Label $tF (T 'lbl_espsd') 440 178 480 40 | Out-Null
-# Firmware de demonstration pour filmer : IA contre IA, partie en 2 points (skr_film). Le jeu n'est pas modifie.
+# Firmware de demonstration pour filmer : IA contre IA, partie en 3 points (skr_film). Le jeu n'est pas modifie.
 New-Btn $tF (T 'btn_film') 10 228 420 34 { Start-Build $script:SkrDir 'skr_film' 'FILM_IA_contre_IA' 'SKR' '' } | Out-Null
 New-Label $tF (T 'lbl_film') 440 226 520 40 | Out-Null
 # Jeu joue par les deux IA dans le firmware FILM (FILM_GAME).

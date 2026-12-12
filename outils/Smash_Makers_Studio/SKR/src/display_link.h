@@ -45,7 +45,7 @@ static smash_link::State remoteSnapshot(uint32_t now) {
   s.sets1=match.sets[0];s.sets2=match.sets[1];s.server=gameServer();s.firstServer=match.firstServer();s.setIndex=match.setIndex;s.setsToWin=MATCH_SETS_TO_WIN;s.target=MATCH_TARGET;s.rally=rallyHits;
   s.flags=(faultLatched?smash_link::FAULT:0)|(paused?smash_link::PAUSED:0)|(referenceValid?smash_link::REFERENCED:0)|(waitingServe?smash_link::WAIT_SERVE:0)|(matchOver?smash_link::MATCH_OVER:0)|(thermal.warning()?smash_link::THERMAL:0)|(thermal.critical?smash_link::HOT:0)|(thermal.communicationFault?smash_link::TMC_FAULT:0)|(ballRepositioning?smash_link::REPOSITION:0)|(remoteMenu?smash_link::SERVICE:0)|(awaitingArm?smash_link::NEEDS_ARM:0)|(match.betweenSets?smash_link::SET_OVER:0)|((match.matchPoint(1)||match.matchPoint(2))?smash_link::MATCH_POINT:0)|((match.setPoint(1)||match.setPoint(2))?smash_link::SET_POINT:0);
   s.hockeyCue=hockeyCue;s.hockeyAt=hockeyCueAt;
-  s.game=gameMenu.active;s.selectedGame=gameMenu.selected;s.menu=gameMenu.stage;s.menuAt=gameMenu.since;
+  s.game=gameMenu.active;s.selectedGame=gameMenu.selected;s.menu=gameMenu.stage;s.menuAt=gameMenu.since;s.aiLevel=gameMenu.choosingLevel?gameMenu.level:0;
   s.remainingSeconds=gameSession.secondsLeft();s.gameEvent=(gameMenu.stage==makers::PLAYING&&!paused&&!faultLatched&&!waitingServe)?gameSession.event():0;s.worldAge=s.gameEvent?gameSession.eventAge():0;
   if(gameMenu.active==makers::HOCKEY)s.flags&=~(smash_link::MATCH_POINT|smash_link::SET_POINT);
   s.session=displayPeer.session;s.time=now;s.eventAt=remoteEventAt;s.epoch=displayPeer.epoch;s.phase=displayPeer.phase;s.offset=displayPeer.offset;s.ackSeq=displayPeer.ackSeq;s.phaseAt=visualPhaseAt;

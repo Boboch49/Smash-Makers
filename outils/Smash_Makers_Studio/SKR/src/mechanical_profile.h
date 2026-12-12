@@ -69,6 +69,28 @@ static_assert(BALL_Z_MICROSTEPS==8||BALL_Z_MICROSTEPS==16,"BALL_Z_MICROSTEPS : 8
 #ifndef PADDLE_ACCEL
 #define PADDLE_ACCEL 60000
 #endif
+// Reactivite des raquettes (gain du suivi x10) : 60 = d'origine. Plus haut = la raquette colle plus au codeur
+// (retard = vitesse / gain). Simule sans depassement jusqu'a 150 avec jerk = 100 x acceleration.
+#ifndef PADDLE_GAIN_X10
+#define PADDLE_GAIN_X10 60
+#endif
+static_assert(PADDLE_ACCEL>=40000&&PADDLE_ACCEL<=600000&&PADDLE_GAIN_X10>=60&&PADDLE_GAIN_X10<=150,"Raquettes : 0,5..7,5 m/s2, reactivite 6..15");
+// Recentrage des deux raquettes apres un point (1 = oui, 0 = elles restent ou elles se sont arretees).
+#ifndef POINT_RECENTER
+#define POINT_RECENTER 1
+#endif
+// Retour de la balle devant la raquette apres un point (et au centre) : plus rapide qu'avant (22000 pas/s a
+// 0,3 m/s2, ~2 s pour 10 cm), sous les valeurs validees au test de vitesse (60 cm/s, 7,5 m/s2).
+#ifndef BALL_RETURN_SPEED
+#define BALL_RETURN_SPEED 40000   // 50 cm/s
+#endif
+#ifndef BALL_RETURN_ACCEL
+#define BALL_RETURN_ACCEL 480000  // 6 m/s2
+#endif
+static_assert(BALL_RETURN_SPEED>=8000&&BALL_RETURN_SPEED<=48000&&BALL_RETURN_ACCEL>=80000&&BALL_RETURN_ACCEL<=600000,"Retour de balle : 10..60 cm/s, 1..7,5 m/s2");
+#ifndef BALL_RETURN_JERK
+#define BALL_RETURN_JERK 20000000
+#endif
 #ifndef PADDLE_JERK
 #define PADDLE_JERK 800000
 #endif

@@ -245,10 +245,10 @@ Les ressources audio et graphiques provenant de tiers restent soumises à leurs 
 
 Pour éviter d'installer PlatformIO et de taper des commandes, un outil Windows (PowerShell, pas d'installation) réunit réglages, compilation et mise à jour des deux cartes : [outils/Smash_Makers_Studio/](outils/Smash_Makers_Studio/).
 
-- **Réglages SKR** : sensibilité des raquettes, vitesses, accélération, points par set, recul de la ligne de frappe J1 / J2, difficulté de l'IA (Easy / Medium / Hard) — sans toucher au code.
+- **Réglages SKR** : sensibilité des raquettes, vitesses, accélération, points par set, recul de la ligne de frappe J1 / J2, difficulté de l'IA (Easy / Medium / Hard, aussi choisie au menu avant chaque partie solo), retour de la balle, réactivité des raquettes — sans toucher au code.
 - **Couleurs LED** : fond, couleurs des frappes et des rebonds, effets et durées pour Smash Makers, Smash Hockey et Strange Makers.
 - **Debug** : console série en direct pendant le jeu (agrandissable), journal enregistré automatiquement.
-- **Jeu final** : jeu SKR, firmware ESP32 et firmware FILM IA contre IA (partie en 2 points, choix du jeu).
+- **Jeu final** : jeu SKR, firmware ESP32 et firmware FILM IA contre IA (partie en 3 points, choix du jeu).
 - **ESP32-S3** : compilation et upload USB, avec une variante *mise à jour par carte SD* (voir ci-dessous).
 - **Carte SD** : récupère les médias du jeu (dossier `carte_sd` local, sinon téléchargés depuis ce dépôt) et peut réécrire la SD automatiquement après chaque compilation ESP32 (option à cocher, réservée aux lecteurs amovibles).
 - **Interface en 10 langues** (fr, en, es, de, it, pt, nl, pl, tr, ru).

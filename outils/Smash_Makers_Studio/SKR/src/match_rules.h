@@ -1,10 +1,10 @@
 #pragma once
 #include <stdint.h>
-// Firmware skr_film (IA contre IA pour filmer) : partie rapide en 2 points, 1 set, quels que soient les reglages du Studio.
+// Firmware skr_film (IA contre IA pour filmer) : partie rapide en 3 points, 1 set, quels que soient les reglages du Studio.
 #ifdef SMASH_FILM
 #undef MATCH_TARGET
 #undef MATCH_SETS_TO_WIN
-#define MATCH_TARGET 2
+#define MATCH_TARGET 3
 #define MATCH_SETS_TO_WIN 1
 #ifndef FILM_GAME
 #define FILM_GAME 0
