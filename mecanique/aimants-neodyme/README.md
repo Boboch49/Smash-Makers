@@ -50,3 +50,16 @@ STEP et STL de chaque pièce :
 ![Coulisseau AM24 coupe](images/AM24_coulisseau_coupe.png)
 
 © 2026 Cédric Boboch — plans et documentation sous licence CC BY-NC-SA 4.0 (usage non commercial uniquement). Voir [LICENSE.md](../../LICENSE.md) et [droits et précautions](../../documentation/DROITS_ET_PRECAUTIONS.md).
+
+### Variante conseillée par Márk Polák
+
+Márk Polák (qui a aidé pour le code de trajectoire) utilise sur sa table un principe différent : **un gros aimant dessous, un aimant fin dessus**.
+
+| Emplacement | Aimant | Grade |
+|---|---|---|
+| Sous la surface de jeu (chariot) | **10 × 10 × 10 mm** | N38 |
+| Sur la surface de jeu (raquettes, balle) | **10 × 10 × 2 mm** | N38 |
+
+Ses explications : les éléments du dessus doivent rester **légers** ; il utilise du N38 parce que le N52 n'était pas disponible dans ces dimensions.
+
+Intérêt : la force d'attraction vient surtout du gros aimant du dessous, ce qui permet un aimant fin et léger dans la pièce de jeu (moins d'inertie dans les rebonds et les accélérations, moins de frottement). Non encore essayé sur Smash Makers : test de traction à l'entrefer réel avant de coller.

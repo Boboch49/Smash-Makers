@@ -109,6 +109,19 @@ Prix relevés le 29/11/2026, susceptibles de changer.
 
 ![Cavités de la balle](mecanique/aimants-neodyme/images/balle_cavites_4x8x8x4.png)
 
+### Variante conseillée par Márk Polák
+
+Márk Polák (qui a aidé pour le code de trajectoire) utilise sur sa table un principe différent : **un gros aimant dessous, un aimant fin dessus**.
+
+| Emplacement | Aimant | Grade |
+|---|---|---|
+| Sous la surface de jeu (chariot) | **10 × 10 × 10 mm** | N38 |
+| Sur la surface de jeu (raquettes, balle) | **10 × 10 × 2 mm** | N38 |
+
+Ses explications : les éléments du dessus doivent rester **légers** ; il utilise du N38 parce que le N52 n'était pas disponible dans ces dimensions.
+
+Intérêt : la force d'attraction vient surtout du gros aimant du dessous, ce qui permet un aimant fin et léger dans la pièce de jeu (moins d'inertie dans les rebonds et les accélérations, moins de frottement). Non encore essayé sur Smash Makers : test de traction à l'entrefer réel avant de coller.
+
 ➡️ [Fichiers STEP/STL, images et détails](mecanique/aimants-neodyme/)
 
 **Meuble :** la table basse en MDF est usinée à la CNC. Plan coté, macro FreeCAD, fichiers DXF, imbrication et vues éclatées sont dans [`meuble-table-basse/`](meuble-table-basse/) (pas encore fabriquée ; points à confirmer listés dans le dossier).
