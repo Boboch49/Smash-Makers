@@ -120,6 +120,8 @@ Márk Polák (qui a aidé pour le code de trajectoire) utilise sur sa table un p
 
 Ses explications : les éléments du dessus doivent rester **légers** ; il utilise du N38 parce que le N52 n'était pas disponible dans ces dimensions.
 
+Dimensions de ses pièces : **balle de 21 mm** et **raquettes de 61 mm** (au lieu de 20 et 60 mm sur Smash Makers). Il a dû les agrandir un peu pour loger les aimants : selon lui, le plus difficile a été de trouver la bonne position des aimants.
+
 Intérêt : la force d'attraction vient surtout du gros aimant du dessous, ce qui permet un aimant fin et léger dans la balle (moins d'inertie dans les rebonds et les accélérations, moins de frottement). Non encore essayé sur Smash Makers : test de traction à l'entrefer réel avant de coller.
 
 ➡️ [Fichiers STEP/STL, images et détails](mecanique/aimants-neodyme/)
