@@ -252,7 +252,6 @@ Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). Les resso
 
 *Mesures pendant de vraies parties, ligne `VIVANT` de l'onglet Debug (11/12/2026). English version: [SKR_CPU_load_comparison.png](media/images/SKR_CPU_load_comparison.png).*
 
-> ⚠️ La présence d'un firmware ne prouve pas qu'il a été testé sur le matériel réel. Code sous licence PolyForm Noncommercial 1.0.0 ; les fichiers de tiers (cœur et variante STM32) gardent leurs licences d'origine.
 
 Les ressources audio et graphiques provenant de tiers restent soumises à leurs propres droits, y compris lorsqu'elles sont intégrées dans un fichier source ESP32.
 
