@@ -1,6 +1,6 @@
 # 🧲 Aimants néodyme — raquettes et balle
 
-Version du **29/11/2026**. Les aimants sont placés **sous la plaque de verre de 4 mm** (porte-aimants fixés au chariot) et **dans les pièces de jeu** posées sur le verre : ils s'attirent à travers le verre.
+Version du **29/11/2026**. Les aimants sont placés **sous la plaque d'aluminium composite de 3 mm** (remplace le verre de 4 mm ; porte-aimants fixés au chariot) et **dans les pièces de jeu** posées sur la plaque : ils s'attirent à travers elle.
 
 > ⚠️ **Statut : à valider.** Les pièces sont modélisées et mesurées sur les fichiers, mais **pas encore imprimées ni essayées**. Les forces ci-dessous viennent d'un modèle simplifié, à confirmer par un test de traction.
 
@@ -13,7 +13,7 @@ Version du **29/11/2026**. Les aimants sont placés **sous la plaque de verre de
 
 AM23 (capot) et AM07 (bride amovible) sont inchangés. Les deux côtés d'une paire doivent recevoir les mêmes aimants, **face à face avec les pôles opposés** : deux aimants face à face doivent s'attirer. Marquer les pôles avant collage.
 
-Compléments prévus au montage : feutre adhésif de 1 mm côté verre (ou ruban PTFE de 0,13 mm).
+Compléments prévus au montage : feutre adhésif de 1 mm côté plaque (ou ruban PTFE de 0,13 mm).
 
 ## Aimants à commander
 
@@ -33,7 +33,7 @@ Prix relevés le 29/11/2026, susceptibles de changer.
 | Raquette, 2 × 15×8×5 | ≈ 7,4 N | ≈ 4,5 N (sens long), ≈ 3,3 N (sens court) |
 | Balle, 4 × 8×8×4 en damier | ≈ 3,8 N | ≈ 2,2 N |
 
-Modèle de charges magnétiques en surface, approximatif. Critère de validation : force de traction ≥ 3 × (masse × accélération) en comptant le frottement. **Test de traction à l'entrefer réel** (verre 4 mm + feutre ou PTFE) avant de coller.
+Modèle de charges magnétiques en surface, approximatif. Critère de validation : force de traction ≥ 3 × (masse × accélération) en comptant le frottement. **Test de traction à l'entrefer réel** (alu composite 3 mm + feutre ou PTFE) avant de coller.
 
 ## Fichiers
 
