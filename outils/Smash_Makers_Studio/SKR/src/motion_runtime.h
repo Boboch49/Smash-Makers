@@ -136,7 +136,7 @@ static void motionControlTick(bool encoderMode) {
       if (stepEngine.ballActive()) ballReturn.initialized = false;
       else if (!ballReturn.initialized)
         ballReturn.begin(currentBallXSteps, currentBallYSteps, goalX, goalY,
-          fminf(waitingServe&&paddleServeAttached?10000.f:settings.speed * 0.8f,SafePlay::maxSpeedMm*80), settings.acceleration * 0.8f, settings.jerk * 0.8f);
+          float(BALL_RETURN_SPEED)*.8f, float(BALL_RETURN_ACCEL)*.5f, float(BALL_RETURN_JERK)*.5f);
       float point[2] = {float(currentBallXSteps), float(currentBallYSteps)}, speed[2] = {0, 0};
       if (ballReturn.initialized) ballReturn.advance(dt, point, speed);
       target[1] = point[0]; target[2] = point[1]; feedforward[1] = speed[0]; feedforward[2] = speed[1];
@@ -170,12 +170,15 @@ static void motionControlTick(bool encoderMode) {
     float remaining=dt;float startFeedforward=followers[axis].feedforwardInitialized?followers[axis].previousFeedforward:0;
     while(remaining>0.000001f){float part=fminf(.004f,remaining);remaining-=part;
     if(!encoderMode&&(axis==1||axis==2))rate[axis]=followers[axis].updateCoordinated(positions[axis],target[axis],startFeedforward+(feedforward[axis]-startFeedforward)*(dt-remaining)/dt,part,
-      fminf(maximum,SafePlay::maxSpeedMm*80),settings.acceleration,settings.jerk,low,high);
+      ballRepositioning?float(BALL_RETURN_SPEED):fminf(maximum,SafePlay::maxSpeedMm*80),
+      ballRepositioning?float(BALL_RETURN_ACCEL):float(settings.acceleration),ballRepositioning?float(BALL_RETURN_JERK):float(settings.jerk),low,high,
+      ballRepositioning?25.f:4.f,ballRepositioning?100.f:16.f,ballRepositioning?.5f:1.f);
     else rate[axis] = followers[axis].update(positions[axis], target[axis], feedforward[axis], part,
       ((!encoderMode&&(axis==0||axis==3))?((stepEngine.serveFollowMode&&axis==stepEngine.serveOwner)?fminf(SafePlay::paddleSpeedSteps,float(Mechanical::AXIS_MAX_SPEED[2])):SafePlay::paddleSpeedSteps):fminf(fminf(maximum,Mechanical::AXIS_MAX_SPEED[axis]),(!encoderMode&&(axis==1||axis==2))?SafePlay::maxSpeedMm*80:maximum)),
       // Raquettes : acceleration propre (PADDLE_ACCEL, 0,75 m/s2 validee) au lieu de celle de la balle (0,3 m/s2).
       (!encoderMode&&(axis==0||axis==3))?float(PADDLE_ACCEL):float(settings.acceleration),
-      (!encoderMode&&(axis==0||axis==3))?float(PADDLE_JERK):float(settings.jerk), low, high);
+      (!encoderMode&&(axis==0||axis==3))?float(PADDLE_JERK):float(settings.jerk), low, high,
+      (!encoderMode&&(axis==0||axis==3))?float(PADDLE_GAIN_X10)*.1f:6.0f);
     }
   }
   if(!encoderMode){

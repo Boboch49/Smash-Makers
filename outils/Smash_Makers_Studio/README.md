@@ -12,7 +12,7 @@ Double-clic sur `Lancer_Studio.bat`. Au premier lancement, PlatformIO est instal
 
 ## Onglets
 
-- **Réglages SKR** : codeurs, vitesses (jusqu'à 50000 pas/s), longueurs de table, partie, courants, recul de la ligne de frappe J1 / J2, difficulté de l'IA (Easy / Medium / Hard : visée, temps de réaction et vitesse de la raquette).
+- **Réglages SKR** : codeurs, vitesses (jusqu'à 50000 pas/s), longueurs de table, partie, courants, recul de la ligne de frappe J1 / J2, difficulté de l'IA proposée au menu (Easy / Medium / Hard : visée, temps de réaction et vitesse de la raquette), vitesse et accélération du retour de la balle après un point, accélération et réactivité des raquettes, recentrage des raquettes après un point (désactivable pour les essais).
 - **Son / ESP32** : volumes.
 - **Couleurs LED** : pour Smash Makers, Smash Hockey et Strange Makers, fond (thème d'origine, couleur fixe, respiration, vague), couleurs des frappes J1 / J2 et des rebonds, effet à chaque frappe (vague depuis l'impact, flash, éclat), durée, largeur et effet des points (dont un flash blanc de tout le contour). Le rebond sur un bord part de la vraie position de la balle.
 - **Debug** : console série en direct avec la carte pendant le jeu, bouton « Agrandir la console », journal enregistré automatiquement dans `Sorties/journal_debug_<date>.txt`.
@@ -20,13 +20,17 @@ Double-clic sur `Lancer_Studio.bat`. Au premier lancement, PlatformIO est instal
 - **Test vitesse** (firmware `skr_speed`) : vitesse maximale par axe avec contrôle des pas perdus.
 - **Test rebonds** (firmware `skr_rebond`) : la balle rebondit sur Y et Z en même temps, chaque axe freinant puis repartant à sa propre accélération.
 - **Test course** (firmware du jeu) : mesure la course réelle de chaque axe, de la butée MIN à la butée MAX (StallGuard), et la recopie dans Réglages SKR en un clic. Les raquettes vont d'abord au centre et le pont en butée basse, pour que la balle ne les croise jamais. Réglage du placement balle / raquette **en direct** : la balle se place devant J1 ou J2, le recul de chaque côté s'ajuste et la balle bouge tout de suite, puis les valeurs sont enregistrées dans Réglages SKR.
-- **Jeu final** : jeu SKR (`skr_smash`), firmware ESP32, et firmware FILM IA contre IA (`skr_film`, partie en 2 points, choix du jeu).
+- **Jeu final** : jeu SKR (`skr_smash`), firmware ESP32, et firmware FILM IA contre IA (`skr_film`, partie en 3 points, choix du jeu).
 
 Les firmwares de test ne modifient pas le jeu : après les essais, recompiler le jeu depuis l'onglet « Jeu final ».
 
 ## Effet de point
 
 Quand une raquette est ratée, la balle file jusqu'au fond du terrain derrière la raquette, reste posée un instant, puis revient devant la raquette qui sert. Si le raté est certain avant même que la balle commence à freiner, elle passe la raquette sans s'arrêter sur la ligne de frappe. Les raquettes s'arrêtent net. Par sécurité, la sortie n'a lieu que si la balle ne peut pas toucher le flanc d'une raquette ; sinon la balle reste sur la ligne. Plus il y a de place entre la ligne de frappe et les butées Y, plus l'effet est visible (régler alors le recul J1 / J2 de la même valeur et mesurer la course Y dans *Test course*).
+
+## Difficulté au menu
+
+En solo contre l'IA, après le choix SOLO J1 / SOLO J2, l'afficheur propose **EASY / MEDIUM / HARD** : le joueur tourne son codeur (ou MODE) pour changer de niveau, puis appuie sur son bouton pour lancer la partie. Nécessite le jeu SKR **et** le firmware ESP32 à jour (le niveau passe dans la liaison entre les deux cartes).
 
 ## Centre réel du terrain
 

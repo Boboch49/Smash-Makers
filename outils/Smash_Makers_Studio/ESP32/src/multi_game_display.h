@@ -16,6 +16,16 @@ static void gameMenuScreen(const State&s,uint32_t now){
  }
  (void)now;
 }
+// Choix de la difficulte (solo contre l'IA) : codeur du joueur (ou MODE) = niveau, son bouton = depart.
+static void aiLevelScreen(const State&s){
+ static const char*const names[3]={"< EASY >","< MEDIUM >","< HARD >"};
+ static const uint16_t colours[3]={0x07E0,0xFD20,0xF800};
+ const uint8_t l=s.aiLevel>=1&&s.aiLevel<=3?s.aiLevel-1:1;
+ panel->fillScreen(0);panel->drawRect(0,0,128,32,colours[l]);
+ label(s.selectedMode==3?"J2 CONTRE IA":"J1 CONTRE IA",2,gameColour(s.selectedGame));
+ label(names[l],12,colours[l]);
+ label(s.selectedMode==3?"TOURNER > J2 GO":"TOURNER > J1 GO",23,WHITE);
+}
 static void gameIntro(const State&s,uint32_t age){
  if(s.game==makers::SMASH){frame(accueil,age);return;}
  panel->fillScreen(0);uint16_t c=gameColour(s.game);
@@ -52,6 +62,7 @@ static void themedScore(const State&s,Scene scene,uint32_t now){
 }
 static bool multiGameDisplay(const State&s,Scene scene,uint32_t now){
  if(s.app!=0||s.phase!=RUN||scene==SECURITY||scene==HEAT||scene==REFERENCE||scene==LOST)return false;
+ if(s.menu==makers::CHOOSE_PLAYERS&&s.aiLevel){aiLevelScreen(s);return true;}  // avant l'ecran Hockey
  const bool hockeySelected=s.menu==makers::CHOOSE_PLAYERS?s.selectedGame==makers::HOCKEY:s.game==makers::HOCKEY;
  if(scene==PAUSE){if(hockeySelected)return hockeyDisplay(s,now);return false;}
  if(s.menu!=makers::CHOOSE_GAME&&hockeySelected)return hockeyDisplay(s,now);

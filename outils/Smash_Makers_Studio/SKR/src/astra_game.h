@@ -47,7 +47,9 @@ static void astraTick(){
   if(!pointRecenterArmed||resting)restEndedAt=0;else if(!restEndedAt)restEndedAt=now|1;
   const bool ballBehind=currentBallXSteps<SafePlay::reboundInsetSteps(1)-40||currentBallXSteps>BALL_RANGE_X_STEPS-SafePlay::reboundInsetSteps(2)+40;
   if(pointRecenterArmed&&!resting&&(!ballBehind||uint32_t(now-restEndedAt)>4000)){
-    noInterrupts();targetPosJ1=paddleTravel[0]/2;targetPosJ2=paddleTravel[1]/2;pointRecenterArmed=false;interrupts();
+    // Fin de match ou de set : toujours au centre. Point simple : selon le reglage du Studio (POINT_RECENTER).
+    if(POINT_RECENTER||matchOver||match.betweenSets){noInterrupts();targetPosJ1=paddleTravel[0]/2;targetPosJ2=paddleTravel[1]/2;pointRecenterArmed=false;interrupts();}
+    else pointRecenterArmed=false; // test : les raquettes restent ou elles se sont arretees
   }
   if(pointRecentering&&!pointHoldUntil&&!pointRecenterArmed){
     if(!pointRecenterSince)pointRecenterSince=now;
