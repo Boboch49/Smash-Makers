@@ -146,6 +146,8 @@ Une table basse en MDF de 1320 × 1040 × 480 mm accueille la mécanique, à la 
 
 ➡️ [Dossier du meuble](meuble-table-basse/)
 
+📋 **Nomenclature du matériel** (électronique, moteurs, châssis, visserie, plateau, aimants, éclairage) : [documentation/NOMENCLATURE.md](documentation/NOMENCLATURE.md) — version Word modifiable : [Nomenclature_Smash_Makers.docx](documentation/Nomenclature_Smash_Makers.docx).
+
 ## 🌈 Matrices LED et électronique
 
 - **Deux matrices LED HUB75 P2.5 de 64 × 32**, disposées horizontalement : affichage **128 × 32 pixels**.
