@@ -83,14 +83,14 @@ Smash-Makers est un jeu d'arcade électromécanique avec des raquettes et une ba
 
 ### 🧲 Système magnétique (29/11/2026)
 
-Les raquettes et la balle glissent **sur une plaque de verre de 4 mm** et sont entraînées par des **aimants néodyme placés dessous**, qui s'attirent à travers le verre.
+Les raquettes et la balle glissent **sur une plaque d'aluminium composite de 3 mm** (validée par Márk Polák, à la place du verre de 4 mm) et sont entraînées par des **aimants néodyme placés dessous**, qui s'attirent à travers la plaque.
 
 | Côté | Aimants | Poche |
 |---|---|---|
 | Raquettes (par côté de table) | 2 × bloc 15×8×5 mm dans le porte-aimant (AM18/AM20) + 2 dans la raquette (AM19/AM21), côte à côte, **pôles alternés** → 8 au total | 30,4 × 8,3 mm |
 | Balle | 4 × bloc 8×8×4 mm en damier 2×2 dans le coulisseau (AM24) + 4 dans la balle (AM22), pôles alternés → 8 au total | 16,4 × 16,4 × 4,2 mm |
 
-Côté verre : feutre adhésif de 1 mm ou ruban PTFE de 0,13 mm. Calcul simplifié (entrefer ≈ 8 mm) : environ 7,4 N d'attraction par raquette et 3,8 N pour la balle.
+Côté plaque : feutre adhésif de 1 mm ou ruban PTFE de 0,13 mm. Calcul simplifié fait avec l'ancien verre de 4 mm (entrefer ≈ 8 mm) : environ 7,4 N d'attraction par raquette et 3,8 N pour la balle ; avec la plaque de 3 mm, l'entrefer diminue d'environ 1 mm et l'attraction est un peu plus forte.
 
 ### Références et où acheter les aimants
 
@@ -136,7 +136,7 @@ https://github.com/user-attachments/assets/851dd8ce-2bb9-41d3-9e59-05efdbf1923e
 
 ## 🪑 Meuble table basse
 
-Une table basse en MDF de 1320 × 1040 × 480 mm accueille la mécanique, à la manière des tables de jeu de salon. Le verre est à fleur du dessus, avec l'écran LED P2.5 dessous et un ruban LED autour du terrain. Aux deux bouts, les pupitres sont 100 mm plus bas ; des caches sur charnières dégondables les ferment pour qu'elle redevienne une table basse. Le dossier contient le plan coté, la macro FreeCAD, le STEP du meuble, les DXF pour la CNC, l'imbrication sur plaques et les vues éclatées.
+Une table basse en MDF de 1320 × 1040 × 480 mm accueille la mécanique, à la manière des tables de jeu de salon. Le plateau de jeu (aluminium composite 3 mm) est à fleur du dessus, avec l'écran LED P2.5 dessous et un ruban LED autour du terrain. Aux deux bouts, les pupitres sont 100 mm plus bas ; des caches sur charnières dégondables les ferment pour qu'elle redevienne une table basse. Le dossier contient le plan coté, la macro FreeCAD, le STEP du meuble, les DXF pour la CNC, l'imbrication sur plaques et les vues éclatées.
 
 ![Vue éclatée du meuble table basse](meuble-table-basse/images/vue_eclatee_bois.png)
 
