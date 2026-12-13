@@ -38,7 +38,7 @@ $script:Cfg = [ordered]@{
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
   ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
-  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; smashGoalMm = 150
+  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; smashGoalMm = 150; ledSec1 = 15; ledSec2 = 15; ledSec3 = 15; ledSec4 = 15; ledTestColor = 'FFFFFF'; ledTestEffect = 0; ledTestLevel = 70
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
@@ -127,7 +127,7 @@ function Get-SkrFlags {
   "-DFORCE_Z_SPREADCYCLE=$([int]$c.forceZSpreadCycle) " +
   "-DSG_CONTACT_PCT_X=$([int]$c.sgPctX) -DSG_CONTACT_PCT_Y=$([int]$c.sgPctY) -DSG_CONTACT_PCT_Z=$([int]$c.sgPctZ) -DSG_CONTACT_PCT_E0=$([int]$c.sgPctE0) " +
   "-DBALL_Y_MAX_STEPS=$([int]$c.ballYSteps) -DBALL_Z_MAX_STEPS=$([int]$c.ballZSteps) -DPADDLE_SPEED_STEPS=$([int]$c.paddleSteps) " +
-  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) -DBALL_RETURN_SPEED=$([int][math]::Round([double]$c.ballReturnCms * 800)) -DBALL_RETURN_ACCEL=$([int][math]::Round([double]$c.ballReturnAccel * 80000)) -DPADDLE_ACCEL=$([int][math]::Round([double]$c.paddleAccelMs2 * 80000)) -DPADDLE_JERK=$([int][math]::Round([double]$c.paddleAccelMs2 * 8000000)) -DPADDLE_GAIN_X10=$([int][math]::Round([double]$c.paddleGain * 10)) -DPOINT_RECENTER=$([int]$c.pointRecenter) -DPADDLE_MM=$([int]$c.paddleMm) -DSOUND_VOL_SMASH=$([int]$c.volSmash) -DSOUND_VOL_HOCKEY=$([int]$c.volHockey) -DSOUND_VOL_STRANGE=$([int]$c.volStrange) -DHOCKEY_SECONDS=$([int][math]::Round([double]$c.hockeyMin * 60)) -DSMASH_GOAL_MM=$([int]$c.smashGoalMm) " +
+  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) -DBALL_RETURN_SPEED=$([int][math]::Round([double]$c.ballReturnCms * 800)) -DBALL_RETURN_ACCEL=$([int][math]::Round([double]$c.ballReturnAccel * 80000)) -DPADDLE_ACCEL=$([int][math]::Round([double]$c.paddleAccelMs2 * 80000)) -DPADDLE_JERK=$([int][math]::Round([double]$c.paddleAccelMs2 * 8000000)) -DPADDLE_GAIN_X10=$([int][math]::Round([double]$c.paddleGain * 10)) -DPOINT_RECENTER=$([int]$c.pointRecenter) -DPADDLE_MM=$([int]$c.paddleMm) -DSOUND_VOL_SMASH=$([int]$c.volSmash) -DSOUND_VOL_HOCKEY=$([int]$c.volHockey) -DSOUND_VOL_STRANGE=$([int]$c.volStrange) -DHOCKEY_SECONDS=$([int][math]::Round([double]$c.hockeyMin * 60)) -DSMASH_GOAL_MM=$([int]$c.smashGoalMm) -DLED_SEC1=$([int]$c.ledSec1) -DLED_SEC2=$([int]$c.ledSec2) -DLED_SEC3=$([int]$c.ledSec3) -DLED_SEC4=$([int]$c.ledSec4) -DNUM_STRIP_LEDS=$([int]$c.ledSec1 + [int]$c.ledSec2 + [int]$c.ledSec3 + [int]$c.ledSec4) " +
   "-DBALL_SPEED_STEPS=$(([math]::Sqrt([double]$c.ballYSteps * [double]$c.ballYSteps + [double]$c.ballZSteps * [double]$c.ballZSteps)).ToString('0.00', $inv))f" + " " + (Get-LedFlags)
 }
 function Get-EspFlags { "-DAUDIO_MASTER_VOLUME=$($script:Cfg.audioMaster) -DAUDIO_CODEC_VOLUME=$($script:Cfg.audioCodec)" }
@@ -385,7 +385,7 @@ function Read-UiToCfg {
   $c.aiLevel = [int]$cmbAiLevel.SelectedIndex + 1
   $c.ballReturnCms = [double]$nBallReturnSpeed.Value; $c.ballReturnAccel = [double]$nBallReturnAccel.Value
   $c.paddleAccelMs2 = [double]$nPaddleAccel.Value; $c.paddleGain = [double]$nPaddleGain.Value; $c.pointRecenter = [int]$cPointRecenter.Checked; $c.paddleMm = [int]$nPaddleMm.Value
-  $c.smashGoalMm = [int]$nSmashGoal.Value; $c.hockeyMin = [double]$nHockeyMin.Value
+  $c.smashGoalMm = [int]$nSmashGoal.Value; $c.ledSec1 = [int]$nLedSec1.Value; $c.ledSec2 = [int]$nLedSec2.Value; $c.ledSec3 = [int]$nLedSec3.Value; $c.ledSec4 = [int]$nLedSec4.Value; $c.hockeyMin = [double]$nHockeyMin.Value
   $c.volSmash = [int]$nVolSmash.Value; $c.volHockey = [int]$nVolHockey.Value; $c.volStrange = [int]$nVolStrange.Value
   $c.audioMaster = [int]$nAudM.Value; $c.audioCodec = [int]$nAudC.Value
   if ($cEspSd) { $c.espSd = [int]$cEspSd.Checked }
@@ -831,7 +831,79 @@ function Reset-LedDefaults {
 }
 New-Btn $tL (T 'btn_leddefaults') 10 ($y + 8) 230 30 { Reset-LedDefaults } | Out-Null
 New-Label $tL (T 'lbl_lednote') 250 ($y + 10) 670 40 | Out-Null
-$tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($y + 60))
+# ---- Essai des 4 bandeaux (commande LEDTEST, table dans le menu service, entree LED) ----
+$ly = $y + 60
+New-Label $tL (T 'sec_ledtest') 10 $ly 900 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tL (T 'lbl_ledtesthint') 10 ($ly + 20) 960 34 | Out-Null
+$nLedSec = @()
+for ($i = 1; $i -le 4; $i++) {
+  New-Label $tL ((T 'lbl_ledsec') -f $i) (10 + ($i - 1) * 230) ($ly + 62) 120 | Out-Null
+  $nLedSec += New-Num $tL (130 + ($i - 1) * 230) ($ly + 60) 1 500 0 $script:Cfg["ledSec$i"]
+}
+$nLedSec1 = $nLedSec[0]; $nLedSec2 = $nLedSec[1]; $nLedSec3 = $nLedSec[2]; $nLedSec4 = $nLedSec[3]
+$lblLedTotal = New-Label $tL '' 10 ($ly + 90) 900
+function Update-LedTotal { $lblLedTotal.Text = (T 'lbl_ledtotal') -f ([int]$nLedSec1.Value + [int]$nLedSec2.Value + [int]$nLedSec3.Value + [int]$nLedSec4.Value) }
+foreach ($n in $nLedSec) { $n.Add_ValueChanged({ Update-LedTotal }) }
+Update-LedTotal
+New-Label $tL (T 'lbl_measureport') 10 ($ly + 122) 100 | Out-Null
+$script:cmbPortL = New-Object System.Windows.Forms.ComboBox
+$script:cmbPortL.Location = New-Object System.Drawing.Point(115, ($ly + 119)); $script:cmbPortL.Size = New-Object System.Drawing.Size(140, 22)
+$script:cmbPortL.DropDownStyle = 'DropDownList'; $tL.Controls.Add($script:cmbPortL)
+New-Btn $tL (T 'btn_refreshport') 265 ($ly + 118) 150 24 { Refresh-PortCombo $script:cmbPortL } | Out-Null
+$btnLedColor = New-Btn $tL (T 'btn_ledtestcolor') 430 ($ly + 118) 160 24 {
+  $dlg = New-Object System.Windows.Forms.ColorDialog; $dlg.Color = Hex-ToColor ([string]$script:Cfg.ledTestColor)
+  if ($dlg.ShowDialog() -eq 'OK') { $script:Cfg.ledTestColor = '{0:X2}{1:X2}{2:X2}' -f $dlg.Color.R, $dlg.Color.G, $dlg.Color.B; $lblLedTestColor.Text = '#' + $script:Cfg.ledTestColor }
+}
+$lblLedTestColor = New-Label $tL ('#' + [string]$script:Cfg.ledTestColor) 600 ($ly + 122) 80
+New-Label $tL (T 'lbl_ledtestfx') 690 ($ly + 122) 60 | Out-Null
+$cmbLedFx = New-Object System.Windows.Forms.ComboBox; $cmbLedFx.DropDownStyle = 'DropDownList'
+$cmbLedFx.Location = New-Object System.Drawing.Point(755, ($ly + 119)); $cmbLedFx.Size = New-Object System.Drawing.Size(160, 22)
+foreach ($k in @('ledfx_fixed', 'ledfx_blink', 'ledfx_breathe', 'ledfx_chase')) { [void]$cmbLedFx.Items.Add((T $k)) }
+$cmbLedFx.SelectedIndex = [math]::Min(3, [math]::Max(0, [int]$script:Cfg.ledTestEffect)); $tL.Controls.Add($cmbLedFx)
+$cmbLedFx.Add_SelectedIndexChanged({ $script:Cfg.ledTestEffect = $cmbLedFx.SelectedIndex })
+$lblLedTestStatus = New-Label $tL (T 'ledtest_idle') 10 ($ly + 190) 600
+New-Label $tL (T 'lbl_ledtestlevel') 620 ($ly + 190) 170 | Out-Null
+$nLedLevel = New-Num $tL 795 ($ly + 187) 1 100 0 $script:Cfg.ledTestLevel
+$nLedLevel.Add_ValueChanged({ $script:Cfg.ledTestLevel = [int]$nLedLevel.Value; if ($script:SkrPort -and $script:SkrPort.IsOpen) { try { $script:SkrPort.WriteLine('LEDLEVEL ' + [int]$nLedLevel.Value) } catch {} } })
+function Send-LedTest([string]$what) {
+  Read-UiToCfg
+  $portName = if ($script:cmbPortL.SelectedItem) { [string]$script:cmbPortL.SelectedItem } else { $null }
+  $sp = Open-SkrPort $portName
+  if (-not $sp) { return }
+  $cmd = if ($what -eq 'OFF') { 'LEDTEST OFF' } elseif ($what -like 'GAME *') { 'LED' + $what } else { 'LEDTEST {0} {1} {2}' -f $what, ([string]$script:Cfg.ledTestColor), [int]$cmbLedFx.SelectedIndex }
+  $txtLog.AppendText('> ' + $cmd + "`r`n")
+  try { $sp.ReadTimeout = 100; $sp.DiscardInBuffer(); if ($what -ne 'OFF') { $sp.WriteLine('LEDLEVEL ' + [int]$nLedLevel.Value) }; $sp.WriteLine($cmd) } catch { $lblLedTestStatus.Text = (T 'ledtest_fail'); return }
+  $deadline = (Get-Date).AddMilliseconds(1000)
+  while ((Get-Date) -lt $deadline) {
+    [System.Windows.Forms.Application]::DoEvents()
+    $line = $null
+    try { $line = $sp.ReadLine() } catch [System.TimeoutException] { continue } catch { break }
+    if ([string]::IsNullOrEmpty($line)) { continue }
+    $line = $line.TrimEnd("`r"); $txtLog.AppendText($line + "`r`n")
+    if ($line -like 'LEDTEST*') { $lblLedTestStatus.Text = $line; return }
+  }
+  $lblLedTestStatus.Text = (T 'ledtest_noreply')
+}
+New-Btn $tL (T 'btn_ledtestall') 10 ($ly + 152) 150 30 { Send-LedTest '0' } | Out-Null
+for ($i = 1; $i -le 4; $i++) {
+  $b = New-Btn $tL ((T 'btn_ledtestsec') -f $i) (170 + ($i - 1) * 140) ($ly + 152) 130 30 { Send-LedTest ([string]$this.Tag) }
+  $b.Tag = $i
+}
+New-Btn $tL (T 'btn_ledtestoff') 730 ($ly + 152) 150 30 { Send-LedTest 'OFF' } | Out-Null
+# Effets reels du jeu (couleurs compilees : recompiler le jeu SKR apres un changement de couleur)
+New-Label $tL (T 'lbl_ledgame') 10 ($ly + 222) 120 | Out-Null
+$cmbLedGame = New-Object System.Windows.Forms.ComboBox; $cmbLedGame.DropDownStyle = 'DropDownList'
+$cmbLedGame.Location = New-Object System.Drawing.Point(130, ($ly + 219)); $cmbLedGame.Size = New-Object System.Drawing.Size(120, 22)
+foreach ($k in @('SMASH', 'HOCKEY', 'STRANGE')) { [void]$cmbLedGame.Items.Add($k) }; $cmbLedGame.SelectedIndex = 0; $tL.Controls.Add($cmbLedGame)
+$cmbLedScene = New-Object System.Windows.Forms.ComboBox; $cmbLedScene.DropDownStyle = 'DropDownList'
+$cmbLedScene.Location = New-Object System.Drawing.Point(260, ($ly + 219)); $cmbLedScene.Size = New-Object System.Drawing.Size(170, 22)
+foreach ($k in @('ledg_bg', 'ledg_hit1', 'ledg_hit2', 'ledg_wall', 'ledg_point1', 'ledg_point2', 'ledg_win')) { [void]$cmbLedScene.Items.Add((T $k)) }; $cmbLedScene.SelectedIndex = 1; $tL.Controls.Add($cmbLedScene)
+$cmbLedSec = New-Object System.Windows.Forms.ComboBox; $cmbLedSec.DropDownStyle = 'DropDownList'
+$cmbLedSec.Location = New-Object System.Drawing.Point(440, ($ly + 219)); $cmbLedSec.Size = New-Object System.Drawing.Size(140, 22)
+[void]$cmbLedSec.Items.Add((T 'btn_ledtestall')); for ($i = 1; $i -le 4; $i++) { [void]$cmbLedSec.Items.Add(((T 'btn_ledtestsec') -f $i)) }; $cmbLedSec.SelectedIndex = 0; $tL.Controls.Add($cmbLedSec)
+New-Btn $tL (T 'btn_ledgameplay') 590 ($ly + 217) 180 28 { Send-LedTest ('GAME {0} {1} {2}' -f $cmbLedSec.SelectedIndex, $cmbLedGame.SelectedIndex, $cmbLedScene.SelectedIndex) } | Out-Null
+New-Label $tL (T 'lbl_ledgamenote') 10 ($ly + 252) 960 20 | Out-Null
+$tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($ly + 290))
 
 # ---------------- onglet Mode debug (carte connectee pendant le jeu, erreurs en direct) ----------------
 $tD = New-Tab (T 'tab_debug')
@@ -1491,6 +1563,138 @@ New-Btn $tM (T 'btn_placesave') 10 ($py + 186) 300 30 {
 } | Out-Null
 $tM.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($py + 240))
 
+
+# ---------------- onglet Plan du terrain (calcul seul, aucune commande envoyee a la carte) ----------------
+$tP = New-Tab (T 'tab_plan')
+New-Label $tP (T 'sec_plan') 10 8 900 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+New-Label $tP (T 'lbl_plannote') 10 28 1000 34 | Out-Null
+New-Label $tP (T 'lbl_planball') 10 72 330 | Out-Null
+$nPlanBall = New-Num $tP 345 70 5 80 1 20
+New-Label $tP (T 'lbl_planpaddle') 10 102 330 | Out-Null
+$nPlanPaddle = New-Num $tP 345 100 30 100 0 ([int]$script:Cfg.paddleMm)
+New-Label $tP (T 'lbl_planled') 10 132 330 | Out-Null
+$nPlanLed = New-Num $tP 345 130 0 60 1 10
+New-Label $tP (T 'lbl_planwinw') 10 162 330 | Out-Null
+$nPlanWinW = New-Num $tP 345 160 300 1200 0 700
+New-Label $tP (T 'lbl_planwinl') 10 192 330 | Out-Null
+$nPlanWinL = New-Num $tP 345 190 300 1200 0 760
+New-Label $tP (T 'lbl_planstripe') 10 222 330 | Out-Null
+$nPlanStripe = New-Num $tP 345 220 0 30 0 6
+New-Label $tP (T 'lbl_plandash') 10 252 330 | Out-Null
+$nPlanDash = New-Num $tP 345 250 5 80 0 20
+$txtPlan = New-Object System.Windows.Forms.TextBox
+$txtPlan.Location = New-Object System.Drawing.Point(10, 322); $txtPlan.Size = New-Object System.Drawing.Size(520, 400)
+$txtPlan.Multiline = $true; $txtPlan.ReadOnly = $true; $txtPlan.ScrollBars = 'Vertical'
+$txtPlan.Font = New-Object System.Drawing.Font('Consolas', 9); $tP.Controls.Add($txtPlan)
+$picPlan = New-Object System.Windows.Forms.PictureBox
+$picPlan.Location = New-Object System.Drawing.Point(545, 70); $picPlan.Size = New-Object System.Drawing.Size(460, 612)
+$picPlan.BackColor = [System.Drawing.Color]::FromArgb(24, 24, 28); $tP.Controls.Add($picPlan)
+$script:PlanData = $null
+
+function Update-Plan {
+  Read-UiToCfg
+  $c = $script:Cfg
+  $inv = [System.Globalization.CultureInfo]::InvariantCulture
+  function PlanFmt($v) { ([double]$v).ToString('0.0', [System.Globalization.CultureInfo]::GetCultureInfo('fr-FR')) }
+  # Meme calcul que le firmware (mechanical_profile.h) : course commune = plus petite course X/Z/E0, arrondie a 2 mm.
+  $minTravel = [math]::Min([math]::Min([double]$c.travelXmm, [double]$c.travelZmm), [double]$c.travelE0mm)
+  $common = [math]::Floor($minTravel * 80 / 160) * 160 / 80
+  $travelY = [double]$c.travelYmm
+  $ball = [double]$nPlanBall.Value; $paddle = [double]$nPlanPaddle.Value; $led = [double]$nPlanLed.Value
+  $clear = 5.0                                    # marge balle / bord du firmware (safe_playfield.h)
+  $zMin = $ball / 2 + $clear; $zMax = $common - $zMin
+  $lineJ1 = [double]$c.serveMarginMm + [double]$c.reboundExtraJ1mm
+  $lineJ2 = $travelY - [double]$c.serveMarginMm - [double]$c.reboundExtraJ2mm
+  $fieldW = [math]::Max($common + $paddle, $common + $ball)   # les raquettes depassent de la moitie de leur largeur
+  $fieldL = $travelY + $ball                                  # la balle va jusqu'aux butees Y (effet de sortie)
+  $ledW = $fieldW + 2 * $led; $ledL = $fieldL + 2 * $led
+  $winW = [double]$nPlanWinW.Value; $winL = [double]$nPlanWinL.Value
+  # Bandes blanches facon Atari : une le long de chaque mur de rebond (bord interieur la ou s'arrete le bord de la balle),
+  # entre les deux lignes de frappe, et une ligne centrale en pointilles (tiret = espace).
+  $stripe = [double]$nPlanStripe.Value; $dash = [double]$nPlanDash.Value
+  $wallLo = $clear; $wallHi = $common - $clear
+  $sideLen = $lineJ2 - $lineJ1; $centerY = $travelY / 2
+  $netLen = $wallHi - $wallLo; $dashCount = [math]::Floor(($netLen + $dash) / (2 * $dash))
+  $lines = @(
+    (T 'plan_head'),
+    '',
+    ((T 'plan_common') -f (PlanFmt $common), (PlanFmt ($common / 2))),
+    ((T 'plan_y') -f (PlanFmt $travelY)),
+    '',
+    (T 'plan_axes'),
+    ((T 'plan_paddle') -f (PlanFmt 0), (PlanFmt ($common / 2)), (PlanFmt $common), (PlanFmt (-$paddle / 2)), (PlanFmt ($common + $paddle / 2))),
+    ((T 'plan_ballz') -f (PlanFmt $zMin), (PlanFmt ($common / 2)), (PlanFmt $zMax)),
+    ((T 'plan_bally') -f (PlanFmt 0), (PlanFmt ($travelY / 2)), (PlanFmt $travelY)),
+    ((T 'plan_lines') -f (PlanFmt $lineJ1), (PlanFmt $lineJ2)),
+    '',
+    ((T 'plan_field') -f (PlanFmt $fieldW), (PlanFmt $fieldL)),
+    ((T 'plan_led') -f (PlanFmt $led), (PlanFmt $ledW), (PlanFmt $ledL)),
+    ((T 'plan_win') -f (PlanFmt $winW), (PlanFmt $winL), (PlanFmt (($winW - $ledW) / 2)), (PlanFmt (($winL - $ledL) / 2))),
+    '',
+    (T 'plan_stripes'),
+    ((T 'plan_side') -f (PlanFmt $stripe), (PlanFmt $sideLen), (PlanFmt ($wallLo - $stripe)), (PlanFmt $wallLo), (PlanFmt $wallHi), (PlanFmt ($wallHi + $stripe)), (PlanFmt $lineJ1), (PlanFmt $lineJ2)),
+    ((T 'plan_net') -f (PlanFmt $centerY), (PlanFmt $stripe), $dashCount, (PlanFmt $dash), (PlanFmt $dash)),
+    (T 'plan_vinyl'),
+    '',
+    (T 'plan_foot')
+  )
+  $txtPlan.Text = ($lines -join "`r`n")
+  $script:PlanData = @{ common = $common; travelY = $travelY; ball = $ball; paddle = $paddle; fieldW = $fieldW; fieldL = $fieldL; ledW = $ledW; ledL = $ledL; winW = $winW; winL = $winL; lineJ1 = $lineJ1; lineJ2 = $lineJ2; zMin = $zMin; zMax = $zMax; stripe = $stripe; dash = $dash; wallLo = $wallLo; wallHi = $wallHi; centerY = $centerY }
+  $picPlan.Invalidate()
+}
+
+$picPlan.Add_Paint({
+  param($s, $e)
+  $d = $script:PlanData; if (-not $d) { return }
+  $g = $e.Graphics; $g.SmoothingMode = 'AntiAlias'; $g.Clear([System.Drawing.Color]::White)
+  # Vue de dessus, J1 en bas. Lisible sans couleurs : chaque cadre a son style de trait ET son nom ecrit dessus.
+  $W = [math]::Max($d.winW, $d.ledW) + 40; $L = [math]::Max($d.winL, $d.ledL) + 70
+  $k = [math]::Min(($s.Width - 20) / $W, ($s.Height - 20) / $L)
+  $cx = $s.Width / 2; $cy = $s.Height / 2 + 10
+  $font = New-Object System.Drawing.Font('Segoe UI', 8, [System.Drawing.FontStyle]::Bold)
+  $black = [System.Drawing.Brushes]::Black; $white = [System.Drawing.Brushes]::White
+  function PlanBox($w, $l, $pen, $text, $where) {
+    $x = $cx - $w * $k / 2; $y = $cy - $l * $k / 2
+    $g.DrawRectangle($pen, [single]$x, [single]$y, [single]($w * $k), [single]($l * $k))
+    $sz = $g.MeasureString($text, $font)
+    $tx = if ($where -eq 'L') { $x + 4 } elseif ($where -eq 'R') { $x + $w * $k - $sz.Width - 4 } else { $cx - $sz.Width / 2 }
+    $ty = $y - $sz.Height / 2
+    $g.FillRectangle($white, [single]$tx, [single]$ty, [single]$sz.Width, [single]$sz.Height)
+    $g.DrawString($text, $font, $black, [single]$tx, [single]$ty)
+  }
+  $penWin = New-Object System.Drawing.Pen([System.Drawing.Color]::Black, 1); $penWin.DashStyle = 'Dash'
+  $penLed = New-Object System.Drawing.Pen([System.Drawing.Color]::Black, 4)
+  $penField = New-Object System.Drawing.Pen([System.Drawing.Color]::Black, 1); $penField.DashStyle = 'Dot'
+  $y0 = $cy + $d.fieldL * $k / 2 - $d.ball / 2 * $k
+  $xz = { param($z) $cx + ($z - $d.common / 2) * $k }
+  # Bandes blanches du terrain : hachurees (gris), avec leur nom
+  if ($d.stripe -gt 0) {
+    $hb = New-Object System.Drawing.Drawing2D.HatchBrush([System.Drawing.Drawing2D.HatchStyle]::ForwardDiagonal, [System.Drawing.Color]::Black, [System.Drawing.Color]::White)
+    $yTop = $y0 - $d.lineJ2 * $k; $hSide = ($d.lineJ2 - $d.lineJ1) * $k; $sw = [math]::Max(3, $d.stripe * $k)
+    foreach ($zx in @((& $xz ($d.wallLo - $d.stripe)), (& $xz $d.wallHi))) {
+      $g.FillRectangle($hb, [single]$zx, [single]$yTop, [single]$sw, [single]$hSide)
+      $g.DrawRectangle([System.Drawing.Pens]::Black, [single]$zx, [single]$yTop, [single]$sw, [single]$hSide)
+    }
+    $yc = $y0 - $d.centerY * $k - $sw / 2; $z = $d.wallLo
+    while ($z -lt $d.wallHi) { $len = [math]::Min($d.dash, $d.wallHi - $z); $g.FillRectangle($black, [single](& $xz $z), [single]$yc, [single]($len * $k), [single]$sw); $z += 2 * $d.dash }
+    $g.DrawString((T 'plan_lbl_net'), $font, $black, [single](& $xz $d.wallLo), [single]($yc - 16))
+  }
+  # Raquettes au centre, sur leur ligne de frappe
+  foreach ($pl in @(@($d.lineJ1, 'J1'), @($d.lineJ2, 'J2'))) {
+    $py = $y0 - $pl[0] * $k
+    $g.FillRectangle($black, [single]($cx - $d.paddle * $k / 2), [single]($py - 4), [single]($d.paddle * $k), [single]8)
+    $g.DrawString(((T 'plan_lbl_paddle') -f $pl[1]), $font, $black, [single]($cx + $d.paddle * $k / 2 + 4), [single]($py - 8))
+  }
+  $g.FillEllipse($white, [single]($cx - $d.ball * $k / 2), [single]($cy - $d.ball * $k / 2), [single]($d.ball * $k), [single]($d.ball * $k))
+  $g.DrawEllipse((New-Object System.Drawing.Pen([System.Drawing.Color]::Black, 2)), [single]($cx - $d.ball * $k / 2), [single]($cy - $d.ball * $k / 2), [single]($d.ball * $k), [single]($d.ball * $k))
+  # Cadres avec nom + taille ecrits dessus (gauche, centre, droite pour ne pas se chevaucher)
+  PlanBox $d.winW $d.winL $penWin ((T 'plan_lbl_win') -f [math]::Round($d.winW), [math]::Round($d.winL)) 'L'
+  PlanBox $d.ledW $d.ledL $penLed ((T 'plan_lbl_led') -f [math]::Round($d.ledW), [math]::Round($d.ledL)) 'C'
+  PlanBox $d.fieldW $d.fieldL $penField ((T 'plan_lbl_field') -f [math]::Round($d.fieldW), [math]::Round($d.fieldL)) 'R'
+})
+New-Btn $tP (T 'btn_plancalc') 10 282 250 30 { Update-Plan } | Out-Null
+$tP.AutoScrollMinSize = New-Object System.Drawing.Size(1010, 740)
+$tP.Add_Enter({ Update-Plan })
 
 # ---------------- onglet Jeu final ----------------
 $tF = New-Tab (T 'tab_final')

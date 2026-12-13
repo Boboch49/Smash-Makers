@@ -1,0 +1,67 @@
+SMASH MAKERS STUDIO - CHANGEMENTS DU 13/12/2026
+================================================
+
+1. NOUVEL ONGLET « PLAN DU TERRAIN » (calcul seul, rien n'est envoyé à la carte)
+--------------------------------------------------------------------------------
+- Calcule le terrain à partir des courses mesurées (onglet Test course) et des
+  réglages du jeu, avec les mêmes règles que le firmware :
+  * course commune X / Z / E0 (plus petite course, arrondie à 2 mm) ;
+  * positions min / centre / max réellement jouées pour les raquettes J1 / J2,
+    la balle en Y (longueur) et en Z (largeur), en mm depuis la butée MIN ;
+  * lignes de frappe J1 / J2 (environ) ;
+  * taille du terrain visible, du contour LED et marge dans la fenêtre du meuble.
+- Réglages : diamètre de la balle, largeur des raquettes, distance contour LED /
+  terrain, taille de la fenêtre actuelle du meuble.
+- Bandes blanches façon Atari : 2 bandes le long des murs de rebond et une ligne
+  centrale en pointillés, avec les cotes à découper dans le vinyle
+  (largeur des bandes et longueur des tirets réglables, 0 = sans bandes).
+- Dessin vu de dessus lisible sans les couleurs (daltonisme) : fond blanc, traits
+  noirs de styles différents (tirets, plein épais, pointillés), nom et taille
+  écrits sur chaque cadre, bandes hachurées, raquettes et balle étiquetées.
+- Le firmware n'est pas modifié par cet onglet.
+
+2. ONGLET « COULEURS LED » : ESSAI DES BANDEAUX
+-----------------------------------------------
+- Nombre de LED de chacun des 4 bandeaux (une seule ligne de données, bandeau 1 =
+  le premier après la carte). Le total est affiché. Ces valeurs sont compilées
+  dans le jeu SKR (LED_SEC1 à LED_SEC4 et NUM_STRIP_LEDS = total).
+  Exemple : 4 bandes de 1 m à 60 LED/m -> 60 / 60 / 60 / 60 = 240 LED.
+- Boutons : « Les 4 bandeaux », « Bandeau 1 seul » à « Bandeau 4 seul »,
+  « Tout éteindre ».
+- Couleur d'essai au choix et effet d'essai : Fixe, Clignotant, Respiration,
+  Chenillard (un point qui court dans le sens du ruban).
+- Effets réels du jeu rejoués sur les bandeaux : choix du jeu (SMASH, HOCKEY,
+  STRANGE), de l'effet (Fond, Frappe J1, Frappe J2, Rebond sur un mur, Point J1,
+  Point J2, Victoire) et des bandeaux (les 4 ou un seul). Même rendu qu'en partie,
+  avec les couleurs compilées.
+- Intensité de l'essai réglable de 1 à 100 % (70 % par défaut), appliquée tout de
+  suite. Le limiteur de courant (BUD) reste actif.
+- Utilisation : sur la table, menu service, entrée LED ; puis USB, choix du port
+  et bouton dans le Studio.
+
+3. FIRMWARE SKR (nécessaire pour l'essai des bandeaux)
+------------------------------------------------------
+- Nouvelles commandes USB, acceptées seulement dans le mode service LED :
+  * LEDTEST <0..4> <RRGGBB> [effet 0..3]  : 0 = les 4 bandeaux, 1..4 = un seul ;
+    effet 0 fixe, 1 clignotant, 2 respiration, 3 chenillard ;
+  * LEDGAME <bandeau 0..4> <jeu 0..2> <effet 0..6> : effets réels du jeu ;
+  * LEDLEVEL <0..100> : intensité de l'essai en % (0 = luminosité du jeu) ;
+  * LEDTEST OFF : tout éteindre et revenir à la luminosité du jeu.
+- 4 bandeaux définis par LED_SEC1 à LED_SEC4 (sinon 4 parts égales de
+  NUM_STRIP_LEDS), avec contrôle à la compilation que la somme vaut
+  NUM_STRIP_LEDS.
+
+4. CORRECTIONS
+--------------
+- Onglet Plan du terrain : correction de deux erreurs d'affichage au démarrage
+  de l'onglet (nom de fonction en conflit avec un raccourci de PowerShell, et
+  tracé de rectangles non accepté par Windows Forms).
+
+FICHIERS MODIFIÉS
+-----------------
+- SmashMakersStudio.ps1
+- langues/fr.json et langues/en.json
+- SKR/src/main.cpp (définition des 4 bandeaux)
+- SKR/src/service_runtime.h (commandes LEDTEST, LEDGAME, LEDLEVEL)
+
+À FLASHER : la carte SKR (jeu). L'ESP32 n'est pas concerné.
