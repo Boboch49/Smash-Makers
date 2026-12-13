@@ -141,7 +141,7 @@ Vu de dessus, côté A à gauche. Le grand côté droit est le côté écran.
 - **Feuillure du ruban LED** : tout autour de la fenêtre, 6 de large et 14 de profondeur depuis le dessus. Son bord extérieur forme un rectangle de 772 × 712, à 72 des bords côté A et B et à 145 des grands côtés.
 - **Poche de l'écran** : 81 × 321, profonde de 16 depuis le dessus, il reste 2 mm de fond. De 297,5 à 618,5 du bord côté A, de 50,5 à 131,5 du grand côté droit.
 - **Fente des câbles et de l'ESP32, traversante** : 50 × 140 dans le fond de la poche, de 388 à 528 du bord côté A, de 66 à 116 du grand côté droit.
-- **Trou ×8 traversant du câble LED** : à 75 du bord côté A et à 148 du grand côté droit. Il tombe dans le coin de la feuillure.
+- **Trou Ø8 traversant du câble LED** : à 75 du bord côté A et à 148 du grand côté droit. Il tombe dans le coin de la feuillure.
 
 ### F — Plateau supérieur (1002 × 916)
 
@@ -150,7 +150,7 @@ Vu de dessus, côté A à gauche. Le grand côté droit est le côté écran.
 ### G — Plaque de jeu en Dibond (1002 × 880)
 
 - **Découpe sous l'écran** : 88 × 328, de 276 à 604 du bord côté A, de 47 à 135 du grand côté droit.
-- **Trou ×10 du câble LED** : à 48 du bord côté A et à 73 du grand côté droit.
+- **Trou Ø10 du câble LED** : à 48 du bord côté A et à 73 du grand côté droit.
 
 ### P — Platines de pupitre (1002 × 182)
 
@@ -158,18 +158,18 @@ Vue de dessus, le joueur en bas. Cotes depuis le bord gauche et depuis le bord c
 
 | Élément | Trou | Depuis le bord gauche | Depuis le bord côté joueur |
 | --- | --- | --- | --- |
-| Axe de la molette | ×10 | 501 | 121 |
-| Bouton orange gauche | ×28 | 336 | 121 |
-| Bouton orange droit | ×28 | 666 | 121 |
-| Bouton 1P | ×24 | 789 | 149 |
-| Bouton 2P | ×24 | 789 | 89 |
-| Vis de fixation (6), fraisées | ×4,5 | 8 et 993 | 90 |
-| Vis de fixation, suite | ×4,5 | 250 et 750 | 8 et 173 |
+| Axe de la molette | Ø10 | 501 | 121 |
+| Bouton orange gauche | Ø28 | 336 | 121 |
+| Bouton orange droit | Ø28 | 666 | 121 |
+| Bouton 1P | Ø24 | 789 | 149 |
+| Bouton 2P | Ø24 | 789 | 89 |
+| Vis de fixation (6), fraisées | Ø4,5 | 8 et 993 | 90 |
+| Vis de fixation, suite | Ø4,5 | 250 et 750 | 8 et 173 |
 
 ### Q — Caches
 
-- **Dessus (1002 × 201)** : trou de doigt ×25, centré à 501 du bord gauche et à 40 du bord côté joueur.
-- **Cadre, grand côté joueur (966 × 94), face extérieure** : 2 poches de charnière de 50 × 18, profondes de 1,5, centrées à 131 et à 835 du bout gauche, de 4,5 à 22,5 du bas. Dans chaque poche, 2 avant-trous ×2 à 15 du centre, à 13,5 du bas.
+- **Dessus (1002 × 201)** : trou de doigt Ø25, centré à 501 du bord gauche et à 40 du bord côté joueur.
+- **Cadre, grand côté joueur (966 × 94), face extérieure** : 2 poches de charnière de 50 × 18, profondes de 1,5, centrées à 131 et à 835 du bout gauche, de 4,5 à 22,5 du bas. Dans chaque poche, 2 avant-trous Ø2 à 15 du centre, à 13,5 du bas.
 - Le cadre s'assemble sous le dessus : les grands côtés de 966 entre les petits côtés de 201.
 
 ### V — Façades (1004 × 76)
