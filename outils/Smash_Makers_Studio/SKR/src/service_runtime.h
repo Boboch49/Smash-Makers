@@ -213,6 +213,42 @@ static void executeCommand(char *line) {
   // cable debranche) pour ne jamais remplir le port USB.
   if (!strcmp(line, "ENC 1")) { if (!encStream) Serial.println(F("ENC ON")); encStream = true; encStreamKeepMs = millis(); return; }
   if (!strcmp(line, "ENC 0")) { encStream = false; Serial.println(F("ENC OFF")); return; }
+  // Intensite des essais : LEDLEVEL <1..100> en %, 0 = luminosite du jeu (le limiteur de courant BUD reste actif).
+  if (!strncmp(line, "LEDLEVEL", 8)) {
+    unsigned lv = 999;
+    if (sscanf(line, "LEDLEVEL %u", &lv) == 1 && lv <= 100) { ledTestLevel = uint8_t(lv); Serial.print(F("LEDLEVEL OK ")); Serial.println(lv); }
+    else Serial.println(F("LEDLEVEL ECHEC : LEDLEVEL <0..100>"));
+    return;
+  }
+  // Effets reels du jeu sur les bandeaux : LEDGAME <bandeau 0..4> <jeu 0..2> <effet 0..6> (mode service LED).
+  if (!strncmp(line, "LEDGAME", 7)) {
+    if (appMode != APP_LIGHTS) { Serial.println(F("LEDTEST REFUSE : mettre la table dans le menu service, entree LED")); return; }
+    unsigned sec = 9, game = 9, scene = 9;
+    if (sscanf(line, "LEDGAME %u %u %u", &sec, &game, &scene) == 3 && sec <= 4 && game <= 2 && scene <= 6) {
+      ledTestSection = int8_t(sec); ledGameGame = uint8_t(game); ledGameScene = int8_t(scene); ledGameStart = millis(); ledGameTrig = 0; ledGamePaint();
+      Serial.print(F("LEDTEST OK JEU=")); Serial.print(game); Serial.print(F(" EFFET_JEU=")); Serial.print(scene); Serial.print(F(" BANDEAU=")); Serial.println(sec);
+      return;
+    }
+    Serial.println(F("LEDTEST ECHEC : LEDGAME <bandeau 0..4> <jeu 0..2> <effet 0..6>")); return;
+  }
+  // Essai des 4 bandeaux LED (Studio, onglet Couleurs LED) : seulement dans le mode service LED.
+  if (!strncmp(line, "LEDTEST", 7)) {
+    if (appMode != APP_LIGHTS) { Serial.println(F("LEDTEST REFUSE : mettre la table dans le menu service, entree LED")); return; }
+    if (!strcmp(line, "LEDTEST OFF")) { ledTestSection = -1; ledGameScene = -1; ledTestLevel = 0;
+#if ENABLE_LEDS
+      for (uint16_t i = 0; i < NUM_STRIP_LEDS; ++i) strip.setPixelColor(i, 0); strip.setBrightness(settings.stripBrightness); ledShow(strip);
+#endif
+      Serial.println(F("LEDTEST OFF")); return; }
+    unsigned sec = 9, fx = 0; char hex[8] = {0};
+    const int n = sscanf(line, "LEDTEST %u %6s %u", &sec, hex, &fx);
+    if (n >= 2 && sec <= 4 && fx <= 3) {
+      ledTestColor = strtoul(hex, nullptr, 16) & 0xFFFFFF; ledTestSection = int8_t(sec); ledTestEffect = uint8_t(n >= 3 ? fx : 0); ledGameScene = -1; ledTestPaint();
+      Serial.print(F("LEDTEST OK BANDEAU=")); Serial.print(sec); Serial.print(F(" EFFET=")); Serial.print(ledTestEffect); Serial.print(F(" LEDS="));
+      Serial.print(LED_SEC1); Serial.print('/'); Serial.print(LED_SEC2); Serial.print('/'); Serial.print(LED_SEC3); Serial.print('/'); Serial.println(LED_SEC4);
+      return;
+    }
+    Serial.println(F("LEDTEST ECHEC : LEDTEST <0..4> <RRGGBB> [effet 0..3] ou LEDTEST OFF")); return;
+  }
   if (!strcmp(line, "HELP")) {
     Serial.println(F("HELP STATUS PAUSE RESUME STOP ZERO ARM HOME CALIBRATE MEASURE TRACE 1/0 ENC 1/0"));
     Serial.println(F("MODE: jeu puis joueurs ; J1/J2: valider ; apres match MODE revient au choix du jeu."));
@@ -546,8 +582,62 @@ static void diagnosticsTick() {
   }
 }
 
+// Essai des bandeaux depuis le Studio (commande LEDTEST, mode service LED) : 0 = les 4, 1..4 = un seul.
+static int8_t ledTestSection = -1; static uint32_t ledTestColor = 0xFFFFFF;
+static uint8_t ledTestLevel = 0;   // intensite d'essai en % (0 = luminosite du jeu, reglage SB)
+static uint8_t ledTestBrightness() { return ledTestLevel ? uint8_t(uint16_t(ledTestLevel) * 255 / 100) : settings.stripBrightness; }
+static uint8_t ledTestEffect = 0;   // 0 fixe, 1 clignotant, 2 respiration, 3 chenillard (point qui court dans le sens des donnees)
+static uint32_t ledTestScale(uint32_t c, uint16_t k) { return (((c >> 16 & 255) * k / 255) << 16) | (((c >> 8 & 255) * k / 255) << 8) | ((c & 255) * k / 255); }
+static void ledTestPaint() {
+#if ENABLE_LEDS
+  const uint16_t ends[4] = {LED_SEC1, LED_SEC1 + LED_SEC2, LED_SEC1 + LED_SEC2 + LED_SEC3, NUM_STRIP_LEDS};
+  strip.setBrightness(ledTestBrightness());
+  const uint32_t t = millis(); uint32_t col = ledTestColor;
+  if (ledTestEffect == 1) col = (t / 300) % 2 ? 0 : ledTestColor;
+  else if (ledTestEffect == 2) { const float ph = float(t % 2400) * (6.2831853f / 2400.f); const float k = (sinf(ph - 1.5707963f) + 1.f) * .5f; col = ledTestScale(ledTestColor, uint16_t(10 + 245 * k * k)); }
+  const uint16_t chase = uint16_t((t / 40) % (NUM_STRIP_LEDS ? NUM_STRIP_LEDS : 1));
+  uint8_t sec = 1;
+  for (uint16_t i = 0; i < NUM_STRIP_LEDS; ++i) { while (sec < 4 && i >= ends[sec - 1]) ++sec;
+    const bool on = ledTestSection == 0 || ledTestSection == sec;
+    uint32_t c = col;
+    if (ledTestEffect == 3) { const uint16_t d = uint16_t((chase + NUM_STRIP_LEDS - i) % NUM_STRIP_LEDS); c = d == 0 ? ledTestColor : d < 6 ? ledTestScale(ledTestColor, uint16_t(200 - d * 35)) : ledTestScale(ledTestColor, 12); }
+    strip.setPixelColor(i, on ? c : 0); }
+  ledShow(strip);
+#endif
+}
+// Effets reels du jeu rejoues (commande LEDGAME) : meme rendu que pendant une partie, avec les couleurs
+// compilees depuis le Studio. scene : 0 fond, 1 frappe J1, 2 frappe J2, 3 rebond mur, 4 point J1, 5 point J2, 6 victoire.
+static int8_t ledGameScene = -1; static uint8_t ledGameGame = 0; static uint32_t ledGameStart = 0, ledGameTrig = 0;
+static void ledGamePaint() {
+#if ENABLE_LEDS
+  const uint32_t now = millis(), age = now - ledGameStart;
+  smash_link::State s; s.app = 0; s.phase = smash_link::RUN; s.menu = makers::PLAYING; s.game = s.selectedGame = ledGameGame;
+  s.flags = smash_link::REFERENCED; s.server = 1;
+  smash_display::Scene sc = smash_display::SCORE; uint32_t a = age;
+  if (ledGameScene >= 1 && ledGameScene <= 3 && uint32_t(now - ledGameTrig) >= 1200) {   // une frappe / un rebond toutes les 1,2 s
+    ledGameTrig = now; static uint8_t wallStep = 0;
+    const int origin = ledGameScene == 1 ? 0 : ledGameScene == 2 ? int(NUM_STRIP_LEDS) - 1 : int((++wallStep % 4) * NUM_STRIP_LEDS / 4 + NUM_STRIP_LEDS / 8);
+    smash_lights::noteHit(uint8_t(ledGameScene), origin, now);
+  }
+  if (ledGameScene == 4) { sc = smash_display::POINT1; a = age % 2000; }
+  else if (ledGameScene == 5) { sc = smash_display::POINT2; a = age % 2000; }
+  else if (ledGameScene == 6) { sc = smash_display::CHAMPION1; a = age % 3600; }
+  static smash_lights::RGB px[NUM_STRIP_LEDS];
+  smash_lights::render(s, sc, a, now, px);
+  const uint16_t ends[4] = {LED_SEC1, LED_SEC1 + LED_SEC2, LED_SEC1 + LED_SEC2 + LED_SEC3, NUM_STRIP_LEDS};
+  uint8_t sec = 1; strip.setBrightness(ledTestBrightness());
+  for (uint16_t i = 0; i < NUM_STRIP_LEDS; ++i) { while (sec < 4 && i >= ends[sec - 1]) ++sec;
+    const bool on = ledTestSection == 0 || ledTestSection == sec;
+    strip.setPixelColor(i, on ? px[i].r : 0, on ? px[i].g : 0, on ? px[i].b : 0); }
+  ledShow(strip);
+#endif
+}
 static void lightsTestTick() {
   static uint32_t last = 0;
+  if (ledTestSection >= 0) {   // essai Studio en cours (25 images/s si effet anime)
+    if (millis() - last >= ((ledTestEffect || ledGameScene >= 0) ? 40u : 500u)) { last = millis(); if (ledGameScene >= 0) ledGamePaint(); else ledTestPaint(); }
+    return;
+  }
   if (millis() - last < 700) return;
   last = millis();
   static uint8_t phase = 0;

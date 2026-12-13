@@ -369,6 +369,21 @@ bool driverOK[4] = { false, false, false, false };  // X, Y, Z, E0
 #define NUM_STRIP_LEDS 60      // 60 LED/m -> 1 m de ruban ; adapter si ton ruban est plus long/court
 
 #endif // NUM_STRIP_LEDS
+// Ruban en 4 bandeaux sur une seule ligne de donnees (bandeau 1 = le plus proche de la sortie PA8).
+// Studio : LEDs par bandeau ; sinon 4 parts egales de NUM_STRIP_LEDS.
+#ifndef LED_SEC1
+#define LED_SEC1 (NUM_STRIP_LEDS/4)
+#endif
+#ifndef LED_SEC2
+#define LED_SEC2 (NUM_STRIP_LEDS/4)
+#endif
+#ifndef LED_SEC3
+#define LED_SEC3 (NUM_STRIP_LEDS/4)
+#endif
+#ifndef LED_SEC4
+#define LED_SEC4 (NUM_STRIP_LEDS-LED_SEC1-LED_SEC2-LED_SEC3)
+#endif
+static_assert(LED_SEC1+LED_SEC2+LED_SEC3+LED_SEC4==NUM_STRIP_LEDS,"LED : la somme des 4 bandeaux doit valoir NUM_STRIP_LEDS");
 
 #define BUZZER_PIN     PA10   // EXP1-5 : buzzer piézo passif (+) ; (-) sur GND
 
