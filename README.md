@@ -149,7 +149,7 @@ https://github.com/user-attachments/assets/851dd8ce-2bb9-41d3-9e59-05efdbf1923e
 
 ## 🪑 Meuble table basse
 
-Une table basse en MDF de 1320 × 1040 × 480 mm accueille la mécanique, à la manière des tables de jeu de salon. Le plateau de jeu (aluminium composite 3 mm) est à fleur du dessus, avec l'écran LED P2.5 dessous et un ruban LED autour du terrain. Aux deux bouts, les pupitres sont 100 mm plus bas ; des caches sur charnières dégondables les ferment pour qu'elle redevienne une table basse. Le dossier contient le plan coté, la macro FreeCAD, le STEP du meuble, les DXF pour la CNC, l'imbrication sur plaques et les vues éclatées.
+Une table basse en MDF de 1320 × 1040 × 480 mm accueille la mécanique, à la manière des tables de jeu de salon. Le plateau de jeu (aluminium composite 3 mm) est à fleur du dessus, avec l'écran LED P2.5 dessous et un ruban LED autour du terrain. Aux deux bouts, les pupitres sont 100 mm plus bas ; des caches sur charnières dégondables les ferment pour qu'elle redevienne une table basse. Le dossier contient le plan coté, la fiche de débit et d'usinage à la défonceuse, la liste de quincaillerie, la notice de montage, la macro FreeCAD, le STEP du meuble, les DXF pour la CNC, l'imbrication sur plaques et les vues éclatées.
 
 ![Vue éclatée du meuble table basse](meuble-table-basse/images/vue_eclatee_bois.png)
 
