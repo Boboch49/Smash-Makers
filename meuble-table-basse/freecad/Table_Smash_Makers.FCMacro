@@ -97,26 +97,25 @@ for nm, x0 in (("A_flanc_gauche", -E), ("A_flanc_droit", IW)):
     s = cut(s, box(x0 - 1, x0 + E + 1, LEG - E, IL + E - LEG, -1, ARCH_H))
     add(nm, "A " + nm[2:].replace("_", " "), s, C_MDF, CAISSE)
 
-# B - joues 1004 x 380 (le cache-couvercle passe par-dessus), degagement 924 x 20
+# B - joues 1004 x 380 pleines jusqu'au sol (le cache-couvercle passe par-dessus)
 for nm, y0 in (("B_joue_A", -E), ("B_joue_B_demontable", IL)):
-    s = box(0, IW, y0, y0 + E, 0, PUP_H)
-    s = cut(s, box(40, IW - 40, y0 - 1, y0 + E + 1, -1, 20))
-    add(nm, nm.replace("_", " "), s, C_MDF, CAISSE)
+    add(nm, nm.replace("_", " "), box(0, IW, y0, y0 + E, 0, PUP_H), C_MDF, CAISSE)
 
 # C - fond 1284 x 1004 (dessus a 299 = Z -71 du STEP : la mecanique pose dessus)
 add("C_fond", "C fond", box(0, IW, 0, IL, 281, 299), C_MDF, CAISSE)
 
-# D - cloisons de pied 1004 x 281, encoches 27 x 27
+# D - cloisons de pied 1004 x 281, encoches 27 x 27, degagement bas 924 x 20 cote arche (entree d'air du caisson)
 for nm, y0 in (("D_cloison_A", LEG - 2 * E), ("D_cloison_B", IL - LEG + E)):
     s = box(0, IW, y0, y0 + E, 0, 281)
     s = cut(s, box(-1, 27, y0 - 1, y0 + E + 1, 254, 282),
-            box(IW - 27, IW + 1, y0 - 1, y0 + E + 1, 254, 282))
+            box(IW - 27, IW + 1, y0 - 1, y0 + E + 1, 254, 282),
+            box(40, IW - 40, y0 - 1, y0 + E + 1, -1, 20))
     add(nm, nm.replace("_", " "), s, C_MDF, CAISSE)
 
 # S - fonds de caisson 1004 x 204, a 20 mm du sol, grille de ventilation
 for nm, y0 in (("S_fond_caisson_A", 0.0), ("S_fond_caisson_B", IL - 204.0)):
     s = box(0, IW, y0, y0 + 204, 20, 38)
-    vent = [cyl(5.0, 302 + 25 * i, y0 + 62 + 40 * j, 19, 39) for i in range(13) for j in range(3)]
+    vent = [cyl(5.0, 352 + 25 * i, y0 + 62 + 40 * j, 19, 39) for i in range(13) for j in range(3)]
     add(nm, nm.replace("_", " "), cut(s, *vent), C_MDF, CAISSE)
 
 # --------------------------- TASSEAUX --------------------------------
@@ -163,7 +162,12 @@ def xbox(x0, x1, s):
 
 # ecran : 2 matrices P2.5 160 x 80 collees (320 x 80), face sous le verre, le long du grand cote droit
 SCR_X0, SCR_X1, SCR_Y0, SCR_Y1 = 872.0, 952.0, 482.0, 802.0
-SCR_T = 15.0                # epaisseur mesuree d'une matrice (sans ESP32 ni cables) : face a 3 mm sous le verre
+SCR_T = 15.0                # epaisseur mesuree d'une matrice (sans ESP32 ni cables)
+# L'ecran se pose dans une POCHE du plateau E (un seul bloc, plus de support separe) :
+# poche 81 x 321 profonde de 16 (fond de 2 mm a 458), face des matrices a 1 mm sous le verre,
+# fente 50 x 140 dans le fond pour les cables HUB75 et l'ESP32.
+POCHE_Z = 458.0
+SLOT = (SCR_X0 + 15, SCR_X1 - 15, (SCR_Y0 + SCR_Y1) / 2 - 70, (SCR_Y0 + SCR_Y1) / 2 + 70)
 g = box(1, IW - 1, 202, 1082, 443, 447)
 g = cut(g, box(SCR_X0 - 4, SCR_X1 + 4, SCR_Y0 - 4, SCR_Y1 + 4, 442, 448))
 g = cut(g, cyl(5.0, 930, 250, 442, 448))   # passage du cable du ruban LED (D10)
@@ -181,7 +185,8 @@ add("V_facade_B", "V facade du bloc vitre B", box(0, IW, IL - Z_BLOC - E, IL - Z
 
 # E - plateau inferieur du bloc vitre 916 x 1002 x 18, fenetre 760 x 700 centree + ouverture d'ecran 84 x 324 a droite (cote gauche plein)
 e = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 456, 474)
-e = cut(e, box(152, 852, 262, 1022, 455, 475), box(SCR_X0 - 2, SCR_X1 + 2, SCR_Y0 - 2, SCR_Y1 + 2, 455, 475))
+e = cut(e, box(152, 852, 262, 1022, 455, 475), box(SCR_X0 - 0.5, SCR_X1 + 0.5, SCR_Y0 - 0.5, SCR_Y1 + 0.5, POCHE_Z, 475),
+        box(SLOT[0], SLOT[1], SLOT[2], SLOT[3], 455, POCHE_Z + 1))
 # feuillure du ruban LED autour de la fenetre : 6 mm de large, 14 mm de profondeur (fond a 460),
 # le ruban (WS2812B 10 mm) se colle debout contre la paroi, LED tournees vers le terrain
 LED_W, LED_Z = 6.0, 460.0
@@ -194,15 +199,11 @@ f = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 474, 480)
 f = cut(f, box(30, IW - 30, 240, 1044, 473, 481))
 add("F_plateau_sup", "F plateau superieur MDF 6", f, C_MDF, PLAT)
 add("H_verre", "H verre trempe 940x800x6", box(32, IW - 32, 242, 1042, 474, 480), C_VER, PLAT, 70)
-# W - support d'ecran MDF 6 (100 x 360) visse sous E, lumiere pour les cables HUB75
-w = box(SCR_X0 - 10, SCR_X1 + 10, SCR_Y0 - 20, SCR_Y1 + 20, 450, 456)
-w = cut(w, box(SCR_X0 + 20, SCR_X1 - 20, SCR_Y0 + 100, SCR_Y1 - 100, 449, 457))
-add("W_support_ecran", "W support d'ecran MDF 6", w, C_TAS, PLAT)
 C_LED = (0.95, 0.95, 0.95)
 for nm, bx in (("R_ruban_LED_A", (148.5, 855.5, 256, 259.5)), ("R_ruban_LED_B", (148.5, 855.5, 1024.5, 1028)),
                ("R_ruban_LED_g", (148.5, 152, 259.5, 1024.5)), ("R_ruban_LED_d", (852, 855.5, 259.5, 1024.5))):
     add(nm, "Ruban WS2812B 10 mm (feuillure de E)", box(bx[0], bx[1], bx[2], bx[3], 462, 472), C_LED, PLAT)
-add("X_ecran_P25", "Ecran 2 x P2.5 64x32 (320 x 80)", box(SCR_X0, SCR_X1, SCR_Y0, SCR_Y1, 456, 456 + SCR_T), (0.1, 0.1, 0.12), PLAT)
+add("X_ecran_P25", "Ecran 2 x P2.5 64x32 (320 x 80)", box(SCR_X0, SCR_X1, SCR_Y0, SCR_Y1, POCHE_Z, POCHE_Z + SCR_T), (0.1, 0.1, 0.12), PLAT)
 
 for s in ("A", "B"):
     # P - platine de pupitre 1002 x 182 x 6 vissee sur N, M et U ; dessus a 380
