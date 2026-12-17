@@ -157,10 +157,11 @@ static bool settingValue(const char *name, long value) {
     calibrationLoaded=true;referenceValid=false;awaitingArm=true; // Fixed profile stays configured; find MIN again.
   }
 #if ENABLE_LEDS
-  // Flashs d'impact (Studio, onglet LED et son) : fond 0..50 %, puissance 10..100 %, largeur 1..25 LED.
+  // Flashs d'impact (Studio, onglet LED et son) : fond 0..50 %, puissance 10..100 %, portee de la vague 1..150 LED.
   else if (!strcmp(name, "LBG") && value >= 0 && value <= 50) smash_lights::liveFx().bgPct = uint8_t(value);
   else if (!strcmp(name, "LFL") && value >= 10 && value <= 100) smash_lights::liveFx().flashPct = uint8_t(value);
-  else if (!strcmp(name, "LFW") && value >= 1 && value <= 25) smash_lights::liveFx().width = uint8_t(value);
+  else if (!strcmp(name, "LFW") && value >= 1 && value <= 150) smash_lights::liveFx().width = uint8_t(value);
+  else if (!strcmp(name, "LHM") && ((value >= 0 && value <= 3) || value == 255)) smash_lights::liveFx().hitMode = uint8_t(value);   // effet d'impact en direct (255 = celui du jeu)
 #endif
   else return false;
 #if (ENABLE_DISPLAY || ENABLE_LEDS) && SMASH_LED_DMA
@@ -198,7 +199,66 @@ static void uartBenchTest(){
  thermalExclusive=previousExclusive;uartBenchRunning=false;
 }
 #endif
+// ---------------- Mode Studio : moteurs NEMA coupes quand le Studio est branche en USB ----------------
+// Des que le Studio se connecte (port COM ouvert) et que la table est a l'arret (pause ou pas de reference),
+// les 4 moteurs sont coupes. Ils ne se rallument que pour un test moteur : HOME / CALIBRATE, ARM, RESUME,
+// MEASURE, PLACE ou WAKE du Studio, ou un bouton de la table (MODE / SELECT) -> nouvelle prise d'origine.
+// Apres un test moteur, 10 s sans nouvelle commande moteur -> coupure de nouveau. Une partie en cours n'est
+// jamais coupee ; elle le sera des qu'elle passera en pause.
+static bool motorsSleeping = false;
+static uint32_t idleSince = 0;
+static void motorsSleep() {
+  stopAllDrivers(); paused = true; awaitingArm = true; motorsSleeping = true; idleSince = 0;
+  Serial.println(F("MOTEURS COUPES (mode Studio) : prise d'origine au prochain test moteur ou bouton."));
+}
+static bool motorsWake(const __FlashStringHelper *why) {
+  if (!motorsSleeping) return true;
+  if (appMode != APP_SMASH || faultLatched || calibrationRunning || !allDriversReady() || !gamePeerReady()) {
+    Serial.println(F("REVEIL REFUSE : defaut, drivers ou synchronisation ESP32.")); return false;
+  }
+  Serial.print(F("REVEIL MOTEURS (")); Serial.print(why); Serial.println(F(") : prise d'origine..."));
+  motorsSleeping = false; paused = true; awaitingArm = true;
+  const bool ok = runCalibration(false);
+  paused = true; awaitingArm = ok; referenceValid = ok; idleSince = 0;
+  if (!ok) { motorsSleeping = true; Serial.println(F("ECHEC : controler mecanique et seuils avant redemarrage.")); }
+  else Serial.println(F("TERMINE : moteurs actifs, ARM pour activer le jeu."));
+  return ok;
+}
+static void motorsSleepTick() {
+  static bool hostWas = false;
+  const bool host = bool(Serial);
+  const uint32_t now = millis();
+  if (motorsSleeping && referenceValid) motorsSleeping = false;   // origine refaite par un autre chemin (ESP32, menu)
+  if (motorsSleeping) {
+    if (modeBtn() || digitalRead(SELECT_MODE_PIN) == LOW) {
+      motorsWake(F("BOUTON"));
+      const uint32_t t0 = millis();                     // attendre que le bouton soit relache (pas d'autre action)
+      while ((modeBtn() || digitalRead(SELECT_MODE_PIN) == LOW) && millis() - t0 < 3000) {}
+    }
+    hostWas = host; return;
+  }
+  const bool stopped = appMode == APP_SMASH && !faultLatched && !calibrationRunning && (paused || !referenceValid);
+  if (!host || !stopped) { idleSince = 0; hostWas = host; return; }
+  if (!hostWas) idleSince = now - 10000;               // le Studio vient de se connecter : coupure tout de suite
+  else if (!idleSince) idleSince = now;
+  hostWas = host;
+  if (now - idleSince >= 10000) motorsSleep();
+}
 static void executeCommand(char *line) {
+  // Mode Studio : un test moteur rallume les moteurs (prise d'origine) ; il compte comme activite pour les 10 s.
+  const bool motorCmd = !strcmp(line, "WAKE") || !strcmp(line, "ARM") || !strcmp(line, "RESUME") || !strcmp(line, "HOME") ||
+                        !strcmp(line, "CALIBRATE") || !strncmp(line, "MEASURE ", 8) || !strncmp(line, "PLACE ", 6);
+  if (motorCmd) idleSince = 0;
+  if (motorsSleeping && !calibrationRunning && motorCmd && strcmp(line, "HOME") && strcmp(line, "CALIBRATE")) {
+    if (!motorsWake(F("STUDIO"))) return;
+    if (!strcmp(line, "WAKE") || !strcmp(line, "RESUME")) return;
+  }
+  if (!strcmp(line, "WAKE")) { Serial.println(F("MOTEURS ACTIFS")); return; }
+  if (!strcmp(line, "MOTORS OFF")) {
+    if (!motorsSleeping && appMode == APP_SMASH && !faultLatched && !calibrationRunning && (paused || !referenceValid)) motorsSleep();
+    else Serial.println(F("MOTEURS NON COUPES : partie en cours ou deja coupes."));
+    return;
+  }
   // Etape 5b : test de la chaine STATE_REQUEST avec la SKR seule en USB. ESPREQ PAUSE -> l'ESP32 renvoie
   // STATE_REQUEST PAUSE, que la SKR execute comme une demande de l'ESP32.
   if (!strncmp(line, "ESPREQ ", 7)) {
@@ -347,9 +407,9 @@ static void executeCommand(char *line) {
         (referenceValid && !paused)) {
       Serial.println(F("REFUSE : jeu arrete, drivers et synchronisation ESP32 requis."));return;
     }
-    paused=true;awaitingArm=true;
+    paused=true;awaitingArm=true;motorsSleeping=false;
     const bool ok=runCalibration(full);
-    paused=true;awaitingArm=ok;referenceValid=ok;
+    paused=true;awaitingArm=ok;referenceValid=ok;if(ok)motorsSleeping=false;idleSince=0;
     Serial.println(ok?F("TERMINE : ARM pour activer le jeu."):F("ECHEC : controler mecanique et seuils avant redemarrage."));
     return;
   }
@@ -624,6 +684,18 @@ static void ledTestPaint() {
 // Effets reels du jeu rejoues (commande LEDGAME) : meme rendu que pendant une partie, avec les couleurs
 // compilees depuis le Studio. scene : 0 fond, 1 frappe J1, 2 frappe J2, 3 rebond mur, 4 point J1, 5 point J2, 6 victoire,
 // 7 rebond en boucle (toutes les 600 ms : mur, raquette J1, mur, raquette J2 ; jeu en PAUSE, moteurs a l'arret).
+// Point d'impact des essais LED : centre exact du bandeau teste (bandeau 1..4 choisi dans le Studio),
+// sinon milieu du cote touche (largeur pour une raquette, longueur pour un mur), pour une onde symetrique.
+static int ledTestOrigin(uint8_t kind, uint8_t step) {
+  const uint16_t n[4] = {LED_SEC1, LED_SEC2, LED_SEC3, LED_SEC4};
+  if (ledTestSection >= 1 && ledTestSection <= 4) {
+    int base = 0; for (int b = 0; b < ledTestSection - 1; ++b) base += n[b];
+    return base + (int(n[ledTestSection - 1]) - 1) / 2;
+  }
+  const uint8_t side = kind == 1 ? 0 : kind == 2 ? 2 : ((step & 1) ? 3 : 1);   // J1, J2, mur A / mur B en alternance
+  const int o = ledAt(side, 0.5f);
+  return o >= 0 ? o : (kind == 1 ? 0 : kind == 2 ? int(NUM_STRIP_LEDS) - 1 : int(NUM_STRIP_LEDS) / 2);
+}
 static void ledGamePaint() {
 #if ENABLE_LEDS
   const uint32_t now = millis(), age = now - ledGameStart;
@@ -632,13 +704,13 @@ static void ledGamePaint() {
   smash_display::Scene sc = smash_display::SCORE; uint32_t a = age;
   if (ledGameScene >= 1 && ledGameScene <= 3 && uint32_t(now - ledGameTrig) >= 1200) {   // une frappe / un rebond toutes les 1,2 s
     ledGameTrig = now; static uint8_t wallStep = 0;
-    const int origin = ledGameScene == 1 ? 0 : ledGameScene == 2 ? int(NUM_STRIP_LEDS) - 1 : int((++wallStep % 4) * NUM_STRIP_LEDS / 4 + NUM_STRIP_LEDS / 8);
+    const int origin = ledTestOrigin(uint8_t(ledGameScene), ++wallStep);
     smash_lights::noteHit(uint8_t(ledGameScene), origin, now);
   }
   if (ledGameScene == 7 && uint32_t(now - ledGameTrig) >= 600) {
     ledGameTrig = now; static uint8_t loopStep = 0; const uint8_t st = loopStep++ & 3;
     const uint8_t kind = (st & 1) == 0 ? 3 : (st == 1 ? 1 : 2);
-    const int origin = kind == 1 ? 0 : kind == 2 ? int(NUM_STRIP_LEDS) - 1 : (st == 0 ? int(NUM_STRIP_LEDS) / 4 : int(NUM_STRIP_LEDS) * 3 / 4);
+    const int origin = ledTestOrigin(kind, uint8_t(st >> 1));
     smash_lights::noteHit(kind, origin, now);
   }
   if (ledGameScene == 4) { sc = smash_display::POINT1; a = age % 2000; }

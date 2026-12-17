@@ -111,18 +111,32 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
       int v=high(8,pulse(dist,int(age*COUNT/700),8));r=int((c>>16)&255)*v/255;g=int((c>>8)&255)*v/255;b=int(c&255)*v/255;
     }
     const Hit&h=lastHit();const uint8_t kind=h.kind;const uint32_t hitAge=now-h.at;
-    if(t.hitMode&&kind&&hitAge<t.hitMs&&!(s.flags&WAIT_SERVE)){
+    // Vague d'impact (modes 1 et 3), comme la table Atari : une tache nait au point d'impact, puis deux tetes
+    // courtes (100 %, 45 %, 15 %) partent de chaque cote en suivant le tour de la table (elles passent les coins)
+    // et parcourent LED_FLASH_W LED en 350 ms ; le point d'impact garde une lueur qui s'eteint en 200 ms.
+    static constexpr uint32_t WAVE_MS=350;
+    const uint8_t hm=fx.hitMode<=3?fx.hitMode:t.hitMode;                       // effet choisi en direct dans le Studio, sinon celui du jeu
+    const uint32_t hitDur=hm==1?WAVE_MS:t.hitMs;
+    if(hm&&kind&&hitAge<hitDur&&!(s.flags&WAIT_SERVE)){
       const uint32_t c=kind==1?t.j1:kind==2?t.j2:t.wall;
       int origin=h.origin>=0&&h.origin<int(COUNT)?h.origin:(kind==1?0:kind==2?int(COUNT)-1:int(COUNT)/2);
-      int dist=int(i)-origin;if(dist<0)dist=-dist;
-      const int fade=255-int(hitAge*255/t.hitMs);int v=0;
-      if(t.hitMode==1)v=pulse(dist,int(hitAge*COUNT/(2u*t.hitMs)),int(fx.width));   // vague qui part du point d impact
-      else if(t.hitMode==2)v=fade;                                              // flash de toute la bande
-      else{                                                                     // eclat autour du point d impact :
-        const int core=pulse(dist,0,int(fx.width))*2;                                 // coeur plein sur la moitie de la largeur
-        const uint32_t half=t.hitMs/2;                                          // plein eclat pendant la 1re moitie, puis s eteint
+      int v=0;
+      if(hm==2)v=255-int(hitAge*255/t.hitMs);                                   // 2 : flash de toute la bande
+      else if(hm==3){                                                           // 3 : eclat sur place autour de l'impact
+        int dist=int(i)-origin;if(dist<0)dist=-dist;
+        const int core=pulse(dist,0,int(fx.width))*2;
+        const uint32_t half=t.hitMs/2;
         const int hold=hitAge<half?255:255-int((hitAge-half)*255/(t.hitMs-half));
-        v=(core>255?255:core)*hold/255;}
+        v=(core>255?255:core)*hold/255;
+      }else{                                                                    // 1 : vague Atari qui passe les coins
+        const uint16_t*per=perimeter();
+        int dp=int(per[i])-int(per[origin]);if(dp<0)dp=-dp;if(dp>512)dp=1024-dp;  // distance sur le tour (0..512)
+        const int dist=(dp*int(COUNT)+512)/1024;                                 // en LED
+        const int front=int(hitAge*uint32_t(fx.width)/WAVE_MS);                  // 0 a t=0 -> portee a t=350 ms
+        const int k=front-dist;                                                  // 0 = tete, 1 et 2 = trainee
+        v=k==0?255:k==1?115:k==2?38:0;
+        if(dist<=1&&hitAge<200u){const int glow=(dist?40:80)*int(200u-hitAge)/200;if(glow>v)v=glow;}  // lueur au point d'impact
+      }
       v=v*int(fx.flashPct)/100;                                                 // puissance des flashs (10..100 %)
       // melange vers la couleur de l effet (bien visible meme sur l arc-en-ciel)
       r+=(int((c>>16)&255)-r)*v/255;g+=(int((c>>8)&255)-g)*v/255;b+=(int(c&255)-b)*v/255;

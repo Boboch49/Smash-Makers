@@ -5,6 +5,103 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+# Controles dessines pour le theme sombre (cartes et boutons arrondis, jauges, pastilles) : compiles au lancement.
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+namespace SmashUi {
+  public static class G {
+    public static GraphicsPath Round(Rectangle r, int rad) {
+      GraphicsPath p = new GraphicsPath(); int d = rad * 2;
+      if (d > r.Height) d = r.Height; if (d > r.Width) d = r.Width;
+      if (d < 2) { p.AddRectangle(r); return p; }
+      p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+      p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+      p.CloseFigure(); return p;
+    }
+    public static Color Shift(Color c, int a) {
+      return Color.FromArgb(c.A, Math.Max(0, Math.Min(255, c.R + a)), Math.Max(0, Math.Min(255, c.G + a)), Math.Max(0, Math.Min(255, c.B + a)));
+    }
+    public static Color ParentBack(Control c) { return c.Parent != null ? c.Parent.BackColor : SystemColors.Control; }
+  }
+  public class RoundPanel : Panel {
+    public int Radius = 12; public Color BorderColor = Color.Empty;
+    public RoundPanel() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true); }
+    protected override void OnPaintBackground(PaintEventArgs e) {
+      Graphics g = e.Graphics; g.Clear(G.ParentBack(this)); g.SmoothingMode = SmoothingMode.AntiAlias;
+      using (GraphicsPath p = G.Round(new Rectangle(0, 0, Width - 1, Height - 1), Radius)) {
+        using (SolidBrush b = new SolidBrush(BackColor)) g.FillPath(b, p);
+        if (BorderColor != Color.Empty) using (Pen pen = new Pen(BorderColor, 1f)) g.DrawPath(pen, p);
+      }
+    }
+  }
+  public class RoundButton : Button {
+    public int Radius = 8; public string Icon = ""; public Color BorderColor = Color.Empty;
+    bool hover, down;
+    public RoundButton() {
+      SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+      FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0; Cursor = Cursors.Hand;
+    }
+    protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { hover = false; down = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
+    protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
+    protected override void OnPaint(PaintEventArgs e) {
+      Graphics g = e.Graphics; g.Clear(G.ParentBack(this)); g.SmoothingMode = SmoothingMode.AntiAlias;
+      Color f = BackColor;
+      if (!Enabled) f = G.Shift(f, -12); else if (down) f = G.Shift(f, -10); else if (hover) f = G.Shift(f, 16);
+      using (GraphicsPath p = G.Round(new Rectangle(0, 0, Width - 1, Height - 1), Radius)) {
+        using (SolidBrush b = new SolidBrush(f)) g.FillPath(b, p);
+        if (BorderColor != Color.Empty) using (Pen pen = new Pen(BorderColor, 1f)) g.DrawPath(pen, p);
+      }
+      Color fc = Enabled ? ForeColor : G.Shift(ForeColor, -90);
+      if (!string.IsNullOrEmpty(Icon)) {
+        using (Font fi = new Font("Segoe MDL2 Assets", Font.Size)) {
+          TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+          Size si = TextRenderer.MeasureText(g, Icon, fi, Size.Empty, fl);
+          Size st = TextRenderer.MeasureText(g, Text, Font, Size.Empty, fl);
+          int x = (Width - si.Width - 8 - st.Width) / 2; if (x < 4) x = 4;
+          TextRenderer.DrawText(g, Icon, fi, new Rectangle(x, 1, si.Width + 2, Height), fc, fl);
+          TextRenderer.DrawText(g, Text, Font, new Rectangle(x + si.Width + 8, 0, st.Width + 4, Height), fc, fl);
+        }
+      } else {
+        TextRenderer.DrawText(g, Text, Font, new Rectangle(4, 0, Width - 8, Height), fc,
+          TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+      }
+    }
+  }
+  public class Gauge : Control {
+    public int Value = 0; public Color Fill = Color.Cyan; public Color Track = Color.DimGray;
+    public Gauge() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); }
+    protected override void OnPaint(PaintEventArgs e) {
+      Graphics g = e.Graphics; g.Clear(G.ParentBack(this)); g.SmoothingMode = SmoothingMode.AntiAlias;
+      int h = Height - 1; int r = h / 2;
+      using (GraphicsPath p = G.Round(new Rectangle(0, 0, Width - 1, h), r)) using (SolidBrush b = new SolidBrush(Track)) g.FillPath(b, p);
+      int v = Math.Max(0, Math.Min(100, Value));
+      if (v > 0) {
+        int w = Math.Max(h, (Width - 1) * v / 100);
+        using (GraphicsPath p = G.Round(new Rectangle(0, 0, w, h), r)) using (SolidBrush b = new SolidBrush(Fill)) g.FillPath(b, p);
+      }
+    }
+  }
+  public class Chip : Label {
+    public Color BorderColor = Color.Gray; public bool Dashed = false;
+    public Chip() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); AutoSize = false; }
+    public void FitWidth() { Width = TextRenderer.MeasureText(Text, Font).Width + 24; }
+    protected override void OnPaint(PaintEventArgs e) {
+      Graphics g = e.Graphics; g.Clear(G.ParentBack(this)); g.SmoothingMode = SmoothingMode.AntiAlias;
+      using (GraphicsPath p = G.Round(new Rectangle(1, 1, Width - 3, Height - 3), 7)) using (Pen pen = new Pen(BorderColor, 1.5f)) {
+        if (Dashed) pen.DashStyle = DashStyle.Dash;
+        if (BackColor != G.ParentBack(this)) using (SolidBrush b = new SolidBrush(BackColor)) g.FillPath(b, p);
+        g.DrawPath(pen, p);
+      }
+      TextRenderer.DrawText(g, Text, Font, ClientRectangle, ForeColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+    }
+  }
+}
+'@
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 
@@ -38,7 +135,7 @@ $script:Cfg = [ordered]@{
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
   ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
-  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; hockeyGoalMm = 150; runoutClearMm = 10; ledSec1 = 15; ledSec2 = 15; ledSec3 = 15; ledSec4 = 15; ledSide1 = 0; ledSide2 = 1; ledSide3 = 2; ledSide4 = 3; ledRev1 = 0; ledRev2 = 0; ledRev3 = 0; ledRev4 = 0; ledTestLevel = 70; ledBgPct = 12; ledFlashPct = 100; ledFlashW = 10
+  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; hockeyGoalMm = 150; runoutClearMm = 10; ledSec1 = 15; ledSec2 = 15; ledSec3 = 15; ledSec4 = 15; ledSide1 = 0; ledSide2 = 1; ledSide3 = 2; ledSide4 = 3; ledRev1 = 0; ledRev2 = 0; ledRev3 = 0; ledRev4 = 0; ledTestLevel = 70; ledBgPct = 12; ledFlashPct = 100; ledFlashW = 40
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
@@ -149,22 +246,28 @@ $script:ClrOk = $script:ClrCyan; $script:ClrBad = $script:ClrMagenta; $script:Cl
 $form.BackColor = $script:ClrBg; $form.ForeColor = $script:ClrText
 function Set-TabStyle($tc) {
   $tc.DrawMode = 'OwnerDrawFixed'
-  $tc.Padding = New-Object System.Drawing.Point(16, 6)
+  $tc.Padding = New-Object System.Drawing.Point(18, 8)
   $tc.Add_DrawItem({
-    $tc2 = $this; $e = $_
+    $tc2 = $this; $e = $_; $g = $e.Graphics
     $sel = ($e.Index -eq $tc2.SelectedIndex)
-    $br = New-Object System.Drawing.SolidBrush($(if ($sel) { $script:ClrCard } else { $script:ClrBg }))
-    $e.Graphics.FillRectangle($br, $e.Bounds); $br.Dispose()
-    if ($sel) { $bar = New-Object System.Drawing.SolidBrush($script:ClrCyan); $e.Graphics.FillRectangle($bar, $e.Bounds.X, $e.Bounds.Bottom - 3, $e.Bounds.Width, 3); $bar.Dispose() }
+    $bb = New-Object System.Drawing.SolidBrush($script:ClrBg); $g.FillRectangle($bb, $e.Bounds); $bb.Dispose()
+    $r = New-Object System.Drawing.Rectangle(($e.Bounds.X + 3), ($e.Bounds.Y + 3), ($e.Bounds.Width - 7), ($e.Bounds.Height - 6))
+    if ($sel) {
+      # onglet actif : pastille arrondie avec contour (la forme suffit, pas seulement la couleur)
+      $g.SmoothingMode = 'AntiAlias'
+      $p = [SmashUi.G]::Round($r, 8)
+      $fb = New-Object System.Drawing.SolidBrush($script:ClrCard); $g.FillPath($fb, $p); $fb.Dispose()
+      $pen = New-Object System.Drawing.Pen($script:ClrCyan, 1.5); $g.DrawPath($pen, $p); $pen.Dispose(); $p.Dispose()
+    }
     $fc = if ($sel) { $script:ClrCyan } else { $script:ClrText2 }
-    [System.Windows.Forms.TextRenderer]::DrawText($e.Graphics, $tc2.TabPages[$e.Index].Text, $tc2.Font, $e.Bounds, $fc, [System.Windows.Forms.TextFormatFlags]'HorizontalCenter, VerticalCenter, SingleLine')
+    [System.Windows.Forms.TextRenderer]::DrawText($g, $tc2.TabPages[$e.Index].Text, $tc2.Font, $r, $fc, [System.Windows.Forms.TextFormatFlags]'HorizontalCenter, VerticalCenter, SingleLine')
   })
 }
 function Set-Theme($root) {
   foreach ($x in $root.Controls) {
     $n = $x.GetType().Name
     if ($n -eq 'Button') {
-      if ($x.UseVisualStyleBackColor) { $x.FlatStyle = 'Flat'; $x.BackColor = $script:ClrInput; $x.ForeColor = $script:ClrText; $x.FlatAppearance.BorderColor = $script:ClrBorder; $x.FlatAppearance.MouseOverBackColor = $script:ClrBorder }
+      if ($x.FlatStyle -eq 'Standard') { $x.FlatStyle = 'Flat'; $x.UseVisualStyleBackColor = $false; $x.BackColor = $script:ClrInput; $x.ForeColor = $script:ClrText; $x.FlatAppearance.BorderSize = 1; $x.FlatAppearance.BorderColor = $script:ClrBorder; $x.FlatAppearance.MouseOverBackColor = $script:ClrBorder; $x.FlatAppearance.MouseDownBackColor = $script:ClrCard }
     } elseif ($n -eq 'TabPage') { $x.UseVisualStyleBackColor = $false; $x.BackColor = $script:ClrBg; $x.ForeColor = $script:ClrText }
     elseif ($n -eq 'TextBox' -or $n -eq 'RichTextBox' -or $n -eq 'ListBox' -or $n -eq 'NumericUpDown' -or $n -eq 'ComboBox') {
       if ($x.BackColor.ToArgb() -eq [System.Drawing.Color]::Black.ToArgb()) { $x.BackColor = Rgb 16 18 22 } else { $x.BackColor = $script:ClrInput; $x.ForeColor = $script:ClrText }
@@ -238,13 +341,14 @@ $tabs.Anchor = 'Top,Left,Right,Bottom'
 $form.Controls.Add($tabs)
 
 Set-TabStyle $tabs
-function New-MainPage($title) { $p = New-Object System.Windows.Forms.TabPage; $p.Text = $title; $p.UseVisualStyleBackColor = $false; $p.BackColor = $script:ClrBg; $tabs.TabPages.Add($p); $p }
-function New-SubTabs($page) { $tc = New-Object System.Windows.Forms.TabControl; $tc.Dock = 'Fill'; Set-TabStyle $tc; $page.Controls.Add($tc); $tc }
-$pgDash = New-MainPage ([string][char]0x25C9 + '  ' + (T 'tab_dash'))
-$pgMeca = New-MainPage ([string][char]0x2699 + '  ' + (T 'tab_meca')); $subMeca = New-SubTabs $pgMeca
-$pgLedSnd = New-MainPage ([string][char]0x266B + '  ' + (T 'tab_ledsound')); $subLed = New-SubTabs $pgLedSnd
-$pgDiag = New-MainPage ([string][char]0x2692 + '  ' + (T 'tab_diag')); $subDiag = New-SubTabs $pgDiag
-function New-Tab($title, $tc) { $t = New-Object System.Windows.Forms.TabPage; $t.Text = $title; $t.AutoScroll = $true; $t.UseVisualStyleBackColor = $false; $t.BackColor = $script:ClrBg; $tc.TabPages.Add($t); $t }
+$tabs.Font = New-Object System.Drawing.Font('Segoe UI', 11)
+function New-MainPage($title) { $p = New-Object System.Windows.Forms.TabPage; $p.Text = $title; $p.Font = $form.Font; $p.UseVisualStyleBackColor = $false; $p.BackColor = $script:ClrBg; $tabs.TabPages.Add($p); $p }
+function New-SubTabs($page) { $tc = New-Object System.Windows.Forms.TabControl; $tc.Dock = 'Fill'; $tc.Font = New-Object System.Drawing.Font('Segoe UI', 10); Set-TabStyle $tc; $page.Controls.Add($tc); $tc }
+$pgDash = New-MainPage ((T 'tab_dash'))
+$pgMeca = New-MainPage ((T 'tab_meca')); $subMeca = New-SubTabs $pgMeca
+$pgLedSnd = New-MainPage ((T 'tab_ledsound')); $subLed = New-SubTabs $pgLedSnd
+$pgDiag = New-MainPage ((T 'tab_diag')); $subDiag = New-SubTabs $pgDiag
+function New-Tab($title, $tc) { $t = New-Object System.Windows.Forms.TabPage; $t.Text = $title; $t.AutoScroll = $true; $t.Font = $form.Font; $t.UseVisualStyleBackColor = $false; $t.BackColor = $script:ClrBg; $tc.TabPages.Add($t); $t }
 function New-Label($parent, $text, $x, $y, $w = 300, $h = 20) {
   $l = New-Object System.Windows.Forms.Label; $l.Text = $text; $l.Location = New-Object System.Drawing.Point($x, $y)
   $l.Size = New-Object System.Drawing.Size($w, $h); $parent.Controls.Add($l); $l
@@ -260,7 +364,7 @@ function New-Chk($parent, $text, $x, $y, $w, $checked) {
 }
 $script:Btns = New-Object System.Collections.ArrayList
 function New-Btn($parent, $text, $x, $y, $w, $h, $handler) {
-  $b = New-Object System.Windows.Forms.Button; $b.Text = $text; $b.Location = New-Object System.Drawing.Point($x, $y)
+  $b = New-Object SmashUi.RoundButton; $b.Radius = 7; $b.BackColor = $script:ClrInput; $b.ForeColor = $script:ClrText; $b.Text = $text; $b.Location = New-Object System.Drawing.Point($x, $y)
   $b.Size = New-Object System.Drawing.Size($w, $h); $b.Add_Click($handler); $parent.Controls.Add($b); [void]$script:Btns.Add($b); $b
 }
 
@@ -955,7 +1059,7 @@ for ($i = 1; $i -le 4; $i++) {
 # Flashs d'impact, reglages communs aux 3 jeux : envoyes tout de suite a la carte (SET LBG/LFL/LFW, jeu en PAUSE),
 # enregistres dans studio_reglages.json et compiles dans le jeu SKR (LED_BG_PCT, LED_FLASH_PCT, LED_FLASH_W).
 New-Label $tL (T 'sec_ledfx') 10 ($ly + 385) 600 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-$script:LedFxRows = @(@('ledBgPct', 'LBG', 'lbl_ledbgpct', 0, 50, '%'), @('ledFlashPct', 'LFL', 'lbl_ledflashpct', 10, 100, '%'), @('ledFlashW', 'LFW', 'lbl_ledflashw', 1, 25, 'LED'))
+$script:LedFxRows = @(@('ledBgPct', 'LBG', 'lbl_ledbgpct', 0, 50, '%'), @('ledFlashPct', 'LFL', 'lbl_ledflashpct', 10, 100, '%'), @('ledFlashW', 'LFW', 'lbl_ledflashw', 1, 150, 'LED'))
 $script:LedFxVal = @{}
 function Send-LedFx([string]$name, [int]$v) {
   if ($script:SkrPort -and $script:SkrPort.IsOpen) { try { $script:SkrPort.WriteLine(('SET {0} {1}' -f $name, $v)) } catch {} }
@@ -980,7 +1084,7 @@ $script:LedLoopOn = $false
 function Stop-LedLoop {
   if (-not $script:LedLoopOn) { return }
   $script:LedLoopOn = $false
-  if ($script:SkrPort -and $script:SkrPort.IsOpen) { try { $script:SkrPort.WriteLine('LEDTEST OFF') } catch {} }
+  if ($script:SkrPort -and $script:SkrPort.IsOpen) { try { $script:SkrPort.WriteLine('LEDTEST OFF'); $script:SkrPort.WriteLine('SET LHM 255') } catch {} }
   $btnLedLoop.Text = (T 'btn_ledloop_on'); $lblLedLoop.Text = (T 'ledloop_off'); $lblLedLoop.ForeColor = $script:ClrText2
 }
 function Start-LedLoop {
@@ -990,18 +1094,39 @@ function Start-LedLoop {
   try {
     $sp.WriteLine('PAUSE'); Start-Sleep -Milliseconds 300
     foreach ($fr in $script:LedFxRows) { $sp.WriteLine(('SET {0} {1}' -f $fr[1], [int]$script:Cfg[$fr[0]])) }
+    $sp.WriteLine(('SET LHM {0}' -f $cmbLedFxMode.SelectedIndex))
     $sp.WriteLine(('LEDGAME 0 {0} 7' -f $gi))
   } catch { $lblLedLoop.Text = (T 'ledtest_fail'); return }
   $txtLog.AppendText("> PAUSE`r`n> LEDGAME 0 $gi 7`r`n")
   $script:LedLoopOn = $true
   $btnLedLoop.Text = (T 'btn_ledloop_off'); $lblLedLoop.Text = (T 'ledloop_on'); $lblLedLoop.ForeColor = $script:ClrOk
 }
+# Choix de l'effet d'impact : essaye en direct (SET LHM), puis Valider l'enregistre pour le jeu choisi plus haut.
+New-Label $tL (T 'lbl_ledfxmode') 10 ($fy + 3) 300 | Out-Null
+$cmbLedFxMode = New-Object System.Windows.Forms.ComboBox; $cmbLedFxMode.DropDownStyle = 'DropDownList'
+$cmbLedFxMode.Location = New-Object System.Drawing.Point(315, $fy); $cmbLedFxMode.Size = New-Object System.Drawing.Size(300, 24)
+foreach ($k in @('led_hit0', 'led_hit1', 'led_hit2', 'led_hit3')) { [void]$cmbLedFxMode.Items.Add((T $k)) }
+$cmbLedFxMode.SelectedIndex = [math]::Min(3, [math]::Max(0, [int]$script:Cfg["led$([math]::Max(0, $cmbLedGame.SelectedIndex))_hitMode"]))
+$cmbLedFxMode.Add_SelectedIndexChanged({ Send-LedFx 'LHM' $cmbLedFxMode.SelectedIndex })
+$tL.Controls.Add($cmbLedFxMode)
+$cmbLedGame.Add_SelectedIndexChanged({ $cmbLedFxMode.SelectedIndex = [math]::Min(3, [math]::Max(0, [int]$script:Cfg["led$($cmbLedGame.SelectedIndex)_hitMode"])) })
+$fy += 40
 $btnLedLoop = New-Btn $tL (T 'btn_ledloop_on') 10 $fy 300 32 { if ($script:LedLoopOn) { Stop-LedLoop } else { Start-LedLoop } }
-$lblLedLoop = New-Label $tL (T 'ledloop_off') 320 ($fy + 7) 620
+$btnLedFxOk = New-Btn $tL (T 'btn_ledfxok') 320 $fy 300 32 {
+  $g = [math]::Max(0, $cmbLedGame.SelectedIndex); $m = $cmbLedFxMode.SelectedIndex
+  $script:Cfg["led$($g)_hitMode"] = $m
+  $ctl = $script:LedCtl[$g]['hitMode']; if ($ctl) { $ctl.SelectedIndex = $m }
+  Save-Cfg
+  $lblLedLoop.Text = (T 'ledfx_saved') -f $cmbLedFxMode.SelectedItem, $cmbLedGame.SelectedItem, $script:Cfg.ledBgPct, $script:Cfg.ledFlashPct, $script:Cfg.ledFlashW
+  $lblLedLoop.ForeColor = $script:ClrOk
+}
+$fy += 40
+$lblLedLoop = New-Label $tL (T 'ledloop_off') 10 ($fy + 2) 900 40
 $lblLedLoop.ForeColor = $script:ClrText2
 $tabs.Add_SelectedIndexChanged({ if ($tabs.SelectedTab -ne $pgLedSnd -or $subLed.SelectedTab -ne $tL) { Stop-LedLoop } })
 $subLed.Add_SelectedIndexChanged({ if ($subLed.SelectedTab -ne $tL) { Stop-LedLoop } })
-$tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($fy + 50))
+# marge du bas genereuse : la page doit pouvoir defiler jusqu'aux boutons et au message d'etat
+$tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($fy + 160))
 
 # ---------------- onglet Mode debug (carte connectee pendant le jeu, erreurs en direct) ----------------
 $tD = New-Tab (T 'tab_debug') $subDiag
@@ -1051,7 +1176,7 @@ function Append-DebugLine([string]$line) {
     $script:DebugFaultCount++
     $lblDebugFaults.Text = (T 'lbl_debugfaults' $script:DebugFaultCount)
     $lblDebugFaults.ForeColor = $script:ClrBad
-    if ($lblDashFault) { $lblDashFault.Text = (T 'dash_fault') -f $line; $lblDashFault.ForeColor = $script:ClrBad }
+    if ($chipFault) { Set-DashFault $line }
   }
 }
 $script:DebugTimer = New-Object System.Windows.Forms.Timer
@@ -1150,6 +1275,7 @@ function Set-ConsoleBig([bool]$big) {
     $btnDebugBig.Text = (T 'btn_debugbig')
   }
   $script:ConsoleBig = $big
+  Layout-Main
   Fit-DebugConsole
 }
 $btnDebugBig = New-Btn $tD (T 'btn_debugbig') 400 100 230 30 { Set-ConsoleBig (-not $script:ConsoleBig) }
@@ -1595,15 +1721,33 @@ $cmbFilmGame.Add_SelectedIndexChanged({ $script:Cfg.filmGame = $cmbFilmGame.Sele
 $tF.Controls.Add($cmbFilmGame)
 New-Label $tF (T 'lbl_filmgamenote') 440 274 520 40 | Out-Null
 # ---------------- onglet Tableau de bord (ligne VIVANT de la SKR toutes les 2 s, commandes rapides) ----------------
+# Meme presentation que la maquette : cartes arrondies, boutons avec icone, jauges et pastilles d'etat.
 # Lisible pour un daltonien : chaque etat est ecrit en toutes lettres avec un symbole, jamais par la couleur seule.
 $pgDash.AutoScroll = $true
-function New-Card($x, $y, $w, $h, $title) {
-  $p = New-Object System.Windows.Forms.Panel
-  $p.Location = New-Object System.Drawing.Point($x, $y); $p.Size = New-Object System.Drawing.Size($w, $h)
-  $p.BackColor = $script:ClrCard; $pgDash.Controls.Add($p)
-  if ($title) { $l = New-Label $p $title 10 6 ($w - 20) 18; $l.ForeColor = $script:ClrText2 }
+$script:FontDash = New-Object System.Drawing.Font('Segoe UI', 11)
+$script:FontDashSmall = New-Object System.Drawing.Font('Segoe UI', 10)
+function New-Card($title) {
+  $p = New-Object SmashUi.RoundPanel; $p.BackColor = $script:ClrCard; $p.Radius = 12; $pgDash.Controls.Add($p)
+  if ($title) {
+    $l = New-Object System.Windows.Forms.Label; $l.Text = $title; $l.Font = $script:FontDashSmall; $l.ForeColor = $script:ClrText2
+    $l.AutoSize = $true; $l.Location = New-Object System.Drawing.Point(16, 10); $p.Controls.Add($l)
+  }
   $p
 }
+function New-DashLabel($parent, $text, $font, $color) {
+  $l = New-Object System.Windows.Forms.Label; $l.Text = $text; $l.Font = $font; $l.ForeColor = $color; $l.AutoSize = $false
+  $parent.Controls.Add($l); $l
+}
+function New-Chip($parent, $text, $color, $dashed) {
+  $c = New-Object SmashUi.Chip; $c.Text = $text; $c.Font = $script:FontDashSmall; $c.ForeColor = $color; $c.BorderColor = $color
+  $c.Dashed = $dashed; $c.Height = 30; $parent.Controls.Add($c); $c.FitWidth(); $c
+}
+function New-DashBtn($parent, $text, [int]$icon, $handler) {
+  $b = New-Object SmashUi.RoundButton; $b.Text = $text; if ($icon) { $b.Icon = [string][char]$icon }
+  $b.Radius = 10; $b.Font = $script:FontDash; $b.BackColor = $script:ClrCard; $b.ForeColor = $script:ClrText
+  $b.Add_Click($handler); $parent.Controls.Add($b); $b
+}
+function Set-ChipState($c, [string]$text, $color) { $c.Text = $text; $c.ForeColor = $color; $c.BorderColor = $color; $c.FitWidth(); $c.Invalidate() }
 # Port de la SKR detecte tout seul (USB STMicroelectronics VID 0483) ; sinon le port choisi dans Mode debug.
 function Find-SkrPort {
   try {
@@ -1615,11 +1759,77 @@ function Find-SkrPort {
 }
 $script:DashAuto = $false
 $script:DashLast = $null
-$cDashConn = New-Card 10 8 920 44 ''
-$lblDashPort = New-Label $cDashConn ((T 'dash_port') -f (T 'dash_noport')) 12 12 330 22
-$lblDashPort.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
-$lblDashConn = New-Label $cDashConn (T 'dash_off') 350 14 400
-$btnDashConn = New-Btn $cDashConn (T 'dash_connect') 760 7 150 30 { Dash-Connect }
+$script:DashPaused = $false
+# Carte connexion
+$cDashConn = New-Card ''
+$lblDashIcon = New-DashLabel $cDashConn ([string][char]0xE703) (New-Object System.Drawing.Font('Segoe MDL2 Assets', 14)) $script:ClrCyan
+$lblDashPort = New-DashLabel $cDashConn ((T 'dash_port') -f (T 'dash_noport')) $script:FontDash $script:ClrText
+$chipDash = New-Chip $cDashConn (T 'dash_chip_off') $script:ClrText2 $false
+$btnDashConn = New-DashBtn $cDashConn (T 'dash_connect') 0 { Dash-Connect }
+$btnDashConn.BackColor = $script:ClrInput; $btnDashConn.Font = $script:FontDashSmall; $btnDashConn.Radius = 8
+# Commandes : HOME, ARM, PAUSE / REPRISE (selon l'etat de la table) et STOP (rouge, gras)
+$bDashHome = New-DashBtn $pgDash (T 'dash_home') 0xE80F { Send-DashCmd 'HOME' }
+$bDashArm = New-DashBtn $pgDash (T 'dash_arm') 0xEA18 { Send-DashCmd 'ARM' }
+$bDashPause = New-DashBtn $pgDash (T 'dash_pauseresume') 0xE769 { if ($script:DashPaused) { Send-DashCmd 'RESUME' } else { Send-DashCmd 'PAUSE' } }
+$bDashStop = New-DashBtn $pgDash (T 'dash_stop') 0xE71A { Send-DashCmd 'STOP' }
+$bDashStop.BackColor = $script:ClrStop; $bDashStop.ForeColor = [System.Drawing.Color]::White
+$bDashStop.Font = New-Object System.Drawing.Font('Segoe UI', 11, [System.Drawing.FontStyle]::Bold)
+# Etat des 2 cartes
+$cDashSkr = New-Card 'SKR'
+$lblDashSkr = New-DashLabel $cDashSkr (T 'dash_off') $script:FontDash $script:ClrText
+$cDashEsp = New-Card 'ESP32-S3'
+$lblDashEsp = New-DashLabel $cDashEsp (T 'dash_off') $script:FontDash $script:ClrText
+# Jeu + score
+$cDashScore = New-Card ''
+$lblDashGame = New-DashLabel $cDashScore '-' $script:FontDash $script:ClrText2
+$lblDashGame.TextAlign = 'MiddleLeft'
+$lblDashScore = New-DashLabel $cDashScore 'J1  -  J2' (New-Object System.Drawing.Font('Segoe UI', 22, [System.Drawing.FontStyle]::Bold)) $script:ClrText
+$lblDashScore.TextAlign = 'MiddleRight'
+# Jauges + pastilles
+$cDashG = New-Card ''
+$script:Gauges = @()
+foreach ($gn in @('ISR_CPU', 'ESP C0', 'ESP C1')) {
+  $gl = New-DashLabel $cDashG $gn $script:FontDash $script:ClrText; $gl.TextAlign = 'MiddleLeft'
+  $gg = New-Object SmashUi.Gauge; $gg.Fill = $script:ClrCyan; $gg.Track = (Rgb 51 54 63); $cDashG.Controls.Add($gg)
+  $gv = New-DashLabel $cDashG '-' $script:FontDash $script:ClrText; $gv.TextAlign = 'MiddleRight'
+  $script:Gauges += @{ lbl = $gl; g = $gg; val = $gv }
+}
+$chipCrc = New-Chip $cDashG ((T 'dash_crc') -f '-') $script:ClrText2 $false
+$chipArm = New-Chip $cDashG ((T 'dash_arm_cnt') -f '-', '-') $script:ClrText2 $false
+$chipRej = New-Chip $cDashG ((T 'dash_rej') -f '-') $script:ClrText2 $false
+$chipFault = New-Chip $cDashG (T 'dash_nofault') $script:ClrMagenta $true
+function Layout-Chips {
+  $x = 16
+  foreach ($c in @($chipCrc, $chipArm, $chipRej, $chipFault)) { $c.FitWidth(); if ($c.Width -gt 520) { $c.Width = 520 }; $c.Location = New-Object System.Drawing.Point($x, 116); $x += $c.Width + 10 }
+}
+function Place-ConnRow {
+  $cw = $cDashConn.Width
+  $chipDash.FitWidth(); $chipDash.Location = New-Object System.Drawing.Point(($cw - 16 - $chipDash.Width), 12)
+  $btnDashConn.SetBounds(($chipDash.Left - 12 - 140), 12, 140, 30)
+}
+function Layout-Dash {
+  $W = [math]::Max(640, $pgDash.ClientSize.Width); $m = 16; $gap = 12; $cw = $W - 2 * $m; $half = [int](($cw - $gap) / 2)
+  $y = 12
+  $cDashConn.SetBounds($m, $y, $cw, 54)
+  $lblDashIcon.SetBounds(16, 13, 30, 28); $lblDashPort.SetBounds(52, 15, 420, 26)
+  Place-ConnRow
+  $y += 54 + $gap
+  $bDashHome.SetBounds($m, $y, $half, 44); $bDashArm.SetBounds(($m + $half + $gap), $y, $half, 44); $y += 44 + 10
+  $bDashPause.SetBounds($m, $y, $half, 44); $bDashStop.SetBounds(($m + $half + $gap), $y, $half, 44); $y += 44 + $gap
+  $cDashSkr.SetBounds($m, $y, $half, 82); $cDashEsp.SetBounds(($m + $half + $gap), $y, $half, 82)
+  $lblDashSkr.SetBounds(16, 32, ($half - 32), 46); $lblDashEsp.SetBounds(16, 32, ($half - 32), 46)
+  $y += 82 + $gap
+  $cDashScore.SetBounds($m, $y, $cw, 64)
+  $lblDashGame.SetBounds(16, 0, [int]($cw / 2), 64); $lblDashScore.SetBounds([int]($cw / 2), 0, ([int]($cw / 2) - 16), 64)
+  $y += 64 + $gap
+  $cDashG.SetBounds($m, $y, $cw, 160)
+  $gy = 12
+  foreach ($g in $script:Gauges) { $g.lbl.SetBounds(16, $gy, 120, 28); $g.g.SetBounds(140, ($gy + 9), ($cw - 140 - 110), 11); $g.val.SetBounds(($cw - 100), $gy, 84, 28); $gy += 34 }
+  Layout-Chips
+  $pgDash.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($y + 172))
+}
+$pgDash.Add_Resize({ Layout-Dash })
+Layout-Dash
 function Dash-Connect {
   if ($script:DebugActive) { Toggle-DebugConn; Update-DashConn; return }
   Refresh-SkrPorts
@@ -1635,14 +1845,15 @@ function Update-DashConn {
     if ($script:DashAuto) { $pn = (T 'dash_portauto') -f $pn }
     $lblDashPort.Text = (T 'dash_port') -f $pn
     $btnDashConn.Text = (T 'dash_disconnect')
-    if ($script:DashLast -and ((Get-Date) - $script:DashLast).TotalSeconds -lt 5) { $lblDashConn.Text = (T 'dash_on'); $lblDashConn.ForeColor = $script:ClrOk }
-    elseif ($script:DashLast) { $lblDashConn.Text = (T 'dash_stale'); $lblDashConn.ForeColor = $script:ClrBad }
-    else { $lblDashConn.Text = (T 'dash_wait'); $lblDashConn.ForeColor = $script:ClrBusy }
+    if ($script:DashLast -and ((Get-Date) - $script:DashLast).TotalSeconds -lt 5) { Set-ChipState $chipDash (T 'dash_chip_on') $script:ClrCyan }
+    elseif ($script:DashLast) { Set-ChipState $chipDash (T 'dash_chip_stale') $script:ClrMagenta }
+    else { Set-ChipState $chipDash (T 'dash_chip_wait') $script:ClrBusy }
   } else {
     $lblDashPort.Text = (T 'dash_port') -f (T 'dash_noport')
     $btnDashConn.Text = (T 'dash_connect')
-    $lblDashConn.Text = (T 'dash_off'); $lblDashConn.ForeColor = $script:ClrText2
+    Set-ChipState $chipDash (T 'dash_chip_off') $script:ClrText2
   }
+  Place-ConnRow
 }
 function Send-DashCmd([string]$cmd) {
   if (-not $script:DebugActive -or -not $script:SkrPort -or -not $script:SkrPort.IsOpen) {
@@ -1651,68 +1862,39 @@ function Send-DashCmd([string]$cmd) {
   if ($cmd -ne 'PAUSE') { Stop-LedLoop }
   try { $script:SkrPort.WriteLine($cmd); Append-DebugLine ('> ' + $cmd) } catch {}
 }
-# Commandes : HOME, ARM, PAUSE, REPRISE (RESUME) et STOP (rouge, ecrit en gras, toujours actif)
-$cDashAct = New-Card 10 58 920 48 ''
-$xd = 10
-foreach ($dc in @(@('dash_home', 'HOME'), @('dash_arm', 'ARM'), @('dash_pause', 'PAUSE'), @('dash_resume', 'RESUME'))) {
-  $bd = New-Btn $cDashAct (T $dc[0]) $xd 8 165 32 { Send-DashCmd ([string]$this.Tag) }
-  $bd.Tag = $dc[1]; $xd += 175
+function Set-DashFault([string]$line) {
+  $t = if ($line.Length -gt 48) { $line.Substring(0, 48) + '...' } else { $line }
+  $chipFault.Text = (T 'dash_fault') -f $t; Layout-Chips; $chipFault.Invalidate()
 }
-$btnDashStop = New-Btn $cDashAct (T 'dash_stop') 720 6 190 36 { Send-DashCmd 'STOP' }
-[void]$script:Btns.Remove($btnDashStop)
-$btnDashStop.FlatStyle = 'Flat'; $btnDashStop.BackColor = $script:ClrStop; $btnDashStop.ForeColor = [System.Drawing.Color]::White
-$btnDashStop.FlatAppearance.BorderColor = [System.Drawing.Color]::White; $btnDashStop.FlatAppearance.BorderSize = 2
-$btnDashStop.Font = New-Object System.Drawing.Font('Segoe UI', 11, [System.Drawing.FontStyle]::Bold)
-# Etat des 2 cartes
-$cDashSkr = New-Card 10 112 450 72 (T 'dash_skr')
-$lblDashSkr = New-Label $cDashSkr (T 'dash_off') 10 26 430 42
-$cDashEsp = New-Card 470 112 460 72 (T 'dash_esp')
-$lblDashEsp = New-Label $cDashEsp (T 'dash_off') 10 26 440 42
-# Score en direct + dernier defaut
-$cDashScore = New-Card 10 190 450 112 (T 'dash_score')
-$lblDashScore = New-Label $cDashScore ('J1   -   J2') 10 26 430 46
-$lblDashScore.Font = New-Object System.Drawing.Font('Segoe UI', 22, [System.Drawing.FontStyle]::Bold); $lblDashScore.TextAlign = 'MiddleCenter'
-$lblDashFault = New-Label $cDashScore (T 'dash_nofault') 10 82 430 22
-# Jauges : barre + valeur ecrite ; a partir de 80 % la valeur porte aussi le symbole d'alerte
-$cDashG = New-Card 470 190 460 112 (T 'dash_gauges')
-function New-Gauge($y, $name) {
-  New-Label $cDashG $name 10 $y 80 18 | Out-Null
-  $bgp = New-Object System.Windows.Forms.Panel
-  $bgp.Location = New-Object System.Drawing.Point(95, ($y + 4)); $bgp.Size = New-Object System.Drawing.Size(260, 10); $bgp.BackColor = $script:ClrInput
-  $cDashG.Controls.Add($bgp)
-  $fill = New-Object System.Windows.Forms.Panel
-  $fill.Location = New-Object System.Drawing.Point(0, 0); $fill.Size = New-Object System.Drawing.Size(0, 10); $fill.BackColor = $script:ClrCyan
-  $bgp.Controls.Add($fill)
-  $val = New-Label $cDashG '-' 365 $y 85 18
-  @{ fill = $fill; val = $val }
-}
-$script:GIsr = New-Gauge 26 'ISR_CPU'
-$script:GC0 = New-Gauge 46 'ESP C0'
-$script:GC1 = New-Gauge 66 'ESP C1'
-$lblDashLink = New-Label $cDashG '' 10 88 440 18
 function Set-Gauge($g, $txt) {
   $v = 0
-  if (-not [int]::TryParse(([string]$txt).Trim('%'), [ref]$v)) { $g.fill.Width = 0; $g.val.Text = '-'; return }
+  if (-not [int]::TryParse(([string]$txt).Trim('%'), [ref]$v)) { $g.g.Value = 0; $g.g.Invalidate(); $g.val.Text = '-'; return }
   $p = [math]::Min([math]::Max($v, 0), 100)
-  $g.fill.Width = [int](260 * $p / 100)
-  if ($p -ge 80) { $g.fill.BackColor = $script:ClrMagenta; $g.val.Text = "$v % " + [char]0x26A0 } else { $g.fill.BackColor = $script:ClrCyan; $g.val.Text = "$v %" }
+  $g.g.Value = $p
+  if ($p -ge 80) { $g.g.Fill = $script:ClrMagenta; $g.val.Text = "$v % " + [char]0x26A0 } else { $g.g.Fill = $script:ClrCyan; $g.val.Text = "$v %" }
+  $g.g.Invalidate()
 }
 function Update-Dash([string]$line) {
   $v = @{}
   foreach ($m in [regex]::Matches($line, '(\S+?)=(\S+)')) { $v[$m.Groups[1].Value] = $m.Groups[2].Value }
   $script:DashLast = Get-Date
+  $script:DashPaused = ($v['PAUSE'] -eq '1')
   $s = (T 'dash_skrline') -f $v['MODE'], $v['ETAPE'], $v['JEU']
   if ($v['REF'] -eq '1') { $s += "`r`n" + (T 'dash_ref_ok') } else { $s += "`r`n" + (T 'dash_ref_no') }
-  if ($v['PAUSE'] -eq '1') { $s += '   ' + (T 'dash_paused') }
+  if ($script:DashPaused) { $s += '   ' + (T 'dash_paused') }
   $lblDashSkr.Text = $s
-  if ($script:LedLoopOn -and $v['PAUSE'] -eq '0' -and $v['REF'] -eq '1') { Stop-LedLoop }
+  if ($script:LedLoopOn -and -not $script:DashPaused -and $v['REF'] -eq '1') { Stop-LedLoop }
   if ($v.ContainsKey('ESP_C0%')) { $lblDashEsp.Text = (T 'dash_espok') + "`r`nC0 " + $v['ESP_C0%'] + ' %   C1 ' + $v['ESP_C1%'] + ' %' }
   else { $lblDashEsp.Text = (T 'dash_espno') }
-  if ([string]$v['SCORE'] -match '^(\d+)-(\d+)$') { $lblDashScore.Text = 'J1   ' + $Matches[1] + '  -  ' + $Matches[2] + '   J2' }
-  Set-Gauge $script:GIsr $v['ISR_CPU%']; Set-Gauge $script:GC0 $v['ESP_C0%']; Set-Gauge $script:GC1 $v['ESP_C1%']
+  $jn = switch ([string]$v['JEU']) { '0' { 'SMASH' } '1' { 'HOCKEY' } '2' { 'STRANGE' } default { [string]$v['JEU'] } }
+  $lblDashGame.Text = (T 'dash_gameline') -f $jn, $v['MODE'], $v['ETAPE']
+  if ([string]$v['SCORE'] -match '^(\d+)-(\d+)$') { $lblDashScore.Text = 'J1  ' + $Matches[1] + ' ' + [char]0x2013 + ' ' + $Matches[2] + '  J2' }
+  Set-Gauge $script:Gauges[0] $v['ISR_CPU%']; Set-Gauge $script:Gauges[1] $v['ESP_C0%']; Set-Gauge $script:Gauges[2] $v['ESP_C1%']
   $crc = [string]$v['LIEN_CRC']
-  $mark = if ($crc -eq '0') { ' ' + [char]0x2713 } else { ' ' + [char]0x26A0 }
-  $lblDashLink.Text = ((T 'dash_crc') -f $crc) + $mark + '   ' + ((T 'dash_arm_cnt') -f $v['ARM_UTILISES'], $v['ARM_MANQUANTS']) + '   ' + ((T 'dash_rej') -f $v['CODEURS_REJETS'])
+  if ($crc -eq '0') { Set-ChipState $chipCrc (((T 'dash_crc') -f $crc) + ' ' + [char]0x2713) $script:ClrText2 } else { Set-ChipState $chipCrc (((T 'dash_crc') -f $crc) + ' ' + [char]0x26A0) $script:ClrMagenta }
+  Set-ChipState $chipArm ((T 'dash_arm_cnt') -f $v['ARM_UTILISES'], $v['ARM_MANQUANTS']) $(if ([string]$v['ARM_MANQUANTS'] -match '^0?$') { $script:ClrText2 } else { $script:ClrMagenta })
+  Set-ChipState $chipRej ((T 'dash_rej') -f $v['CODEURS_REJETS']) $script:ClrText2
+  Layout-Chips
   Update-DashConn
 }
 $script:DashTimer = New-Object System.Windows.Forms.Timer
@@ -1720,12 +1902,109 @@ $script:DashTimer.Interval = 1000
 $script:DashTimer.Add_Tick({ Update-DashConn })
 $script:DashTimer.Start()
 
+
 # bouton enregistrer dans l'onglet reglages
 New-Btn $tR (T 'btn_save') 700 6 200 26 { Read-UiToCfg; $lblStatus.Text = (T 'status_saved'); $lblStatus.ForeColor = $script:ClrOk } | Out-Null
 New-Btn $tS (T 'btn_save2') 10 130 160 28 { Read-UiToCfg; $lblStatus.Text = (T 'status_saved'); $lblStatus.ForeColor = $script:ClrOk } | Out-Null
 
+# ---------------- barres d'onglets dessinees (pastilles arrondies, comme la maquette) ----------------
+# Les titres d'onglets de Windows (cadres blancs) sont caches ; chaque barre est une rangee de boutons arrondis.
+# Onglet actif : pastille encadree (la forme suffit, pas seulement la couleur).
+function Update-TabStrip($tc) {
+  $btns = $tc.Tag; if (-not $btns) { return }
+  for ($i = 0; $i -lt $btns.Count; $i++) {
+    $b = $btns[$i]
+    if ($i -eq $tc.SelectedIndex) { $b.BackColor = $script:ClrCard; $b.ForeColor = $script:ClrCyan; $b.BorderColor = $script:ClrCyan }
+    else { $b.BackColor = $script:ClrBg; $b.ForeColor = $script:ClrText2; $b.BorderColor = [System.Drawing.Color]::Empty }
+    $b.Invalidate()
+  }
+}
+function Build-TabStrip($tc, $strip, $font) {
+  $tc.Appearance = 'FlatButtons'; $tc.SizeMode = 'Fixed'; $tc.ItemSize = New-Object System.Drawing.Size(0, 1)
+  $flow = New-Object System.Windows.Forms.FlowLayoutPanel
+  $flow.Dock = 'Fill'; $flow.WrapContents = $false; $flow.BackColor = $script:ClrBg
+  $flow.Padding = New-Object System.Windows.Forms.Padding(0, 4, 0, 0)
+  $strip.BackColor = $script:ClrBg; $strip.Controls.Add($flow)
+  $btns = @()
+  for ($i = 0; $i -lt $tc.TabPages.Count; $i++) {
+    $b = New-Object SmashUi.RoundButton; $b.Text = $tc.TabPages[$i].Text; $b.Font = $font; $b.Radius = 8
+    $w = [System.Windows.Forms.TextRenderer]::MeasureText($b.Text, $font).Width + 36
+    $b.Size = New-Object System.Drawing.Size($w, ($strip.Height - 8)); $b.Margin = New-Object System.Windows.Forms.Padding(0, 0, 8, 0)
+    $b.Tag = @($tc, $i); $b.Add_Click({ $this.Tag[0].SelectedIndex = [int]$this.Tag[1] })
+    $flow.Controls.Add($b); $btns += $b
+  }
+  $tc.Tag = $btns
+  Update-TabStrip $tc
+  $tc.Add_SelectedIndexChanged({ Update-TabStrip $this })
+}
+$mainStrip = New-Object System.Windows.Forms.Panel
+$mainStrip.Location = New-Object System.Drawing.Point(10, 74); $mainStrip.Size = New-Object System.Drawing.Size(1050, 46)
+$form.Controls.Add($mainStrip)
+Build-TabStrip $tabs $mainStrip (New-Object System.Drawing.Font('Segoe UI', 11))
+$tabs.Top = 124
+foreach ($pair in @(@($pgMeca, $subMeca), @($pgLedSnd, $subLed), @($pgDiag, $subDiag))) {
+  $st = New-Object System.Windows.Forms.Panel; $st.Dock = 'Top'; $st.Height = 42
+  $pair[0].Controls.Add($st); $pair[1].BringToFront()
+  Build-TabStrip $pair[1] $st (New-Object System.Drawing.Font('Segoe UI', 10))
+}
 Set-Theme $form
-$form.Size = New-Object System.Drawing.Size(1090, 860)
+$form.Size = New-Object System.Drawing.Size(1100, 920)
+# ---------------- finitions du theme sombre : mise en page, barre de titre et barres de defilement sombres ----------------
+try {
+  Add-Type -Namespace SmashUi -Name Native -MemberDefinition @'
+[DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] public static extern int SetWindowTheme(IntPtr hWnd, string app, string idList);
+[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int size);
+'@
+} catch {}
+function Set-DarkNative($root) {
+  foreach ($x in $root.Controls) {
+    $n = $x.GetType().Name
+    if ($n -eq 'TextBox' -or $n -eq 'RichTextBox' -or $n -eq 'ListBox' -or $n -eq 'TabPage' -or ($n -eq 'Panel' -and $x.AutoScroll)) {
+      try { [void][SmashUi.Native]::SetWindowTheme($x.Handle, 'DarkMode_Explorer', $null) } catch {}
+    }
+    if ($x.Controls.Count -gt 0 -and $n -ne 'NumericUpDown') { Set-DarkNative $x }
+  }
+}
+# Cache le cadre clair que Windows dessine autour des pages d'onglets (on ne garde que les titres et la page).
+function Set-TabRegion($tc) {
+  # titres caches : on ne garde que la page (le cadre clair de Windows reste hors de la zone visible)
+  if (-not $tc -or -not $tc.IsHandleCreated) { return }
+  try { $tc.Region = New-Object System.Drawing.Region($tc.DisplayRectangle) } catch {}
+  return
+  try {
+    $hdr = $tc.GetTabRect(0); $d = $tc.DisplayRectangle
+    $rg = New-Object System.Drawing.Region((New-Object System.Drawing.Rectangle(0, 0, $tc.Width, $hdr.Bottom)))
+    $rg.Union($d); $tc.Region = $rg
+  } catch {}
+}
+# Mise en page : les onglets prennent toute la largeur, la zone du bas (etat, erreurs, journal, carte SD) reste collee en bas.
+function Layout-Main {
+  $w = $form.ClientSize.Width; $h = $form.ClientSize.Height
+  if ($w -lt 400 -or $h -lt 300) { return }
+  $hdr.Width = $w
+  $mainStrip.SetBounds(10, 74, ($w - 20), 46)
+  $tabs.Top = 124
+  $tabs.Width = $w - 20
+  if ($script:ConsoleBig) { $tabs.Height = [math]::Max(200, $h - $tabs.Top - 8); return }
+  $sdY = $h - 36
+  foreach ($c in @($cmbSd, $btnSdRefresh, $btnCopy, $btnSdOutdir, $btnSdInstall, $btnSdEject)) { if ($c) { $c.Top = $sdY } }
+  if ($lblSd) { $lblSd.Top = $sdY + 5 }
+  $txtLog.SetBounds(10, ($sdY - 106), ($w - 20), 100)
+  $lstErr.SetBounds(10, ($txtLog.Top - 60), ($w - 20), 54)
+  $lblErr.Top = $lstErr.Top - 20
+  if ($btnRep) { $btnRep.Top = $lblErr.Top - 4; $btnRep.Left = $w - 10 - $btnRep.Width }
+  $lblStatus.SetBounds(10, ($lblErr.Top - 26), ($w - 20), 24)
+  $tabs.Height = [math]::Max(200, $lblStatus.Top - 4 - $tabs.Top)
+}
+foreach ($c in @($cmbSd, $btnSdRefresh, $btnCopy, $btnSdOutdir, $btnSdInstall, $btnSdEject, $lblSd, $txtLog, $lstErr, $lblErr, $btnRep, $lblStatus, $tabs, $hdr)) { if ($c) { $c.Anchor = 'Top,Left' } }
+$form.Add_Resize({ Layout-Main; foreach ($tc in @($tabs, $subMeca, $subLed, $subDiag)) { Set-TabRegion $tc } })
+foreach ($tc in @($tabs, $subMeca, $subLed, $subDiag)) { $tc.Add_Resize({ Set-TabRegion $this }); $tc.Add_SelectedIndexChanged({ Set-TabRegion $this }) }
+$form.Add_Shown({
+  try { $one = 1; [void][SmashUi.Native]::DwmSetWindowAttribute($form.Handle, 20, [ref]$one, 4) } catch {}
+  Layout-Main
+  Set-DarkNative $form
+  foreach ($tc in @($tabs, $subMeca, $subLed, $subDiag)) { Set-TabRegion $tc }
+})
 $form.Add_Shown({
   $form.Activate()
   Fit-DebugConsole

@@ -2304,6 +2304,7 @@ void loop() {
     if (appMode == APP_ENCODER) PROF(0,motionControlTick(true));
     else if (appMode == APP_SMASH && referenceValid) PROF(0,motionControlTick(false));
   }
+  motorsSleepTick();   // mode Studio : moteurs coupes quand le Studio est branche (service_runtime.h)
   stepEngine.context=1;PROF(1,modeButtonTick());
   stepEngine.context=2;PROF(2,controlsTick());
   stepEngine.context=3;PROF(3,serialTick());
