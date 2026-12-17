@@ -4,12 +4,11 @@
 static uint32_t ledTestColor = 0xFFFFFF;   // ledTestSection est declare dans main.cpp
 static uint8_t ledTestLevel = 0;   // intensite d'essai en % (0 = luminosite du jeu, reglage SB)
 static uint8_t ledTestBrightness() { return ledTestLevel ? uint8_t(uint16_t(ledTestLevel) * 255 / 100) : settings.stripBrightness; }
-static uint8_t ledTestEffect = 0;   // 0 fixe, 1 clignotant, 2 respiration, 3 chenillard (point qui court dans le sens des donnees)
 static int8_t ledGameScene = -1; static uint8_t ledGameGame = 0; static uint32_t ledGameStart = 0, ledGameTrig = 0;
 static void ledTestPaint();
 static void ledGamePaint();
 // Essai autorise dans le menu service LED, ou en jeu en PAUSE (moteurs arretes).
-static bool ledTestAllowed() { return appMode == APP_LIGHTS || (appMode == APP_SMASH && paused); }
+static bool ledTestAllowed() { return appMode == APP_LIGHTS || (appMode == APP_SMASH && (paused || !referenceValid)); }
 
 // Calibration codeurs (commande ENC 1/0, voir executeCommand).
 static bool encStream = false;
@@ -194,6 +193,15 @@ static void uartBenchTest(){
 }
 #endif
 static void executeCommand(char *line) {
+  // Etape 5b : test de la chaine STATE_REQUEST avec la SKR seule en USB. ESPREQ PAUSE -> l'ESP32 renvoie
+  // STATE_REQUEST PAUSE, que la SKR execute comme une demande de l'ESP32.
+  if (!strncmp(line, "ESPREQ ", 7)) {
+    static const char *const N[] = {"HOME", "ARM", "PAUSE", "RESUME", "STOP", "SERVICE"};
+    for (uint8_t i = 0; i < 6; ++i) if (!strcmp(line + 7, N[i])) {
+      linkInputEvent(uint8_t(i + 1), smash_wire::IN_TEST_REQUEST, 0, millis());
+      Serial.print(F("ESPREQ ENVOYE A L'ESP32 : ")); Serial.println(N[i]); return; }
+    Serial.println(F("ESPREQ ECHEC : ESPREQ HOME|ARM|PAUSE|RESUME|STOP|SERVICE")); return;
+  }
 #ifdef HOMING_SEQUENCE_BENCH
  if(uartBenchRunning&&strcmp(line,"STOP")){Serial.println("UARTTEST EN COURS - STOP DISPONIBLE");return;}
  if(!strcmp(line,"UARTTEST")){uartBenchTest();return;}
@@ -250,15 +258,15 @@ static void executeCommand(char *line) {
       for (uint16_t i = 0; i < NUM_STRIP_LEDS; ++i) strip.setPixelColor(i, 0); strip.setBrightness(settings.stripBrightness); ledShow(strip);
 #endif
       Serial.println(F("LEDTEST OFF")); return; }
-    unsigned sec = 9, fx = 0; char hex[8] = {0};
-    const int n = sscanf(line, "LEDTEST %u %6s %u", &sec, hex, &fx);
-    if (n >= 2 && sec <= 4 && fx <= 3) {
-      ledTestColor = strtoul(hex, nullptr, 16) & 0xFFFFFF; ledTestSection = int8_t(sec); ledTestEffect = uint8_t(n >= 3 ? fx : 0); ledGameScene = -1; ledTestPaint();
-      Serial.print(F("LEDTEST OK BANDEAU=")); Serial.print(sec); Serial.print(F(" EFFET=")); Serial.print(ledTestEffect); Serial.print(F(" LEDS="));
+    unsigned sec = 9; char hex[8] = {0};
+    const int n = sscanf(line, "LEDTEST %u %6s", &sec, hex);
+    if (n == 2 && sec <= 4) {
+      ledTestColor = strtoul(hex, nullptr, 16) & 0xFFFFFF; ledTestSection = int8_t(sec); ledGameScene = -1; ledTestPaint();
+      Serial.print(F("LEDTEST OK BANDEAU=")); Serial.print(sec); Serial.print(F(" LEDS="));
       Serial.print(LED_SEC1); Serial.print('/'); Serial.print(LED_SEC2); Serial.print('/'); Serial.print(LED_SEC3); Serial.print('/'); Serial.println(LED_SEC4);
       return;
     }
-    Serial.println(F("LEDTEST ECHEC : LEDTEST <0..4> <RRGGBB> [effet 0..3] ou LEDTEST OFF")); return;
+    Serial.println(F("LEDTEST ECHEC : LEDTEST <0..4> <RRGGBB> ou LEDTEST OFF")); return;
   }
   if (!strcmp(line, "HELP")) {
     Serial.println(F("HELP STATUS PAUSE RESUME STOP ZERO ARM HOME CALIBRATE MEASURE TRACE 1/0 ENC 1/0"));
@@ -594,20 +602,15 @@ static void diagnosticsTick() {
 }
 
 // Essai des bandeaux depuis le Studio (commande LEDTEST, mode service LED) : 0 = les 4, 1..4 = un seul.
-static uint32_t ledTestScale(uint32_t c, uint16_t k) { return (((c >> 16 & 255) * k / 255) << 16) | (((c >> 8 & 255) * k / 255) << 8) | ((c & 255) * k / 255); }
 static void ledTestPaint() {
 #if ENABLE_LEDS
   const uint16_t ends[4] = {LED_SEC1, LED_SEC1 + LED_SEC2, LED_SEC1 + LED_SEC2 + LED_SEC3, NUM_STRIP_LEDS};
   strip.setBrightness(ledTestBrightness());
-  const uint32_t t = millis(); uint32_t col = ledTestColor;
-  if (ledTestEffect == 1) col = (t / 300) % 2 ? 0 : ledTestColor;
-  else if (ledTestEffect == 2) { const float ph = float(t % 2400) * (6.2831853f / 2400.f); const float k = (sinf(ph - 1.5707963f) + 1.f) * .5f; col = ledTestScale(ledTestColor, uint16_t(10 + 245 * k * k)); }
-  const uint16_t chase = uint16_t((t / 40) % (NUM_STRIP_LEDS ? NUM_STRIP_LEDS : 1));
+  const uint32_t col = ledTestColor;
   uint8_t sec = 1;
   for (uint16_t i = 0; i < NUM_STRIP_LEDS; ++i) { while (sec < 4 && i >= ends[sec - 1]) ++sec;
     const bool on = ledTestSection == 0 || ledTestSection == sec;
     uint32_t c = col;
-    if (ledTestEffect == 3) { const uint16_t d = uint16_t((chase + NUM_STRIP_LEDS - i) % NUM_STRIP_LEDS); c = d == 0 ? ledTestColor : d < 6 ? ledTestScale(ledTestColor, uint16_t(200 - d * 35)) : ledTestScale(ledTestColor, 12); }
     strip.setPixelColor(i, on ? c : 0); }
   ledShow(strip);
 #endif
@@ -640,7 +643,7 @@ static void ledGamePaint() {
 }
 static void ledTestRun() {   // essai Studio en cours (25 images/s si effet anime)
   static uint32_t last = 0;
-  if (millis() - last < ((ledTestEffect || ledGameScene >= 0) ? 40u : 500u)) return;
+  if (millis() - last < ((ledGameScene >= 0) ? 40u : 500u)) return;
   last = millis(); if (ledGameScene >= 0) ledGamePaint(); else ledTestPaint();
 }
 static void lightsTestTick() {

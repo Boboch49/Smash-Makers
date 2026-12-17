@@ -11,8 +11,11 @@
 #else
 #error "Liaison ESP32 : seul le cablage TFT (DISPLAY_LINK_TFT_UART) est gere par la liaison 921600 bauds"
 #endif
-static smash_wire::Parser linkParser;   // enveloppe ESP32 -> SKR (compteurs LIEN_* dans VIVANT)
+static smash_wire::Parser linkParser;
+static uint32_t linkLastRxMs=0,linkSilenceMaxMs=0;   // etape 3 : derniere trame valide de l'ESP32, plus long silence
+static smash_wire::EspDiag espDiag;static uint32_t espDiagAt=0;   // mesures de l'ESP32 (ESP_DIAG, toutes les 2 s)   // enveloppe ESP32 -> SKR (compteurs LIEN_* dans VIVANT)
 static uint16_t linkTxSeq = 0;
+static void linkTelemetryTick(uint32_t now);   // etape 2 (link_telemetry.h)
 static_assert(smash_link::SIZE <= smash_wire::MAX_PAYLOAD, "trame d'etat trop longue pour l'enveloppe");
 static smash_sync::Peer displayPeer;
 static smash_link::AckParser displayAckParser;
@@ -73,17 +76,29 @@ static void remoteTick() {
   {
     static smash_wire::Frame frame;
     for (unsigned n = 0; n < 512 && link_uart::available(); ++n) {
-      if (!linkParser.push(link_uart::read(), frame) || frame.type != smash_wire::LEGACY_ACK) continue;
+      if (!linkParser.push(link_uart::read(), frame)) continue;
+      if (linkLastRxMs && uint32_t(now - linkLastRxMs) > linkSilenceMaxMs) linkSilenceMaxMs = now - linkLastRxMs;
+      linkLastRxMs = now;   // toute trame valide (HEARTBEAT compris) nourrit le watchdog
+      if (frame.type == smash_wire::ESP_TEXT) {   // etape 5a : message de l'ESP32 (ombre des regles) -> journal USB
+        if (Serial.availableForWrite() >= int(frame.len) + 7) { Serial.write((const uint8_t *)"ESP> ", 5); Serial.write(frame.data, frame.len); Serial.write((const uint8_t *)"\r\n", 2); }
+        continue; }
+      if (frame.type == smash_wire::ARM_IMPACT) { linkArmCommand(frame.data, frame.len); continue; }   // etape 6
+      if (frame.type == smash_wire::LED) { linkLedCommand(frame.data, frame.len); continue; }   // etape 5d
+      if (frame.type == smash_wire::STATE_REQUEST) { linkStateRequest(frame.data, frame.len, frame.seq); continue; }   // etape 5b
+      if (frame.type == smash_wire::AI_PADDLE) { linkAiCommand(frame.data, frame.len, frame.seq, now); continue; }   // etape 4
+      if (frame.type == smash_wire::ESP_DIAG) { if (smash_wire::unpack(frame.data, frame.len, espDiag)) espDiagAt = now | 1; continue; }
+      if (frame.type != smash_wire::LEGACY_ACK) continue;
       for (uint8_t i = 0; i < frame.len; ++i) {
         smash_link::Ack ack;
         if (displayAckParser.push(frame.data[i], ack)) displayPeer.receive(ack, now);
       }
     }
   }
+  linkTelemetryTick(now);   // etape 2 : telemetrie 100 Hz, boutons, HELLO
   const smash_link::State state = remoteSnapshot(now);
   synchronizedStripTick(state, now);
   if (uint32_t(now - last) < 20 || (!remoteDirty && uint32_t(now - last) < 100)) return;
-  if (!link_uart::txReady()) return;   // trame precedente pas encore partie (1,3 ms a 921 600 bauds)
+  if (!link_uart::txReady(uint16_t(smash_wire::OVERHEAD + smash_link::SIZE))) return;   // file d'emission pleine : au tour suivant
   uint8_t packet[smash_link::SIZE];
   smash_link::encode(state, packet);
   displayPeer.sent(state.seq, now);
@@ -98,3 +113,4 @@ static void remoteTick() {
   remoteDirty = false;
 }
 #include "synchronized_strip.h"
+#include "link_telemetry.h"

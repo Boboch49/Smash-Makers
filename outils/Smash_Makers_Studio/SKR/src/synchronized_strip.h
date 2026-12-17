@@ -9,7 +9,7 @@
 static void synchronizedStripTick(const smash_link::State& snapshot, uint32_t now) {
   // Essai LED du Studio en PAUSE : il garde la main sur le ruban ; la reprise du jeu l'arrete.
   if (ledTestSection >= 0) {
-    if (appMode == APP_SMASH && !paused) { ledTestSection = -1; strip.setBrightness(settings.stripBrightness); }
+    if (appMode == APP_SMASH && !paused && referenceValid) { ledTestSection = -1; strip.setBrightness(settings.stripBrightness); }
     else { ledTestRun(); return; }
   }
   static smash_display::Model model;

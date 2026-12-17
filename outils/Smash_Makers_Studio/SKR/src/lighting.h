@@ -47,8 +47,13 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
   const bool playScene=themed&&game<3;
   if(playScene){
     const Theme&t=THEMES[game];
-    const bool bgScene=scene!=POINT1&&scene!=POINT2&&scene!=CHAMPION1&&scene!=CHAMPION2&&scene!=JACKPOT1&&scene!=JACKPOT2&&scene!=GO&&scene!=BONUS&&!(game==makers::STRANGE&&s.gameEvent);
-    if(t.bgMode&&bgScene){
+    const bool bgScene=(t.pointMode==2||(scene!=POINT1&&scene!=POINT2))&&scene!=CHAMPION1&&scene!=CHAMPION2&&scene!=JACKPOT1&&scene!=JACKPOT2&&scene!=GO&&scene!=BONUS&&!(game==makers::STRANGE&&s.gameEvent);
+    if(t.bgMode==4&&bgScene){
+      // Arc-en-ciel qui fait le tour du contour en 4 s (comme la table de la video)
+      const uint32_t h=(uint32_t(i)*1536u/COUNT+1536u-(now%4000u)*1536u/4000u)%1536u;const int f=int(h&255);
+      switch(h>>8){case 0:r=255;g=f;b=0;break;case 1:r=255-f;g=255;b=0;break;case 2:r=0;g=255;b=f;break;
+                   case 3:r=0;g=255-f;b=255;break;case 4:r=f;g=0;b=255;break;default:r=255;g=0;b=255-f;break;}
+    }else if(t.bgMode&&bgScene){
       int k=255;
       if(t.bgMode==2){int p=int(now%3200);k=64+(p<1600?p:3200-p)*191/1600;}
       else if(t.bgMode==3){k=high(50,pulse(i,int((now/30)%(COUNT+12))-6,8));}
@@ -70,8 +75,13 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
       const int fade=255-int(hitAge*255/t.hitMs);int v=0;
       if(t.hitMode==1)v=pulse(dist,int(hitAge*COUNT/(2u*t.hitMs)),t.width);   // vague qui part du point d impact
       else if(t.hitMode==2)v=fade;                                              // flash de toute la bande
-      else v=pulse(dist,0,t.width)*fade/255;                                    // eclat autour du point d impact
-      r=high(r,int((c>>16)&255)*v/255);g=high(g,int((c>>8)&255)*v/255);b=high(b,int(c&255)*v/255);
+      else{                                                                     // eclat autour du point d impact :
+        const int core=pulse(dist,0,t.width)*2;                                 // coeur plein sur la moitie de la largeur
+        const uint32_t half=t.hitMs/2;                                          // plein eclat pendant la 1re moitie, puis s eteint
+        const int hold=hitAge<half?255:255-int((hitAge-half)*255/(t.hitMs-half));
+        v=(core>255?255:core)*hold/255;}
+      // melange vers la couleur de l effet (bien visible meme sur l arc-en-ciel)
+      r+=(int((c>>16)&255)-r)*v/255;g+=(int((c>>8)&255)-g)*v/255;b+=(int(c&255)-b)*v/255;
     }
     if(t.level<100){r=r*t.level/100;g=g*t.level/100;b=b*t.level/100;} // intensite reglee pour ce jeu
   }

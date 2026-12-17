@@ -49,12 +49,28 @@ static void remoteMessage(const char* s){strncpy(remoteText,s,15);remoteText[15]
 static char faultText[16]="";
 static const char *const AXIS_SHORT[4]={"J1","Y","Z","J2"};   // X/J1, Y/BALLE, Z/PONT, E0/J2
 static void faultStore(const char*text);   // sauvegarde flash (definie apres service_store.h)
+#include "link_protocol.h"
+// Etape 2 : evenements envoyes a l'ESP32 (definis dans link_telemetry.h)
+static void linkBallEvent(uint8_t kind,uint8_t side,int32_t y,int32_t z);
+static void linkFaultEvent(const char*text,unsigned axis);
+static void freezePaddles();   // utilisee par le watchdog de liaison (link_telemetry.h)
+// Etape 4 : IA sur l'ESP32 (definies pres de updateAI)
+static void linkAiCommand(const uint8_t*d,uint8_t len,uint16_t seq,uint32_t now);
+static void linkAiInfo(smash_wire::Telemetry&t);
+static void linkAiGeometry(smash_wire::Hello&h);
+static void linkStateRequest(const uint8_t*d,uint8_t len,uint16_t seq);   // etape 5b
+// Etape 5c : regles sur l'ESP32
+static bool linkRulesMaster=false,linkPointPending=false;static uint32_t linkPointPendingAt=0;static uint8_t linkPointPlayer=0;
+static void linkRulesApply(const smash_wire::Rules&r);
+static bool linkLedMaster=false;   // 5d : effets LED de frappe / rebond envoyes par l'ESP32
+static void linkLedCommand(const uint8_t*d,uint8_t len);
+static void linkArmCommand(const uint8_t*d,uint8_t len);   // etape 6
 // Defaut : texte court + axe (axis>=4 = sans axe). Le premier defaut d'un demarrage est garde en flash
 // (ligne DERN ERREUR du menu CFG) ; les suivants ne remplacent pas la cause d'origine a l'ecran.
 static void setFaultText(const char*what,unsigned axis){
   if(faultText[0])return;
   if(axis<4)snprintf(faultText,sizeof(faultText),"%s %s",what,AXIS_SHORT[axis]);else{strncpy(faultText,what,15);faultText[15]=0;}
-  remoteMessage(faultText);faultStore(faultText);
+  remoteMessage(faultText);faultStore(faultText);linkFaultEvent(faultText,axis);
 }
 static const char*faultOr(const char*fallback){return faultText[0]?faultText:fallback;}
 
@@ -96,6 +112,7 @@ static bool awaitingArm = false;
 static volatile uint32_t encoderCount[2] = {0, 0};
 static volatile uint32_t encoderIrq[2] = {0, 0}; // diagnostic : nombre d'interruptions codeurs (VIVANT)
 static uint32_t loopCount = 0;
+static uint32_t loopMaxGapUs = 0;   // plus long tour de boucle (VIVANT et telemetrie ESP32)
 static volatile int8_t encoderDirection[2] = {0, 0};
 static bool button1Edge = false, button2Edge = false, selectModeEdge = false;
 // Menu par encodeurs : crans cumules (1 cran = 1 periode A/B) ; MENU_ENC_STEPS crans = un changement de choix.
@@ -384,6 +401,42 @@ bool driverOK[4] = { false, false, false, false };  // X, Y, Z, E0
 #define LED_SEC4 (NUM_STRIP_LEDS-LED_SEC1-LED_SEC2-LED_SEC3)
 #endif
 static_assert(LED_SEC1+LED_SEC2+LED_SEC3+LED_SEC4==NUM_STRIP_LEDS,"LED : la somme des 4 bandeaux doit valoir NUM_STRIP_LEDS");
+// Studio : cote de chaque bandeau (0 = bout J1, 1 = mur A, 2 = bout J2, 3 = mur B) et sens inverse.
+#ifndef LED_SIDE1
+#define LED_SIDE1 0
+#endif
+#ifndef LED_SIDE2
+#define LED_SIDE2 1
+#endif
+#ifndef LED_SIDE3
+#define LED_SIDE3 2
+#endif
+#ifndef LED_SIDE4
+#define LED_SIDE4 3
+#endif
+#ifndef LED_REV1
+#define LED_REV1 0
+#endif
+#ifndef LED_REV2
+#define LED_REV2 0
+#endif
+#ifndef LED_REV3
+#define LED_REV3 0
+#endif
+#ifndef LED_REV4
+#define LED_REV4 0
+#endif
+static_assert(LED_SIDE1<=3&&LED_SIDE2<=3&&LED_SIDE3<=3&&LED_SIDE4<=3,"LED : cote de bandeau 0..3");
+// LED du contour pour un cote et une position u (0..1) dans le sens du tour :
+// bout J1 (du mur B vers le mur A) -> mur A (de J1 vers J2) -> bout J2 (du mur A vers le mur B) -> mur B (de J2 vers J1).
+// -1 si aucun bandeau n'est pose sur ce cote.
+static int ledAt(uint8_t side,float u){
+  static const uint8_t sides[4]={LED_SIDE1,LED_SIDE2,LED_SIDE3,LED_SIDE4},revs[4]={LED_REV1,LED_REV2,LED_REV3,LED_REV4};
+  static const uint16_t n[4]={LED_SEC1,LED_SEC2,LED_SEC3,LED_SEC4};
+  if(u<0)u=0;if(u>1)u=1;int base=0;
+  for(int b=0;b<4;++b){if(sides[b]==side){const float k=revs[b]?1.f-u:u;return base+int(k*(n[b]-1)+.5f);}base+=n[b];}
+  return -1;
+}
 
 #define BUZZER_PIN     PA10   // EXP1-5 : buzzer piézo passif (+) ; (-) sur GND
 
@@ -736,7 +789,7 @@ static void astraEvent(Sfx event, int center) {
   if (faultLatched || paused || (appMode == APP_SMASH && currentMode == MODE_DEMO)) return;
   // Bande LED : effet de frappe / rebond parti de la vraie position de la balle (reglages par jeu dans le Studio).
   {const uint8_t kind=(event==Sfx::PADDLE_LEFT||event==Sfx::PADDLE_LEFT_HARD)?1:(event==Sfx::PADDLE_RIGHT||event==Sfx::PADDLE_RIGHT_HARD)?2:(event==Sfx::WALL||event==Sfx::WALL_ALT)?3:0;
-   if(kind)smash_lights::noteHit(kind,center,millis());}
+   if(kind&&!linkLedMaster)smash_lights::noteHit(kind,center,millis());}   // 5d : sinon trame LED de l'ESP32
   if(gameMenu.active==makers::HOCKEY){
     if(event==Sfx::PADDLE_LEFT_HARD)hockeyNote(hockey_event::SHOT_J1);
     else if(event==Sfx::PADDLE_RIGHT_HARD)hockeyNote(hockey_event::SHOT_J2);
@@ -1340,7 +1393,8 @@ constexpr int16_t ERROR_MM[3]={70,40,18};
 constexpr uint16_t REACTION_MS[3]={260,140,60};
 constexpr uint8_t SPEED_PCT[3]={45,70,95};
 }
-void updateAI(){
+// Ancienne IA locale : gardee seulement pour le banc IA sans ESP32 (SMASH_AI_BENCH sans SMASH_FILM).
+__attribute__((unused)) static void updateAILocal(){
  static uint32_t last=0;uint32_t elapsed=millis()-last;if(elapsed<10)return;last=millis();
  if(paused||faultLatched||!referenceValid||currentMode==MODE_DEMO||gameMenu.stage!=makers::PLAYING||strangeClockHold()||waitingServe||pointHoldUntil||ballRepositioning||ballRunoutFrozen)return;
 #ifdef SMASH_FILM
@@ -1373,6 +1427,99 @@ void updateAI(){
  }
 }
 
+
+// ---------------------------------------------------------------------------------------------------------
+// Etape 4 : l'IA est calculee par l'ESP32 (coeur 1) a partir de la telemetrie. La SKR recoit AI_PADDLE
+// (cible + vitesse maxi) et l'applique ici avec la meme rampe qu'avant, dans ses propres limites
+// (MIN_LIMIT / paddleMaximum / bornes du moteur de pas), jamais plus vite que la vitesse validee.
+// Memes conditions d'arret qu'avant (pause, defaut, service, point, sortie : raquettes figees par freezePaddles).
+// Raquettes humaines : inchangees, 100 % codeurs sur la SKR.
+// Banc IA sans liaison (SMASH_AI_BENCH sans SMASH_FILM) : ancienne IA locale.
+// ---------------------------------------------------------------------------------------------------------
+#ifndef AI_CMD_MAX_AGE_MS
+#define AI_CMD_MAX_AGE_MS 100   // consigne plus vieille : la raquette garde sa cible (le watchdog de liaison coupe a 150 ms)
+#endif
+static int32_t aiCmdGoal[3]={};static uint32_t aiCmdSpeed[3]={},aiCmdAt[3]={};static uint16_t aiCmdSeq[3]={};
+static uint8_t aiCmdFlags[3]={};static bool aiCmdSeen[3]={};
+static uint16_t aiAckSeq=0;static uint32_t aiCmdCount=0,aiCmdStale=0;
+static void linkAiCommand(const uint8_t*d,uint8_t len,uint16_t seq,uint32_t now){
+  smash_wire::AiPaddle c;if(!smash_wire::unpack(d,len,c)||c.player<1||c.player>2)return;
+  const uint8_t p=c.player;
+  if(aiCmdSeen[p]&&!smash_wire::seqNewer(seq,aiCmdSeq[p]))return;   // trame en double ou en retard : jamais rejouee
+  aiCmdSeen[p]=true;aiCmdSeq[p]=seq;aiCmdGoal[p]=c.goal;aiCmdSpeed[p]=c.speed;aiCmdFlags[p]=c.flags;aiCmdAt[p]=now;
+  aiAckSeq=seq;++aiCmdCount;
+}
+static bool aiGateOpen(){
+  return !(paused||faultLatched||!referenceValid||currentMode==MODE_DEMO||gameMenu.stage!=makers::PLAYING||strangeClockHold()||
+           waitingServe||pointHoldUntil||ballRepositioning||ballRunoutFrozen);
+}
+void updateAI(){
+#if defined(SMASH_AI_BENCH) && !defined(SMASH_FILM)
+ updateAILocal();
+#else
+ static uint32_t last=0;uint32_t elapsed=millis()-last;if(elapsed<10)return;last=millis();
+ if(!aiGateOpen())return;
+ const float seconds=fminf(.05f,elapsed*.001f);
+ for(uint8_t player=1;player<=2;++player){if(!aiControls(currentMode,player))continue;
+  if(!aiCmdSeen[player]||millis()-aiCmdAt[player]>AI_CMD_MAX_AGE_MS){++aiCmdStale;continue;}   // pas de consigne fraiche
+  if(aiCmdFlags[player]&smash_wire::AI_HOLD)continue;                                           // l'IA n'a pas encore reagi
+  const float speed=fminf(float(aiCmdSpeed[player]),SafePlay::paddleSpeedSteps);
+  const long increment=long(speed*seconds);
+  long goal=constrain((long)aiCmdGoal[player],MIN_LIMIT,paddleMaximum(player));
+  {const unsigned axis=player==1?0:3;const long lo=stepEngine.lowerBound(axis),hi=stepEngine.upperBound(axis);if(hi>lo)goal=constrain(goal,lo,hi);}
+  long old=player==1?targetPosJ1:targetPosJ2;long next=old+constrain(goal-old,-increment,increment);
+  if(player==1)targetPosJ1=next;else targetPosJ2=next;
+ }
+#endif
+}
+// Telemetrie : ce dont l'IA de l'ESP32 a besoin a chaque trame.
+static void linkAiInfo(smash_wire::Telemetry&t){
+  t.ackSeq=aiAckSeq;
+  t.cmdVy=int32_t(ballSpeedX/.015f/TABLE_WIDTH*BALL_RANGE_X_STEPS);
+  t.cmdVz=int32_t(ballSpeedY/.015f/TABLE_HEIGHT*BALL_RANGE_Y_STEPS);
+  t.aiMask=uint8_t((aiControls(currentMode,1)?1:0)|(aiControls(currentMode,2)?2:0));
+  t.aiLevel=uint8_t(aiLevelIndex()+1);
+#ifdef SMASH_FILM
+  t.aiFilm=1;
+#endif
+  t.aiGate=aiGateOpen()?1:0;
+}
+// HELLO : geometrie de l'IA en pas, calculee avec les memes fonctions que l'ancien updateAI.
+static void linkAiGeometry(smash_wire::Hello&h){
+  h.planeLeft=int32_t(leftReboundX()/TABLE_WIDTH*BALL_RANGE_X_STEPS);
+  h.planeRight=int32_t(rightReboundX()/TABLE_WIDTH*BALL_RANGE_X_STEPS);
+  h.wallLow=int32_t(topWallY()/TABLE_HEIGHT*BALL_RANGE_Y_STEPS);
+  h.wallHigh=int32_t(bottomWallY()/TABLE_HEIGHT*BALL_RANGE_Y_STEPS);
+  h.zOffset[0]=paddleZOffset(1);h.zOffset[1]=paddleZOffset(2);
+  h.paddleMin=int32_t(MIN_LIMIT);h.paddleMax[0]=int32_t(paddleMaximum(1));h.paddleMax[1]=int32_t(paddleMaximum(2));
+  h.zStepsPerMmX1000=uint32_t(float(BALL_RANGE_Y_STEPS)/TABLE_HEIGHT_MM*1000.f);
+  h.paddleSpeed=uint32_t(SafePlay::paddleSpeedSteps);
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Etape 6 : loi de renvoi preparee par l'ESP32 (ARM_IMPACT), appliquee par la SKR au choc sans attente ni
+// trigonometrie (interpolation dans la table cos/sin). Sans ARM_IMPACT recu : calcul local SafePlay::rebound
+// (secours, compte dans ARM_MANQUANTS). La decision frappe / rate et toutes les securites restent sur la SKR.
+// ---------------------------------------------------------------------------------------------------------
+static smash_wire::ArmImpact armLut[3];static bool armValid[3]={};
+static uint32_t armReceived=0,armUsed=0,armMissing=0;
+static void linkArmCommand(const uint8_t*d,uint8_t len){
+  smash_wire::ArmImpact a;if(!smash_wire::unpack(d,len,a)||a.side<1||a.side>2)return;
+  armLut[a.side]=a;armValid[a.side]=true;++armReceived;
+}
+static SafePlay::Bounce linkArmRebound(float vx,float vy,float relative,bool left,unsigned rally){
+  const uint8_t side=left?1:2;
+  if(!armValid[side]){++armMissing;return SafePlay::rebound(vx,vy,relative,left,rally,TABLE_WIDTH_MM,TABLE_HEIGHT_MM,TABLE_WIDTH,TABLE_HEIGHT);}
+  armValid[side]=false;++armUsed;
+  const smash_wire::ArmImpact&a=armLut[side];
+  relative=fmaxf(-1.f,fminf(1.f,relative));
+  float c,s;
+  if(fabsf(relative*1.04f)<.22f){c=a.dzCos*1e-4f;s=(vy>=0?1.f:-1.f)*a.dzSin*1e-4f;}   // zone morte : signe de la vitesse Z entrante
+  else{const float x=(relative+1.f)*8.f;int i=int(x);if(i>15)i=15;if(i<0)i=0;const float f=x-float(i);
+       c=(a.cosQ[i]+(a.cosQ[i+1]-a.cosQ[i])*f)*1e-4f;s=(a.sinQ[i]+(a.sinQ[i+1]-a.sinQ[i])*f)*1e-4f;}
+  const float speed=SafePlay::maxSpeedMm;
+  return {(left?1.f:-1.f)*speed*c*TABLE_WIDTH/TABLE_WIDTH_MM*.015f,speed*s*TABLE_HEIGHT/TABLE_HEIGHT_MM*.015f,rally>=4&&speed>100&&!(rally&1)};
+}
 
 static ServePlacement::Target serveTarget(){
   uint8_t player=gameServer();int32_t paddle=player==2?currentPosJ2:currentPosJ1;
@@ -1435,6 +1582,35 @@ void resetBall(int server) {
   ballSpeedY=SafePlay::startSpeedMm*sinf(angle)*TABLE_HEIGHT/TABLE_HEIGHT_MM*.015f;
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// Etape 5b : l'ESP32 est maitre du menu. Il recoit les entrees (IN_MENU, envoyees plus bas dans checkButtons)
+// et renvoie l'etat du menu + l'action (STATE_REQUEST / REQ_MENU), appliques par linkStateRequest().
+// menuApplyAction() garde exactement les effets d'avant sur la SKR (remise a zero, depart de partie, service).
+// Tant que l'ESP32 n'a rien envoye (demarrage, ancien firmware ESP32), et pour les bancs / FILM : menu local.
+// ---------------------------------------------------------------------------------------------------------
+static bool linkMenuMaster=false;
+static uint32_t linkMenuWaitSince=0;   // entree de menu envoyee, reponse de l'ESP32 attendue
+static bool menuApplyAction(makers::Action action){
+  if(action==makers::SHOW_MENU){
+    astraAudio.stop();
+    currentMode=MODE_DEMO;match.reset(1);servicePlayer=1;matchOver=false;pendingWinner=0;
+    pointHoldUntil=matchAlertAt=0;rallyHits=0;waitingServe=true;scoreNeedsUpdate=true;
+    resetBall(1);return true;
+  }
+  if(action==makers::ENTER_SERVICE){
+    stopAllDrivers();astraAudio.stop();
+    if(serialReady)Serial.println(F("MENU SERVICE : redemarrage moteurs coupes."));
+    backupAccess();TAMP->BKP0R=SERVICE_BOOT_MAGIC;delay(30);NVIC_SystemReset();
+  }
+  if(action==makers::SHOW_PLAYERS){currentMode=MODE_DEMO;scoreNeedsUpdate=true;return true;}
+  if(action==makers::START_MATCH){
+    currentMode=selectedGameMode;match.reset(1);servicePlayer=1;gameSession.begin(gameMenu.active,millis());hockeyCue=hockey_event::NONE;hockeyCueAt=0;
+    scoreNeedsUpdate=true;demoTextShown=false;matchOver=false;
+    pointHoldUntil=matchAlertAt=0;pendingWinner=0;rallyHits=0;waitingServe=true;
+    visualPhaseAt=millis();resetBall(gameServer());astraEvent(Sfx::BOOT);return true;
+  }
+  return false;
+}
 void checkButtons() {
   refreshServePlacement();
 #if defined(SMASH_AI_BENCH) && !defined(SMASH_J1_BENCH)
@@ -1445,7 +1621,13 @@ void checkButtons() {
 #endif
   return; // No buttons or encoders needed for the two bots.
 #endif
-  if(faultLatched||paused)return;
+  if(faultLatched||paused){
+    // Etape 5b : un codeur tourne dans le menu alors que la table est en pause / en defaut -> le signaler
+    static uint32_t warnAt=0;noInterrupts();const int16_t turn=menuTurn;interrupts();
+    if(encoderMenuActive()&&(turn>=MENU_ENC_STEPS||turn<=-MENU_ENC_STEPS||button1Edge||button2Edge||selectModeEdge)&&uint32_t(millis()-warnAt)>2000){
+      warnAt=millis();Serial.println(paused?F("MENU> IGNORE : table en PAUSE (bouton pause ou commande RESUME)"):F("MENU> IGNORE : table en DEFAUT"));}
+    return;
+  }
   if(matchOver&&gameMenu.stage!=makers::RESULTS)gameMenu.result(millis());
   // Menu navigation is allowed without changing any motor reference. Starting
   // a match still requires both physical origins and a synchronized ESP32.
@@ -1467,29 +1649,22 @@ void checkButtons() {
     }
   }
 #endif
-  auto action=gameMenu.input(menuEdge,button1Edge&&(!canStart||ready),button2Edge&&(!canStart||ready),millis(),menuDir);
-  selectedGameMode=GameMode(gameMenu.players);
-  if(action==makers::SHOW_MENU){
-    astraAudio.stop();
-    currentMode=MODE_DEMO;match.reset(1);servicePlayer=1;matchOver=false;pendingWinner=0;
-    pointHoldUntil=matchAlertAt=0;rallyHits=0;waitingServe=true;scoreNeedsUpdate=true;
-    resetBall(1);return;
+  const bool menuJ1=button1Edge&&(!canStart||ready),menuJ2=button2Edge&&(!canStart||ready);
+  if(menuEdge||menuJ1||menuJ2){
+    linkInputEvent(uint8_t((menuEdge?1:0)|(menuJ1?2:0)|(menuJ2?4:0)),smash_wire::IN_MENU,menuDir<0?0xFFFFu:1u,millis());   // etape 5a/5b
+    if(linkMenuMaster){if(gameMenu.stage!=makers::PLAYING)linkMenuWaitSince=millis()|1;   // 5d : pas d'attente en partie
+      Serial.print(F("MENU> entree envoyee a l'ESP32 :"));if(menuEdge)Serial.print(menuDir>0?F(" CRAN+"):F(" CRAN-"));
+      if(menuJ1)Serial.print(F(" J1"));if(menuJ2)Serial.print(F(" J2"));Serial.println();}
   }
-  if(action==makers::ENTER_SERVICE){
-    stopAllDrivers();astraAudio.stop();
-    if(serialReady)Serial.println(F("MENU SERVICE : redemarrage moteurs coupes."));
-    backupAccess();TAMP->BKP0R=SERVICE_BOOT_MAGIC;delay(30);NVIC_SystemReset();
+  if(linkMenuWaitSince&&uint32_t(millis()-linkMenuWaitSince)>400){linkMenuWaitSince=0;Serial.println(F("MENU> PAS DE REPONSE DE L'ESP32 (400 ms) : verifier que l'ESP32 est en etape 5b"));}
+  if(!linkMenuMaster){   // etape 5b : sans ESP32 maitre (demarrage, ancien firmware), menu local comme avant
+    auto action=gameMenu.input(menuEdge,menuJ1,menuJ2,millis(),menuDir);
+    selectedGameMode=GameMode(gameMenu.players);
+    if(menuApplyAction(action))return;
+    if(gameMenu.tick(millis())){scoreNeedsUpdate=true;return;}
   }
-  if(action==makers::SHOW_PLAYERS){currentMode=MODE_DEMO;scoreNeedsUpdate=true;return;}
-  if(action==makers::START_MATCH){
-    currentMode=selectedGameMode;match.reset(1);servicePlayer=1;gameSession.begin(gameMenu.active,millis());hockeyCue=hockey_event::NONE;hockeyCueAt=0;
-    scoreNeedsUpdate=true;demoTextShown=false;matchOver=false;
-    pointHoldUntil=matchAlertAt=0;pendingWinner=0;rallyHits=0;waitingServe=true;
-    visualPhaseAt=millis();resetBall(gameServer());astraEvent(Sfx::BOOT);return;
-  }
-  if(gameMenu.tick(millis())){scoreNeedsUpdate=true;return;}
   if(gameMenu.stage!=makers::PLAYING||!ready||(!button1Edge&&!button2Edge))return;
-  if(waitingServe&&!ballRepositioning&&!pointHoldUntil&&!pointRecentering&&!match.betweenSets){
+  if(!linkRulesMaster&&waitingServe&&!ballRepositioning&&!pointHoldUntil&&!pointRecentering&&!match.betweenSets){   // 5c : sinon service decide par l'ESP32
     if(!servePlacementReady()||!ServePlacement::pressed(soloPlayer(currentMode)?soloPlayer(currentMode):gameServer(),button1Edge,button2Edge))return;
     paddleServeAttached=false;stepEngine.stopServeFollow();
     waitingServe=false;rallyHits=0;lastBallUpdate=millis();astraEvent(Sfx::LAUNCH);
@@ -1497,6 +1672,63 @@ void checkButtons() {
 }
 
 #include "astra_game.h"
+// Etape 5b : demandes de l'ESP32 (STATE_REQUEST). Chaque demande n'est executee qu'une fois (seq_id) et son
+// numero revient a l'ESP32 dans ack_seq_id. HOME / ARM / PAUSE / RESUME / STOP passent par les memes commandes
+// que l'USB (memes refus et memes securites). Le bouton d'arret PC2, StallGuard et les limites restent locaux.
+static void executeCommand(char *line);
+static uint16_t linkStateSeq=0;static bool linkStateSeen=false;static uint32_t linkStateCount=0;
+static void linkStateRequest(const uint8_t*d,uint8_t len,uint16_t seq){
+  if(len==smash_wire::RULES_SIZE){   // etape 5c : decision des regles par l'ESP32
+    smash_wire::Rules r;if(!smash_wire::unpack(d,len,r))return;
+    if(linkStateSeen&&!smash_wire::seqNewer(seq,linkStateSeq))return;
+    linkStateSeen=true;linkStateSeq=seq;aiAckSeq=seq;++linkStateCount;
+    linkRulesApply(r);return;
+  }
+  smash_wire::StateRequest q;if(!smash_wire::unpack(d,len,q))return;
+  if(linkStateSeen&&!smash_wire::seqNewer(seq,linkStateSeq))return;   // jamais rejouee
+  linkStateSeen=true;linkStateSeq=seq;aiAckSeq=seq;++linkStateCount;
+  if(q.request==smash_wire::REQ_MENU){
+#if defined(SMASH_AI_BENCH)
+    return;   // bancs et FILM : pas de menu, la SKR garde le sien
+#endif
+    if(appMode!=APP_SMASH)return;
+    linkMenuMaster=true;
+    const makers::Menu oldStage=gameMenu.stage;
+    gameMenu.selected=makers::Game(q.selected<makers::GAME_COUNT?q.selected:0);
+    gameMenu.active=makers::Game(q.active<makers::GAME_COUNT?q.active:0);
+    gameMenu.players=q.players>=1&&q.players<=3?q.players:1;
+    gameMenu.level=q.level>=1&&q.level<=3?q.level:AI_LEVEL;
+    gameMenu.choosingLevel=(q.flags&smash_wire::MF_CHOOSING_LEVEL)!=0;
+    gameMenu.service=(q.flags&smash_wire::MF_SERVICE)!=0;
+    if(q.stage<=makers::RESULTS&&q.stage!=oldStage){gameMenu.stage=makers::Menu(q.stage);scoreNeedsUpdate=true;}
+    if(q.stage!=oldStage||q.action!=smash_wire::MA_NONE)gameMenu.since=millis();   // garde de 1,5 s du codeur, comme avant
+    selectedGameMode=GameMode(gameMenu.players);
+    linkMenuWaitSince=0;   // l'ESP32 a repondu
+    if(q.stage!=oldStage||q.action!=smash_wire::MA_NONE){
+      static const char*const ST[]={"CHOIX_JEU","CHOIX_JOUEURS","INTRO","JEU","RESULTATS"};
+      Serial.print(F("MENU> ESP32 : etape="));Serial.print(ST[gameMenu.stage<=4?gameMenu.stage:0]);Serial.print(F(" jeu="));Serial.print(gameMenu.selected);
+      Serial.print(F(" joueurs="));Serial.print(gameMenu.players);Serial.print(F(" niveau="));Serial.print(gameMenu.level);
+      Serial.print(F(" service="));Serial.print(gameMenu.service);Serial.print(F(" action="));Serial.println(q.action);
+    }
+    const makers::Action act=makers::Action(q.action<=smash_wire::MA_ENTER_SERVICE?q.action:0);
+    const bool starting=gameMenu.stage==makers::INTRO&&oldStage!=makers::INTRO&&oldStage!=makers::PLAYING;
+    if(starting&&act!=makers::START_MATCH){Serial.println(F("MENU> depart de partie sans START_MATCH : depart applique"));menuApplyAction(makers::START_MATCH);}
+    else menuApplyAction(act);
+    // En intro / en partie, la SKR ne reste jamais en MODE_DEMO : mode de joueurs du menu (solo J1, duel, solo J2),
+    // pour que humanControls() (codeurs) et aiControls() (IA) soient debloques.
+    if((gameMenu.stage==makers::INTRO||gameMenu.stage==makers::PLAYING)&&currentMode!=selectedGameMode){
+      currentMode=selectedGameMode;Serial.print(F("MENU> mode de jeu applique : "));Serial.println(int(currentMode));}
+    return;
+  }
+  if(q.request==smash_wire::REQ_SERVICE){Serial.println(F("ESP32 DEMANDE SERVICE"));menuApplyAction(makers::ENTER_SERVICE);return;}
+  static const char*const N[]={"","HOME","ARM","PAUSE","RESUME","STOP"};
+  if(q.request>=smash_wire::REQ_HOME&&q.request<=smash_wire::REQ_STOP){
+    char line[10];strncpy(line,N[q.request],sizeof(line)-1);line[sizeof(line)-1]=0;
+    Serial.print(F("ESP32 DEMANDE "));Serial.println(line);
+    executeCommand(line);
+  }
+}
+
 #include "multi_game_runtime.h"
 
 static void motionSyncPositions();
@@ -1520,6 +1752,7 @@ static void ballAxisSpeeds(float&vy,float&vz){
   ballSpeedY=vz*.015f*TABLE_HEIGHT/BALL_RANGE_Y_STEPS;
 }
 static void ballMotionFault(const char*reason){
+  linkBallEvent(smash_wire::BE_REFUSED,0,currentBallXSteps,currentBallYSteps);
   faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();setFaultText("TRAJET BALLE",9);
   Serial.print("ARRET BALLE : ");Serial.print(reason);Serial.print(" Y=");Serial.print(currentBallXSteps);Serial.print(" Z=");Serial.println(currentBallYSteps);
 }
@@ -1536,6 +1769,7 @@ static void ballLaunch(){
 static void ballRedirect(){
   float vy,vz;ballAxisSpeeds(vy,vz);
   earlyMissChecked=false;
+  armValid[ballSpeedX>0?2:1]=false;   // etape 6 : nouvelle approche -> attendre un ARM_IMPACT neuf pour ce cote
   if(!stepEngine.ballRedirect(ballLineY(vy>0),fabsf(vy),ballWallZ(vz>0),fabsf(vz)))ballMotionFault("NOUVELLE TRAJECTOIRE REFUSEE");
 }
 // Raquette touchee ? impactZ = position Z de la balle quand Y s'est arrete sur la ligne de la raquette.
@@ -1557,7 +1791,7 @@ static bool paddleHit(bool left,int32_t impactZ,float&relative){
 // Marge de securite de la sortie (mm) : 0 = retiree (balle validee a 7,5 m/s2). Le rate anticipe garde
 // toujours le test de contact reel (demi-raquette + demi-balle) pour ne jamais traverser une raquette qui peut frapper.
 #ifndef RUNOUT_CLEAR_MM
-#define RUNOUT_CLEAR_MM 0
+#define RUNOUT_CLEAR_MM 10   // marge bord de balle / bord de raquette a la sortie (Studio) ; toujours verifiee, meme a 0
 #endif
 static bool runoutClear(bool right,float paddleExtraSweep,float travelTime=0.f,bool zContinues=false){
   const float a=float(BALL_ACCEL),vz=stepEngine.ballAxisSpeed(1),hz=float(stepEngine.ballZHeading());
@@ -1641,7 +1875,9 @@ void updateBallPhysics() {
     wallsSeen=walls;
     const int8_t heading=stepEngine.ballZHeading();
     if(heading)ballSpeedY=heading*fabsf(ballSpeedY);
-    astraEvent((rallyHits&1)?Sfx::WALL_ALT:Sfx::WALL,map((long)ballX,0L,(long)TABLE_WIDTH,0L,(long)(NUM_STRIP_LEDS-1)));
+    {const float fx=ballX/TABLE_WIDTH;   // mur A = cote Y bas, mur B = cote Y haut
+     astraEvent((rallyHits&1)?Sfx::WALL_ALT:Sfx::WALL,ballY<TABLE_HEIGHT*.5f?ledAt(1,fx):ledAt(3,1.f-fx));
+     linkBallEvent(smash_wire::BE_WALL,ballY<TABLE_HEIGHT*.5f?1:2,currentBallXSteps,currentBallYSteps);}
   }
   // Y arrete sur la ligne d'une raquette : frappe ou point.
   int32_t impactZ;
@@ -1652,18 +1888,20 @@ void updateBallPhysics() {
       const bool leftSide=ballRunoutPlayer==2;const int32_t line=ballLineY(!leftSide);
       if(leftSide?currentBallXSteps<=line:currentBallXSteps>=line)freezePaddles();
     }
-    if(stepEngine.ballYArrived(impactZ)||millis()-ballRunoutSince>1000){ballRunout=false;if(!ballRunoutFrozen)freezePaddles();astraPoint(ballRunoutPlayer);}
+    if(stepEngine.ballYArrived(impactZ)||millis()-ballRunoutSince>1000){ballRunout=false;if(!ballRunoutFrozen)freezePaddles();linkBallEvent(smash_wire::BE_RUNOUT_DONE,ballRunoutPlayer,currentBallXSteps,currentBallYSteps);astraPoint(ballRunoutPlayer);}
     return;
   }
   if(earlyMissCheck())return;
   if(!stepEngine.ballYArrived(impactZ))return;
   const bool left=currentBallXSteps<BALL_RANGE_X_STEPS/2;
+  linkBallEvent(smash_wire::BE_LINE,left?1:2,currentBallXSteps,impactZ);
   float relative;
   if(paddleHit(left,impactZ,relative)){
-    const auto bounce=SafePlay::rebound(ballSpeedX,ballSpeedY,relative,left,advanceRally(),TABLE_WIDTH_MM,TABLE_HEIGHT_MM,TABLE_WIDTH,TABLE_HEIGHT);
+    const auto bounce=linkArmRebound(ballSpeedX,ballSpeedY,relative,left,advanceRally());   // etape 6 : loi preparee par l'ESP32
     ballSpeedX=bounce.x;ballSpeedY=bounce.y;
     ballRedirect();
-    astraEvent(left?(bounce.heavy?Sfx::PADDLE_LEFT_HARD:Sfx::PADDLE_LEFT):(bounce.heavy?Sfx::PADDLE_RIGHT_HARD:Sfx::PADDLE_RIGHT),left?0:NUM_STRIP_LEDS-1);
+    linkBallEvent(smash_wire::BE_HIT,left?1:2,currentBallXSteps,currentBallYSteps);
+    astraEvent(left?(bounce.heavy?Sfx::PADDLE_LEFT_HARD:Sfx::PADDLE_LEFT):(bounce.heavy?Sfx::PADDLE_RIGHT_HARD:Sfx::PADDLE_RIGHT),left?ledAt(0,1.f-ballY/TABLE_HEIGHT):ledAt(2,ballY/TABLE_HEIGHT));
     astraRallyAccent();
     return;
   }
@@ -1671,7 +1909,7 @@ void updateBallPhysics() {
   scoreNeedsUpdate=true;
   if(!gameSession.goal(ballY,TABLE_HEIGHT,TABLE_HEIGHT_MM)){
     ballSpeedX=left?fabsf(ballSpeedX):-fabsf(ballSpeedX);ballRedirect();
-    astraEvent(Sfx::WALL,left?0:NUM_STRIP_LEDS-1);if(gameMenu.active==makers::HOCKEY)hockeyNote(hockey_event::POST);return;
+    astraEvent(Sfx::WALL,left?ledAt(0,1.f-ballY/TABLE_HEIGHT):ledAt(2,ballY/TABLE_HEIGHT));linkBallEvent(smash_wire::BE_POST,left?1:2,currentBallXSteps,currentBallYSteps);if(gameMenu.active==makers::HOCKEY)hockeyNote(hockey_event::POST);return;
   }
   // La balle continue tout droit jusqu'a la butee du fond (au-dela de la ligne de la raquette), Z continue.
   {
@@ -1681,8 +1919,8 @@ void updateBallPhysics() {
     const float glide=fminf(fabsf(vy),float(RUNOUT_GLIDE_SPEED));
     const float tGlide=fabsf(float(endY-currentBallXSteps))/fmaxf(glide,2000.f)+glide/float(BALL_ACCEL);
     const bool diag=runoutClear(!left,0.f,tGlide,true);   // diagonale seulement si elle ne croise pas la raquette
-    if((diag||RUNOUT_CLEAR_MM==0||runoutClear(!left,0.f))&&stepEngine.ballRunoutY(endY,glide,!diag)){
-      ballRunout=true;ballRunoutPlayer=uint8_t(left?2:1);ballRunoutSince=millis()|1;freezePaddles();return;
+    if((diag||runoutClear(!left,0.f))&&stepEngine.ballRunoutY(endY,glide,!diag)){   // sortie seulement si la raquette est a distance
+      ballRunout=true;ballRunoutPlayer=uint8_t(left?2:1);ballRunoutSince=millis()|1;freezePaddles();linkBallEvent(smash_wire::BE_RUNOUT_START,left?1:2,currentBallXSteps,currentBallYSteps);return;
     }
   }
   astraPoint(left?2:1);
@@ -1745,6 +1983,7 @@ static void aiBenchStart(){
  // Film : jeu choisi dans le Studio (FILM_GAME 0 = Smash Makers, 1 = Smash Hockey, 2 = Strange Makers), avec son intro.
  gameMenu.selected=gameMenu.active=makers::Game(FILM_GAME);gameMenu.stage=makers::INTRO;gameMenu.since=millis();visualPhaseAt=millis();
  match.reset(1);servicePlayer=1;gameSession.begin(makers::Game(FILM_GAME),millis());matchOver=false;pendingWinner=0;astraEvent(Sfx::BOOT);
+ linkInputEvent(uint8_t(FILM_GAME),smash_wire::IN_MATCH_START,gameMenu.players,millis());   // etape 5a : ombre des regles
 #else
  gameMenu.selected=gameMenu.active=makers::SMASH;gameMenu.stage=makers::PLAYING;gameMenu.since=millis();
  match.reset(1);servicePlayer=1;gameSession.begin(makers::SMASH,millis());matchOver=false;pendingWinner=0;
@@ -2038,7 +2277,7 @@ void setup() {
   if (appMode == APP_SMASH) { motionStartFromCurrent(); updateScoreboard(); }
 }
 
-static uint32_t loopMaxGapUs = 0;
+// (loopMaxGapUs est declare en haut du fichier : la telemetrie ESP32 le lit aussi)
 // Mesure de la duree de chaque tache de la boucle (max sur 2 s), affichee dans VIVANT : sert a trouver
 // quelle tache bloque la boucle (jusqu'a 300 ms observes pendant le jeu).
 static const char* const profNames[14]={"mouvement","bouton","codeurs","usb","multijeu","regles","service","ia","balle","moteurs","stallguard","leds","afficheur","score"};
@@ -2084,6 +2323,19 @@ void loop() {
           Serial.print(F(" LIEN_CRC="));Serial.print(linkParser.stats.crcErrors);
           Serial.print(F(" LIEN_ERR_UART="));Serial.print(link_uart::counters.frameErr+link_uart::counters.noiseErr+link_uart::counters.overrunErr);
           Serial.print(F(" LIEN_RXMAX="));Serial.print(link_uart::counters.rxMax);
+          Serial.print(F(" LIEN_TELEM="));Serial.print(linkTelSent);Serial.print(F(" LIEN_EVT="));Serial.print(linkEvtSent);
+          Serial.print(F(" LIEN_TX_PLEIN="));Serial.print(link_uart::counters.txBusy);
+          Serial.print(F(" LIEN_SILENCE_MAX_MS="));Serial.print(linkSilenceMaxMs);linkSilenceMaxMs=0;
+          Serial.print(F(" MODE="));Serial.print(int(currentMode));Serial.print(F(" ETAPE="));Serial.print(int(gameMenu.stage));Serial.print(F(" JEU="));Serial.print(int(gameMenu.active));
+          Serial.print(F(" ARM_RECUS="));Serial.print(armReceived);Serial.print(F(" ARM_UTILISES="));Serial.print(armUsed);Serial.print(F(" ARM_MANQUANTS="));Serial.print(armMissing);armReceived=armUsed=armMissing=0;
+          Serial.print(F(" REGLES_ESP32="));Serial.print(linkRulesMaster);
+          Serial.print(F(" ESP_DEMANDES="));Serial.print(linkStateCount);linkStateCount=0;Serial.print(F(" MENU_ESP32="));Serial.print(linkMenuMaster);
+          Serial.print(F(" IA_CONSIGNES="));Serial.print(aiCmdCount);Serial.print(F(" IA_SANS_CONSIGNE="));Serial.print(aiCmdStale);aiCmdCount=aiCmdStale=0;
+          // Mesures de l'ESP32 (trame ESP_DIAG) : charge des 2 coeurs, telemetrie recue, erreurs
+          if(espDiagAt&&millis()-espDiagAt<5000){Serial.print(F(" ESP_C0%="));Serial.print(espDiag.loadC0);Serial.print(F(" ESP_C1%="));Serial.print(espDiag.loadC1);
+            Serial.print(F(" ESP_TELEM_HZ="));Serial.print(espDiag.telemHz);Serial.print(F(" ESP_BOUCLE_MAX_MS="));Serial.print(espDiag.loopMaxMs);
+            Serial.print(F(" ESP_TACHE_MAX_US="));Serial.print(espDiag.linkTaskMaxUs);Serial.print(F(" ESP_CRC="));Serial.print(espDiag.crcErrors);Serial.print(F(" ESP_PERDUES="));Serial.print(espDiag.dropped);}
+          else Serial.print(F(" ESP_DIAG=absent"));linkTelSent=linkEvtSent=0;link_uart::counters.txBusy=0;
           linkParser.stats=smash_wire::Stats();link_uart::counters.frameErr=link_uart::counters.noiseErr=link_uart::counters.overrunErr=0;link_uart::counters.rxMax=0;
           Serial.print(F(" ISR_KHZ="));Serial.print(StepEngine::frequency/1000);Serial.print(F(" OPTI="));Serial.print(SMASH_FAST);
 #ifdef __OPTIMIZE_SIZE__

@@ -20,8 +20,8 @@ static void multiGameTick(){
  // liaison ESP32 perdue ou fin de match. STRANGE garde le temps de jeu effectif (faille).
  const bool clockRuns=gameMenu.active==makers::HOCKEY
    ?(gameMenu.stage==makers::PLAYING&&!paused&&!faultLatched&&referenceValid&&gamePeerReady()&&!matchOver):moving;
- gameSession.tick(now,clockRuns);
- if(gameMenu.active==makers::HOCKEY&&gameMenu.stage==makers::PLAYING&&gameSession.expired()&&!matchOver){
+ if(!linkRulesMaster)gameSession.tick(now,clockRuns);   // 5c : horloge de partie tenue par l'ESP32
+ if(!linkRulesMaster&&gameMenu.active==makers::HOCKEY&&gameMenu.stage==makers::PLAYING&&gameSession.expired()&&!matchOver){
   gameSession.finished=true;match.over=matchOver=true;
   pendingWinner=scoreJ1==scoreJ2?0:scoreJ1>scoreJ2?1:2;
   waitingServe=true;pointHoldUntil=now+5000;matchAlertAt=0;visualPhaseAt=now;

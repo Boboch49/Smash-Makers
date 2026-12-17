@@ -367,5 +367,18 @@
   "ledg_point1": "Point J1",
   "ledg_point2": "Point J2",
   "ledg_win": "Victoire",
-  "lbl_ledtestlevel": "Intensité de l'essai (%) :"
+  "lbl_ledtestlevel": "Intensité de l'essai (%) :",
+  "lbl_runoutclear": "Marge balle / raquette à la sortie (mm, défaut 10)",
+  "led_bg4": "Arc-en-ciel qui tourne",
+  "led_side0": "Bout J1",
+  "led_side1": "Mur A (côté Y bas)",
+  "led_side2": "Bout J2",
+  "led_side3": "Mur B (côté Y haut)",
+  "chk_ledrev": "Câblé à l'envers",
+  "lbl_ledlayout": "Place de chaque bandeau autour du terrain (recompiler la SKR après un changement). Tour normal : bout J1, mur A, bout J2, mur B. Si un rebond s'allume sur le mauvais mur, inverser mur A et mur B ; s'il est décalé dans le mauvais sens, cocher « câblé à l'envers ».",
+  "ledtest_dark": "Jeu en pause, toutes les LED éteintes : prêt pour les essais.",
+  "lbl_espport": "Port ESP32 :",
+  "btn_espmonitor": "Moniteur ESP32",
+  "msg_espport": "Choisis d'abord le port COM de l'ESP32 (bouton Actualiser si la liste est vide).",
+  "msg_espport_busy": "Ce port est déjà ouvert par le Studio pour la SKR : choisis le port de l'ESP32."
 }

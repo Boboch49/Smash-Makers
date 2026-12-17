@@ -337,5 +337,18 @@
   "ledg_point1": "P1 point",
   "ledg_point2": "P2 point",
   "ledg_win": "Victory",
-  "lbl_ledtestlevel": "Test brightness (%):"
+  "lbl_ledtestlevel": "Test brightness (%):",
+  "lbl_runoutclear": "Ball / paddle clearance on run-out (mm, default 10)",
+  "led_bg4": "Rotating rainbow",
+  "led_side0": "J1 end",
+  "led_side1": "Wall A (low Y side)",
+  "led_side2": "J2 end",
+  "led_side3": "Wall B (high Y side)",
+  "chk_ledrev": "Wired reversed",
+  "lbl_ledlayout": "Where each strip sits around the field (rebuild the SKR after a change). Normal loop: J1 end, wall A, J2 end, wall B. If a bounce lights the wrong wall, swap wall A and wall B; if it is offset the wrong way, tick \"wired reversed\".",
+  "ledtest_dark": "Game paused, all LEDs off: ready for tests.",
+  "lbl_espport": "ESP32 port:",
+  "btn_espmonitor": "ESP32 monitor",
+  "msg_espport": "Pick the ESP32 COM port first (Refresh if the list is empty).",
+  "msg_espport_busy": "This port is already opened by the Studio for the SKR: pick the ESP32 port."
 }

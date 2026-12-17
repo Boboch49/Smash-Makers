@@ -38,7 +38,7 @@ $script:Cfg = [ordered]@{
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
   ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
-  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; hockeyGoalMm = 150; ledSec1 = 15; ledSec2 = 15; ledSec3 = 15; ledSec4 = 15; ledTestColor = 'FFFFFF'; ledTestEffect = 0; ledTestLevel = 70
+  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; hockeyGoalMm = 150; runoutClearMm = 10; ledSec1 = 15; ledSec2 = 15; ledSec3 = 15; ledSec4 = 15; ledSide1 = 0; ledSide2 = 1; ledSide3 = 2; ledSide4 = 3; ledRev1 = 0; ledRev2 = 0; ledRev3 = 0; ledRev4 = 0; ledTestColor = 'FFFFFF'; ledTestLevel = 70
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
@@ -127,7 +127,7 @@ function Get-SkrFlags {
   "-DFORCE_Z_SPREADCYCLE=$([int]$c.forceZSpreadCycle) " +
   "-DSG_CONTACT_PCT_X=$([int]$c.sgPctX) -DSG_CONTACT_PCT_Y=$([int]$c.sgPctY) -DSG_CONTACT_PCT_Z=$([int]$c.sgPctZ) -DSG_CONTACT_PCT_E0=$([int]$c.sgPctE0) " +
   "-DBALL_Y_MAX_STEPS=$([int]$c.ballYSteps) -DBALL_Z_MAX_STEPS=$([int]$c.ballZSteps) -DPADDLE_SPEED_STEPS=$([int]$c.paddleSteps) " +
-  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) -DBALL_RETURN_SPEED=$([int][math]::Round([double]$c.ballReturnCms * 800)) -DBALL_RETURN_ACCEL=$([int][math]::Round([double]$c.ballReturnAccel * 80000)) -DPADDLE_ACCEL=$([int][math]::Round([double]$c.paddleAccelMs2 * 80000)) -DPADDLE_JERK=$([int][math]::Round([double]$c.paddleAccelMs2 * 8000000)) -DPADDLE_GAIN_X10=$([int][math]::Round([double]$c.paddleGain * 10)) -DPOINT_RECENTER=$([int]$c.pointRecenter) -DPADDLE_MM=$([int]$c.paddleMm) -DSOUND_VOL_SMASH=$([int]$c.volSmash) -DSOUND_VOL_HOCKEY=$([int]$c.volHockey) -DSOUND_VOL_STRANGE=$([int]$c.volStrange) -DHOCKEY_SECONDS=$([int][math]::Round([double]$c.hockeyMin * 60)) -DHOCKEY_GOAL_MM=$([int]$c.hockeyGoalMm) -DLED_SEC1=$([int]$c.ledSec1) -DLED_SEC2=$([int]$c.ledSec2) -DLED_SEC3=$([int]$c.ledSec3) -DLED_SEC4=$([int]$c.ledSec4) -DNUM_STRIP_LEDS=$([int]$c.ledSec1 + [int]$c.ledSec2 + [int]$c.ledSec3 + [int]$c.ledSec4) " +
+  "-DBALL_ACCEL=$([int][math]::Round([double]$c.ballAccelMs2 * 80000)) -DFILM_GAME=$([int]$c.filmGame) -DAI_LEVEL=$([int]$c.aiLevel) -DBALL_RETURN_SPEED=$([int][math]::Round([double]$c.ballReturnCms * 800)) -DBALL_RETURN_ACCEL=$([int][math]::Round([double]$c.ballReturnAccel * 80000)) -DPADDLE_ACCEL=$([int][math]::Round([double]$c.paddleAccelMs2 * 80000)) -DPADDLE_JERK=$([int][math]::Round([double]$c.paddleAccelMs2 * 8000000)) -DPADDLE_GAIN_X10=$([int][math]::Round([double]$c.paddleGain * 10)) -DPOINT_RECENTER=$([int]$c.pointRecenter) -DPADDLE_MM=$([int]$c.paddleMm) -DSOUND_VOL_SMASH=$([int]$c.volSmash) -DSOUND_VOL_HOCKEY=$([int]$c.volHockey) -DSOUND_VOL_STRANGE=$([int]$c.volStrange) -DHOCKEY_SECONDS=$([int][math]::Round([double]$c.hockeyMin * 60)) -DHOCKEY_GOAL_MM=$([int]$c.hockeyGoalMm) -DRUNOUT_CLEAR_MM=$([int]$c.runoutClearMm) -DLED_SEC1=$([int]$c.ledSec1) -DLED_SEC2=$([int]$c.ledSec2) -DLED_SEC3=$([int]$c.ledSec3) -DLED_SEC4=$([int]$c.ledSec4) -DNUM_STRIP_LEDS=$([int]$c.ledSec1 + [int]$c.ledSec2 + [int]$c.ledSec3 + [int]$c.ledSec4) -DLED_SIDE1=$([int]$c.ledSide1) -DLED_SIDE2=$([int]$c.ledSide2) -DLED_SIDE3=$([int]$c.ledSide3) -DLED_SIDE4=$([int]$c.ledSide4) -DLED_REV1=$([int]$c.ledRev1) -DLED_REV2=$([int]$c.ledRev2) -DLED_REV3=$([int]$c.ledRev3) -DLED_REV4=$([int]$c.ledRev4) " +
   "-DBALL_SPEED_STEPS=$(([math]::Sqrt([double]$c.ballYSteps * [double]$c.ballYSteps + [double]$c.ballZSteps * [double]$c.ballZSteps)).ToString('0.00', $inv))f" + " " + (Get-LedFlags)
 }
 function Get-EspFlags { "-DAUDIO_MASTER_VOLUME=$($script:Cfg.audioMaster) -DAUDIO_CODEC_VOLUME=$($script:Cfg.audioCodec)" }
@@ -347,7 +347,9 @@ New-Label $tR (T 'lbl_smashgoal') 10 1352 330 | Out-Null
 $nSmashGoal = New-Num $tR 345 1350 0 400 0 $script:Cfg.hockeyGoalMm
 New-Label $tR (T 'lbl_hockeymin') 10 1386 330 | Out-Null
 $nHockeyMin = New-Num $tR 345 1384 1 15 1 $script:Cfg.hockeyMin
-$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1440)
+New-Label $tR (T 'lbl_runoutclear') 10 1420 330 | Out-Null
+$nRunoutClear = New-Num $tR 345 1418 0 40 0 $script:Cfg.runoutClearMm
+$tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1470)
 
 # ---------------- onglet Son ESP32 ----------------
 $tS = New-Tab (T 'tab_sound')
@@ -385,7 +387,7 @@ function Read-UiToCfg {
   $c.aiLevel = [int]$cmbAiLevel.SelectedIndex + 1
   $c.ballReturnCms = [double]$nBallReturnSpeed.Value; $c.ballReturnAccel = [double]$nBallReturnAccel.Value
   $c.paddleAccelMs2 = [double]$nPaddleAccel.Value; $c.paddleGain = [double]$nPaddleGain.Value; $c.pointRecenter = [int]$cPointRecenter.Checked; $c.paddleMm = [int]$nPaddleMm.Value
-  $c.hockeyGoalMm = [int]$nSmashGoal.Value; $c.ledSec1 = [int]$nLedSec1.Value; $c.ledSec2 = [int]$nLedSec2.Value; $c.ledSec3 = [int]$nLedSec3.Value; $c.ledSec4 = [int]$nLedSec4.Value; $c.hockeyMin = [double]$nHockeyMin.Value
+  $c.hockeyGoalMm = [int]$nSmashGoal.Value; $c.runoutClearMm = [int]$nRunoutClear.Value; $c.ledSec1 = [int]$nLedSec1.Value; $c.ledSec2 = [int]$nLedSec2.Value; $c.ledSec3 = [int]$nLedSec3.Value; $c.ledSec4 = [int]$nLedSec4.Value; if ($script:cmbLedSide) { for ($i = 1; $i -le 4; $i++) { $c["ledSide$i"] = [int]$script:cmbLedSide[$i - 1].SelectedIndex; $c["ledRev$i"] = [int]$script:chkLedRev[$i - 1].Checked } }; $c.hockeyMin = [double]$nHockeyMin.Value
   $c.volSmash = [int]$nVolSmash.Value; $c.volHockey = [int]$nVolHockey.Value; $c.volStrange = [int]$nVolStrange.Value
   $c.audioMaster = [int]$nAudM.Value; $c.audioCodec = [int]$nAudC.Value
   if ($cEspSd) { $c.espSd = [int]$cEspSd.Checked }
@@ -715,7 +717,7 @@ function Refresh-PortCombo($combo) {
   if ($cur -and $combo.Items.Contains($cur)) { $combo.SelectedItem = $cur }
   elseif ($combo.Items.Count -gt 0) { $combo.SelectedIndex = 0 }
 }
-function Refresh-SkrPorts { Refresh-PortCombo $script:cmbPortD; Refresh-PortCombo $script:cmbPortC; Refresh-PortCombo $script:cmbPortV; Refresh-PortCombo $script:cmbPortB; Refresh-PortCombo $script:cmbPortM }
+function Refresh-SkrPorts { Refresh-PortCombo $script:cmbPortE; Refresh-PortCombo $script:cmbPortD; Refresh-PortCombo $script:cmbPortC; Refresh-PortCombo $script:cmbPortV; Refresh-PortCombo $script:cmbPortB; Refresh-PortCombo $script:cmbPortM }
 function Close-SkrPort { if ($script:SkrPort) { try { if ($script:SkrPort.IsOpen) { $script:SkrPort.Close() } } catch {}; $script:SkrPort = $null } }
 function Open-SkrPort([string]$portName) {
   if (-not $portName) { [System.Windows.Forms.MessageBox]::Show((T 'msg_noport'), 'Smash Makers Studio') | Out-Null; return $null }
@@ -749,7 +751,7 @@ function Set-LedColorButton($b, [string]$hex) {
 $script:LedCtl = @(@{}, @{}, @{})
 $ledGames = @('Smash Makers', 'Smash Hockey', 'Strange Makers')
 $ledRows = @(
-  @('bgMode', 'lbl_ledbgmode', 'combo', @('led_bg0', 'led_bg1', 'led_bg2', 'led_bg3')),
+  @('bgMode', 'lbl_ledbgmode', 'combo', @('led_bg0', 'led_bg1', 'led_bg2', 'led_bg3', 'led_bg4')),
   @('bg', 'lbl_ledbg', 'color', $null),
   @('j1', 'lbl_ledj1', 'color', $null),
   @('j2', 'lbl_ledj2', 'color', $null),
@@ -850,17 +852,13 @@ $script:cmbPortL = New-Object System.Windows.Forms.ComboBox
 $script:cmbPortL.Location = New-Object System.Drawing.Point(115, ($ly + 119)); $script:cmbPortL.Size = New-Object System.Drawing.Size(140, 22)
 $script:cmbPortL.DropDownStyle = 'DropDownList'; $tL.Controls.Add($script:cmbPortL)
 New-Btn $tL (T 'btn_refreshport') 265 ($ly + 118) 150 24 { Refresh-PortCombo $script:cmbPortL } | Out-Null
-$btnLedColor = New-Btn $tL (T 'btn_ledtestcolor') 430 ($ly + 118) 160 24 {
-  $dlg = New-Object System.Windows.Forms.ColorDialog; $dlg.Color = Hex-ToColor ([string]$script:Cfg.ledTestColor)
-  if ($dlg.ShowDialog() -eq 'OK') { $script:Cfg.ledTestColor = '{0:X2}{1:X2}{2:X2}' -f $dlg.Color.R, $dlg.Color.G, $dlg.Color.B; $lblLedTestColor.Text = '#' + $script:Cfg.ledTestColor }
-}
-$lblLedTestColor = New-Label $tL ('#' + [string]$script:Cfg.ledTestColor) 600 ($ly + 122) 80
-New-Label $tL (T 'lbl_ledtestfx') 690 ($ly + 122) 60 | Out-Null
-$cmbLedFx = New-Object System.Windows.Forms.ComboBox; $cmbLedFx.DropDownStyle = 'DropDownList'
-$cmbLedFx.Location = New-Object System.Drawing.Point(755, ($ly + 119)); $cmbLedFx.Size = New-Object System.Drawing.Size(160, 22)
-foreach ($k in @('ledfx_fixed', 'ledfx_blink', 'ledfx_breathe', 'ledfx_chase')) { [void]$cmbLedFx.Items.Add((T $k)) }
-$cmbLedFx.SelectedIndex = [math]::Min(3, [math]::Max(0, [int]$script:Cfg.ledTestEffect)); $tL.Controls.Add($cmbLedFx)
-$cmbLedFx.Add_SelectedIndexChanged({ $script:Cfg.ledTestEffect = $cmbLedFx.SelectedIndex })
+# Choix du port par l'utilisateur : PAUSE tout de suite et toutes les LED eteintes, pret pour les essais.
+$script:cmbPortL.Add_SelectionChangeCommitted({
+  $pn = [string]$script:cmbPortL.SelectedItem; if (-not $pn) { return }
+  $sp = Open-SkrPort $pn; if (-not $sp) { return }
+  try { $sp.DiscardInBuffer(); $sp.WriteLine('PAUSE'); Start-Sleep -Milliseconds 300; $sp.WriteLine('LEDTEST 0 000000') } catch { $lblLedTestStatus.Text = (T 'ledtest_fail'); return }
+  $txtLog.AppendText("> PAUSE`r`n> LEDTEST 0 000000`r`n"); $lblLedTestStatus.Text = (T 'ledtest_dark')
+})
 $lblLedTestStatus = New-Label $tL (T 'ledtest_idle') 10 ($ly + 190) 600
 New-Label $tL (T 'lbl_ledtestlevel') 620 ($ly + 190) 170 | Out-Null
 $nLedLevel = New-Num $tL 795 ($ly + 187) 1 100 0 $script:Cfg.ledTestLevel
@@ -870,7 +868,7 @@ function Send-LedTest([string]$what) {
   $portName = if ($script:cmbPortL.SelectedItem) { [string]$script:cmbPortL.SelectedItem } else { $null }
   $sp = Open-SkrPort $portName
   if (-not $sp) { return }
-  $cmd = if ($what -eq 'OFF') { 'LEDTEST OFF' } elseif ($what -like 'GAME *') { 'LED' + $what } else { 'LEDTEST {0} {1} {2}' -f $what, ([string]$script:Cfg.ledTestColor), [int]$cmbLedFx.SelectedIndex }
+  $cmd = if ($what -eq 'OFF') { 'LEDTEST OFF' } elseif ($what -like 'GAME *') { 'LED' + $what } else { 'LEDTEST {0} FFFFFF' -f $what }
   $txtLog.AppendText('> ' + $cmd + "`r`n")
   try { $sp.ReadTimeout = 100; $sp.DiscardInBuffer(); if ($what -ne 'OFF') { $sp.WriteLine('LEDLEVEL ' + [int]$nLedLevel.Value) }; $sp.WriteLine($cmd) } catch { $lblLedTestStatus.Text = (T 'ledtest_fail'); return }
   $deadline = (Get-Date).AddMilliseconds(1000)
@@ -903,7 +901,20 @@ $cmbLedSec.Location = New-Object System.Drawing.Point(440, ($ly + 219)); $cmbLed
 [void]$cmbLedSec.Items.Add((T 'btn_ledtestall')); for ($i = 1; $i -le 4; $i++) { [void]$cmbLedSec.Items.Add(((T 'btn_ledtestsec') -f $i)) }; $cmbLedSec.SelectedIndex = 0; $tL.Controls.Add($cmbLedSec)
 New-Btn $tL (T 'btn_ledgameplay') 590 ($ly + 217) 180 28 { Send-LedTest ('GAME {0} {1} {2}' -f $cmbLedSec.SelectedIndex, $cmbLedGame.SelectedIndex, $cmbLedScene.SelectedIndex) } | Out-Null
 New-Label $tL (T 'lbl_ledgamenote') 10 ($ly + 252) 960 20 | Out-Null
-$tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($ly + 290))
+# Cote de la table ou est pose chaque bandeau (pour placer frappes et rebonds au bon endroit)
+New-Label $tL (T 'lbl_ledlayout') 10 ($ly + 280) 960 34 | Out-Null
+$script:cmbLedSide = @(); $script:chkLedRev = @()
+for ($i = 1; $i -le 4; $i++) {
+  $x0 = 10 + ($i - 1) * 230
+  New-Label $tL ((T 'lbl_ledsec') -f $i).Split(':')[0] $x0 ($ly + 320) 70 | Out-Null
+  $cb = New-Object System.Windows.Forms.ComboBox; $cb.DropDownStyle = 'DropDownList'
+  $cb.Location = New-Object System.Drawing.Point(($x0 + 70), ($ly + 317)); $cb.Size = New-Object System.Drawing.Size(140, 22)
+  foreach ($k in @('led_side0', 'led_side1', 'led_side2', 'led_side3')) { [void]$cb.Items.Add((T $k)) }
+  $cb.SelectedIndex = [int]$script:Cfg["ledSide$i"]; $tL.Controls.Add($cb); $script:cmbLedSide += $cb
+  $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = (T 'chk_ledrev'); $ck.AutoSize = $true
+  $ck.Location = New-Object System.Drawing.Point(($x0 + 70), ($ly + 345)); $ck.Checked = ([int]$script:Cfg["ledRev$i"] -ne 0); $tL.Controls.Add($ck); $script:chkLedRev += $ck
+}
+$tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($ly + 390))
 
 # ---------------- onglet Mode debug (carte connectee pendant le jeu, erreurs en direct) ----------------
 $tD = New-Tab (T 'tab_debug')
@@ -986,6 +997,18 @@ $btnDebugConn = New-Btn $tD (T 'btn_debugconn') 10 100 220 30 {
   }
 }
 New-Btn $tD (T 'btn_debugclear') 240 100 150 30 { $rtfDebug.Clear(); $script:DebugFaultCount = 0; $lblDebugFaults.Text = (T 'lbl_debugfaults' 0); $lblDebugFaults.ForeColor = [System.Drawing.Color]::Gray } | Out-Null
+# Moniteur ESP32 : journal USB de l'ESP32 (liaison, charge des 2 coeurs, evenements SKR) dans sa propre fenetre
+New-Label $tD (T 'lbl_espport') 410 106 85 | Out-Null
+$script:cmbPortE = New-Object System.Windows.Forms.ComboBox
+$script:cmbPortE.Location = New-Object System.Drawing.Point(500, 103); $script:cmbPortE.Size = New-Object System.Drawing.Size(110, 22)
+$script:cmbPortE.DropDownStyle = 'DropDownList'; $tD.Controls.Add($script:cmbPortE)
+New-Btn $tD (T 'btn_espmonitor') 620 100 200 30 {
+  $pe = [string]$script:cmbPortE.SelectedItem
+  if (-not $pe) { [System.Windows.Forms.MessageBox]::Show((T 'msg_espport')) | Out-Null; return }
+  if ($script:SkrPort -and $script:SkrPort.IsOpen -and $script:SkrPort.PortName -eq $pe) { [System.Windows.Forms.MessageBox]::Show((T 'msg_espport_busy')) | Out-Null; return }
+  if (Resolve-Pio) { Start-Process cmd.exe -ArgumentList '/k', ('""{0}" device monitor -p {1} -b 115200"' -f $script:Pio, $pe) }
+} | Out-Null
+Refresh-PortCombo $script:cmbPortE
 New-Label $tD (T 'lbl_debugsend') 10 140 330 | Out-Null
 $txtDebugCmd = New-Object System.Windows.Forms.TextBox
 $txtDebugCmd.Location = New-Object System.Drawing.Point(345, 138); $txtDebugCmd.Size = New-Object System.Drawing.Size(220, 22)

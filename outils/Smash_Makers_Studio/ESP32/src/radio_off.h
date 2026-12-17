@@ -4,8 +4,10 @@
 #if defined(CONFIG_FREERTOS_UNICORE) && CONFIG_FREERTOS_UNICORE
 #error This firmware expects the dual-core ESP32-S3
 #endif
-#if ARDUINO_RUNNING_CORE != 1
-#error Display and UART loop must run on core 1
+// Refonte liaison (etape 1) : la boucle Arduino (affichage HUB75) tourne sur le coeur 0 avec le son ;
+// la tache de liaison SKR "smash-link" est epinglee sur le coeur 1 (main.cpp).
+#if ARDUINO_RUNNING_CORE != 0
+#error Display loop must run on core 0 (UART link task is pinned to core 1)
 #endif
 // No WiFi/Bluetooth start call and no network library initialization.
 // WIFI_NOT_INIT is the normal cold-boot state, not a reason to start the radio.
