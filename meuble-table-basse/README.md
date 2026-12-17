@@ -4,7 +4,11 @@ Une table basse en MDF noir qui accueille la mécanique Smash-Makers, sur le pri
 
 **Conception : Cédric Boboch** · *Prototype en préparation : ces plans n'ont pas encore été fabriqués ni validés physiquement.*
 
+![La table dans un salon, écran relevé pour jouer](images/table_dans_le_salon.jpg)
+
 ![Table avec l'écran rangé, puis relevé à 45°](images/table_matrice_rangee_et_relevee.jpg)
+
+*Images de synthèse générées avec l'aide de l'IA à partir des plans : la table n'est pas encore fabriquée.*
 
 ## 📏 Dimensions principales
 

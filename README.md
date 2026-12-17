@@ -151,7 +151,11 @@ https://github.com/user-attachments/assets/851dd8ce-2bb9-41d3-9e59-05efdbf1923e
 
 Une table basse en MDF noir de 1320 × 842 × 480 mm accueille la mécanique, à la manière des tables de jeu de salon. Une caisse intérieure tient debout toute seule et les deux grands côtés se boulonnent dessus avec 8 vis chacun. L'écran LED est logé à fleur dans un grand côté et se relève à 45° pour jouer, sur des rosaces à crans imprimées en 3D. Un néon entoure le terrain et des caches articulés ferment les commandes aux deux bouts.
 
+![La table dans un salon, écran relevé pour jouer](meuble-table-basse/images/table_dans_le_salon.jpg)
+
 ![Table avec l'écran rangé, puis relevé à 45°](meuble-table-basse/images/table_matrice_rangee_et_relevee.jpg)
+
+*Images de synthèse générées avec l'aide de l'IA à partir des plans : la table n'est pas encore fabriquée.*
 
 | Vue éclatée du meuble | Boîtier de l'écran |
 |---|---|
