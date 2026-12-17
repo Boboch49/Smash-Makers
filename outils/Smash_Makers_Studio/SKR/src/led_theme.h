@@ -112,6 +112,23 @@ static_assert(LED_G0_LEVEL>=5&&LED_G0_LEVEL<=100&&LED_G1_LEVEL>=5&&LED_G1_LEVEL<
 static_assert(LED_G0_WIDTH>=1&&LED_G0_WIDTH<=60&&LED_G1_WIDTH>=1&&LED_G1_WIDTH<=60&&LED_G2_WIDTH>=1&&LED_G2_WIDTH<=60,"LED : largeur 1..60");
 // Derniere frappe / dernier rebond, note par le jeu (astraEvent) avec la vraie position de la balle sur la bande.
 // kind : 1 = frappe J1, 2 = frappe J2, 3 = rebond sur un bord.
+// Reglages communs aux 3 jeux (Studio, onglet LED et son) : valeurs compilees, modifiables en direct par SET LBG/LFL/LFW.
+//  LED_BG_PCT : luminosite du fond en jeu 0..50 % ; LED_FLASH_PCT : puissance des flashs d'impact 10..100 %
+//  LED_FLASH_W : largeur du flash autour du point d'impact 1..25 LED
+#ifndef LED_BG_PCT
+#define LED_BG_PCT 12
+#endif
+#ifndef LED_FLASH_PCT
+#define LED_FLASH_PCT 100
+#endif
+#ifndef LED_FLASH_W
+#define LED_FLASH_W 10
+#endif
+static_assert(LED_BG_PCT>=0&&LED_BG_PCT<=50,"LED : fond 0..50 %");
+static_assert(LED_FLASH_PCT>=10&&LED_FLASH_PCT<=100,"LED : flash 10..100 %");
+static_assert(LED_FLASH_W>=1&&LED_FLASH_W<=25,"LED : largeur du flash 1..25");
+struct LiveFx {volatile uint8_t bgPct=LED_BG_PCT,flashPct=LED_FLASH_PCT,width=LED_FLASH_W;};
+inline LiveFx&liveFx(){static LiveFx f;return f;}
 struct Hit {volatile uint8_t kind=0;volatile int16_t origin=-1;volatile uint32_t at=0;};
 inline Hit&lastHit(){static Hit h;return h;}
 inline void noteHit(uint8_t kind,int origin,uint32_t now){Hit&h=lastHit();h.kind=0;h.origin=int16_t(origin);h.at=now;h.kind=kind;}

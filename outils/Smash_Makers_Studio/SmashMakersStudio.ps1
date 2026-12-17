@@ -38,7 +38,7 @@ $script:Cfg = [ordered]@{
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
   ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
-  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; hockeyGoalMm = 150; runoutClearMm = 10; ledSec1 = 15; ledSec2 = 15; ledSec3 = 15; ledSec4 = 15; ledSide1 = 0; ledSide2 = 1; ledSide3 = 2; ledSide4 = 3; ledRev1 = 0; ledRev2 = 0; ledRev3 = 0; ledRev4 = 0; ledTestLevel = 70
+  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; hockeyGoalMm = 150; runoutClearMm = 10; ledSec1 = 15; ledSec2 = 15; ledSec3 = 15; ledSec4 = 15; ledSide1 = 0; ledSide2 = 1; ledSide3 = 2; ledSide4 = 3; ledRev1 = 0; ledRev2 = 0; ledRev3 = 0; ledRev4 = 0; ledTestLevel = 70; ledBgPct = 12; ledFlashPct = 100; ledFlashW = 10
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
@@ -70,6 +70,7 @@ function Get-LedFlags {
       $parts += "-DLED_G$($g)_$name=$v"
     }
   }
+  $parts += "-DLED_BG_PCT=$([int]$script:Cfg.ledBgPct) -DLED_FLASH_PCT=$([int]$script:Cfg.ledFlashPct) -DLED_FLASH_W=$([int]$script:Cfg.ledFlashW)"
   $parts -join ' '
 }
 function Load-Cfg {
@@ -796,7 +797,6 @@ $ledRows = @(
   @('wall', 'lbl_ledwall', 'color', $null),
   @('hitMode', 'lbl_ledhitmode', 'combo', @('led_hit0', 'led_hit1', 'led_hit2', 'led_hit3')),
   @('hitMs', 'lbl_ledhitms', 'num', @(50, 2000)),
-  @('width', 'lbl_ledwidth', 'num', @(1, 60)),
   @('pointMode', 'lbl_ledpoint', 'combo', @('led_point0', 'led_point1', 'led_point2')),
   @('level', 'lbl_ledlevel', 'num', @(5, 100))
 )
@@ -952,7 +952,56 @@ for ($i = 1; $i -le 4; $i++) {
   $ck = New-Object System.Windows.Forms.CheckBox; $ck.Text = (T 'chk_ledrev'); $ck.AutoSize = $true
   $ck.Location = New-Object System.Drawing.Point(($x0 + 70), ($ly + 345)); $ck.Checked = ([int]$script:Cfg["ledRev$i"] -ne 0); $tL.Controls.Add($ck); $script:chkLedRev += $ck
 }
-$tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($ly + 390))
+# Flashs d'impact, reglages communs aux 3 jeux : envoyes tout de suite a la carte (SET LBG/LFL/LFW, jeu en PAUSE),
+# enregistres dans studio_reglages.json et compiles dans le jeu SKR (LED_BG_PCT, LED_FLASH_PCT, LED_FLASH_W).
+New-Label $tL (T 'sec_ledfx') 10 ($ly + 385) 600 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
+$script:LedFxRows = @(@('ledBgPct', 'LBG', 'lbl_ledbgpct', 0, 50, '%'), @('ledFlashPct', 'LFL', 'lbl_ledflashpct', 10, 100, '%'), @('ledFlashW', 'LFW', 'lbl_ledflashw', 1, 25, 'LED'))
+$script:LedFxVal = @{}
+function Send-LedFx([string]$name, [int]$v) {
+  if ($script:SkrPort -and $script:SkrPort.IsOpen) { try { $script:SkrPort.WriteLine(('SET {0} {1}' -f $name, $v)) } catch {} }
+}
+$fy = $ly + 410
+foreach ($fr in $script:LedFxRows) {
+  New-Label $tL (T $fr[2]) 10 $fy 300 | Out-Null
+  $tb = New-Object System.Windows.Forms.TrackBar
+  $tb.Location = New-Object System.Drawing.Point(315, ($fy - 4)); $tb.Size = New-Object System.Drawing.Size(420, 30)
+  $tb.Minimum = $fr[3]; $tb.Maximum = $fr[4]; $tb.TickStyle = 'None'; $tb.SmallChange = 1; $tb.LargeChange = 5
+  $tb.Value = [int][math]::Min([math]::Max([int]$script:Cfg[$fr[0]], $fr[3]), $fr[4])
+  $tb.Tag = $fr
+  $script:LedFxVal[$fr[0]] = New-Label $tL ('{0} {1}' -f $tb.Value, $fr[5]) 745 $fy 80
+  $tb.Add_ValueChanged({ $rr = $this.Tag; $script:Cfg[$rr[0]] = [int]$this.Value; $script:LedFxVal[$rr[0]].Text = ('{0} {1}' -f $this.Value, $rr[5]); Send-LedFx $rr[1] ([int]$this.Value) })
+  $tb.Add_MouseUp({ Save-Cfg }); $tb.Add_KeyUp({ Save-Cfg })
+  $tL.Controls.Add($tb)
+  $fy += 34
+}
+# Rebond en boucle : un impact simule toutes les 600 ms (mur, raquette J1, mur, raquette J2), jeu en PAUSE.
+# Arret automatique si on quitte l'onglet ou si la partie reprend (la carte arrete aussi l'essai d'elle-meme).
+$script:LedLoopOn = $false
+function Stop-LedLoop {
+  if (-not $script:LedLoopOn) { return }
+  $script:LedLoopOn = $false
+  if ($script:SkrPort -and $script:SkrPort.IsOpen) { try { $script:SkrPort.WriteLine('LEDTEST OFF') } catch {} }
+  $btnLedLoop.Text = (T 'btn_ledloop_on'); $lblLedLoop.Text = (T 'ledloop_off'); $lblLedLoop.ForeColor = $script:ClrText2
+}
+function Start-LedLoop {
+  $portName = if ($script:SkrPort -and $script:SkrPort.IsOpen) { $script:SkrPort.PortName } elseif ($script:cmbPortL.SelectedItem) { [string]$script:cmbPortL.SelectedItem } else { $null }
+  $sp = Open-SkrPort $portName; if (-not $sp) { return }
+  $gi = [math]::Max(0, $cmbLedGame.SelectedIndex)
+  try {
+    $sp.WriteLine('PAUSE'); Start-Sleep -Milliseconds 300
+    foreach ($fr in $script:LedFxRows) { $sp.WriteLine(('SET {0} {1}' -f $fr[1], [int]$script:Cfg[$fr[0]])) }
+    $sp.WriteLine(('LEDGAME 0 {0} 7' -f $gi))
+  } catch { $lblLedLoop.Text = (T 'ledtest_fail'); return }
+  $txtLog.AppendText("> PAUSE`r`n> LEDGAME 0 $gi 7`r`n")
+  $script:LedLoopOn = $true
+  $btnLedLoop.Text = (T 'btn_ledloop_off'); $lblLedLoop.Text = (T 'ledloop_on'); $lblLedLoop.ForeColor = $script:ClrOk
+}
+$btnLedLoop = New-Btn $tL (T 'btn_ledloop_on') 10 $fy 300 32 { if ($script:LedLoopOn) { Stop-LedLoop } else { Start-LedLoop } }
+$lblLedLoop = New-Label $tL (T 'ledloop_off') 320 ($fy + 7) 620
+$lblLedLoop.ForeColor = $script:ClrText2
+$tabs.Add_SelectedIndexChanged({ if ($tabs.SelectedTab -ne $pgLedSnd -or $subLed.SelectedTab -ne $tL) { Stop-LedLoop } })
+$subLed.Add_SelectedIndexChanged({ if ($subLed.SelectedTab -ne $tL) { Stop-LedLoop } })
+$tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($fy + 50))
 
 # ---------------- onglet Mode debug (carte connectee pendant le jeu, erreurs en direct) ----------------
 $tD = New-Tab (T 'tab_debug') $subDiag
@@ -1598,6 +1647,7 @@ function Send-DashCmd([string]$cmd) {
   if (-not $script:DebugActive -or -not $script:SkrPort -or -not $script:SkrPort.IsOpen) {
     [System.Windows.Forms.MessageBox]::Show((T 'msg_debugnotconnected'), 'Smash Makers Studio') | Out-Null; return
   }
+  if ($cmd -ne 'PAUSE') { Stop-LedLoop }
   try { $script:SkrPort.WriteLine($cmd); Append-DebugLine ('> ' + $cmd) } catch {}
 }
 # Commandes : HOME, ARM, PAUSE, REPRISE (RESUME) et STOP (rouge, ecrit en gras, toujours actif)
@@ -1654,6 +1704,7 @@ function Update-Dash([string]$line) {
   if ($v['REF'] -eq '1') { $s += "`r`n" + (T 'dash_ref_ok') } else { $s += "`r`n" + (T 'dash_ref_no') }
   if ($v['PAUSE'] -eq '1') { $s += '   ' + (T 'dash_paused') }
   $lblDashSkr.Text = $s
+  if ($script:LedLoopOn -and $v['PAUSE'] -eq '0' -and $v['REF'] -eq '1') { Stop-LedLoop }
   if ($v.ContainsKey('ESP_C0%')) { $lblDashEsp.Text = (T 'dash_espok') + "`r`nC0 " + $v['ESP_C0%'] + ' %   C1 ' + $v['ESP_C1%'] + ' %' }
   else { $lblDashEsp.Text = (T 'dash_espno') }
   if ([string]$v['SCORE'] -match '^(\d+)-(\d+)$') { $lblDashScore.Text = 'J1   ' + $Matches[1] + '  -  ' + $Matches[2] + '   J2' }
@@ -1682,7 +1733,7 @@ $form.Add_Shown({
     if ($r -eq 'Yes') { Install-Pio }
   }
 })
-$form.Add_FormClosing({ Read-UiToCfg; try { $script:DashTimer.Stop() } catch {}; try { if ($script:DebugTimer) { $script:DebugTimer.Stop() } } catch {}; try { if ($script:CalTimer) { $script:CalTimer.Stop() }; if ($script:CalActive -and $script:SkrPort -and $script:SkrPort.IsOpen) { $script:SkrPort.WriteLine('ENC 0'); $script:SkrPort.WriteLine('RESUME') } } catch {}; try { Close-SkrPort } catch {} })
+$form.Add_FormClosing({ Read-UiToCfg; try { $script:DashTimer.Stop() } catch {}; try { Stop-LedLoop } catch {}; try { if ($script:DebugTimer) { $script:DebugTimer.Stop() } } catch {}; try { if ($script:CalTimer) { $script:CalTimer.Stop() }; if ($script:CalActive -and $script:SkrPort -and $script:SkrPort.IsOpen) { $script:SkrPort.WriteLine('ENC 0'); $script:SkrPort.WriteLine('RESUME') } } catch {}; try { Close-SkrPort } catch {} })
 [void]$form.ShowDialog()
 if ($script:Restart) {
   Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-STA','-WindowStyle','Hidden','-File',('"{0}"' -f $PSCommandPath)

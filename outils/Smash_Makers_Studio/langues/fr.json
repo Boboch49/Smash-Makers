@@ -176,7 +176,6 @@
   "lbl_ledwall": "Couleur rebond sur un bord",
   "lbl_ledhitmode": "Effet à chaque frappe / rebond",
   "lbl_ledhitms": "Durée de l'effet (ms)",
-  "lbl_ledwidth": "Largeur de la vague (LED)",
   "lbl_ledpoint": "Effet quand un point est marqué",
   "led_bg0": "Thème d'origine",
   "led_bg1": "Couleur fixe",
@@ -359,5 +358,13 @@
   "chk_revJ1": "Inverser le sens de l'encodeur J1 (raquette)",
   "chk_revJ2": "Inverser le sens de l'encodeur J2 (raquette)",
   "lbl_menuSteps": "Crans pour changer de choix dans le menu",
-  "chk_menuInv": "Inverser le sens du menu (défaut : horaire = suivant)"
+  "chk_menuInv": "Inverser le sens du menu (défaut : horaire = suivant)",
+  "sec_ledfx": "FLASHS D'IMPACT (communs aux 3 jeux, envoyés en direct à la table en PAUSE)",
+  "lbl_ledbgpct": "Luminosité du fond en jeu",
+  "lbl_ledflashpct": "Puissance des flashs d'impact",
+  "lbl_ledflashw": "Largeur du flash (LED autour de l'impact)",
+  "btn_ledloop_on": "▶  Tester le rebond en boucle",
+  "btn_ledloop_off": "■  Arrêter le rebond en boucle",
+  "ledloop_on": "✓ EN COURS : un impact toutes les 600 ms (mur, raquette J1, mur, raquette J2), jeu en pause",
+  "ledloop_off": "Arrêté. S'arrête tout seul si tu quittes l'onglet ou si la partie reprend."
 }

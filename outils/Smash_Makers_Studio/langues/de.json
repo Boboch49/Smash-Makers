@@ -146,7 +146,6 @@
   "lbl_ledwall": "Edge bounce colour",
   "lbl_ledhitmode": "Effect on each hit / bounce",
   "lbl_ledhitms": "Effect duration (ms)",
-  "lbl_ledwidth": "Wave width (LEDs)",
   "lbl_ledpoint": "Effect when a point is scored",
   "led_bg0": "Original theme",
   "led_bg1": "Fixed colour",
@@ -216,5 +215,13 @@
   "chk_revJ1": "Drehrichtung Drehgeber S1 umkehren (Schläger)",
   "chk_revJ2": "Drehrichtung Drehgeber S2 umkehren (Schläger)",
   "lbl_menuSteps": "Rasten für einen Wechsel der Auswahl im Menü",
-  "chk_menuInv": "Menürichtung umkehren (Standard: im Uhrzeigersinn = weiter)"
+  "chk_menuInv": "Menürichtung umkehren (Standard: im Uhrzeigersinn = weiter)",
+  "sec_ledfx": "IMPACT FLASHES (shared by the 3 games, sent live to the table in PAUSE)",
+  "lbl_ledbgpct": "In-game background brightness",
+  "lbl_ledflashpct": "Impact flash power",
+  "lbl_ledflashw": "Flash width (LEDs around the impact)",
+  "btn_ledloop_on": "▶  Test bounce loop",
+  "btn_ledloop_off": "■  Stop bounce loop",
+  "ledloop_on": "✓ RUNNING: one impact every 600 ms (wall, J1 paddle, wall, J2 paddle), game paused",
+  "ledloop_off": "Stopped. Stops by itself if you leave the tab or the game resumes."
 }

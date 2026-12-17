@@ -59,6 +59,13 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
       else if(t.bgMode==3){k=high(50,pulse(i,int((now/30)%(COUNT+12))-6,8));}
       r=int((t.bg>>16)&255)*k/255;g=int((t.bg>>8)&255)*k/255;b=int(t.bg&255)*k/255;
     }
+    // Luminosite du fond (0..50 %) : la valeur la plus forte du fond vaut ce pourcentage de l'eclat maximal.
+    // Fond d'origine (mode 0) pris a ~12 % : 12 % garde son aspect.
+    const LiveFx&fx=liveFx();
+    if(bgScene&&scene!=POINT1&&scene!=POINT2){
+      const int m=t.bgMode==4?255:t.bgMode?high(high(int((t.bg>>16)&255),int((t.bg>>8)&255)),int(t.bg&255)):31;
+      if(m>0){const int tgt=int(fx.bgPct)*255/100;r=r*tgt/m;g=g*tgt/m;b=b*tgt/m;}
+    }
     if(t.pointMode==2&&(scene==POINT1||scene==POINT2)){
       // Flash blanc de tout le contour, 4 eclairs sur ~1 s (comme la table Atari quand un point est marque)
       const bool on=age<960&&((age/120)%2==0);
@@ -73,13 +80,14 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
       int origin=h.origin>=0&&h.origin<int(COUNT)?h.origin:(kind==1?0:kind==2?int(COUNT)-1:int(COUNT)/2);
       int dist=int(i)-origin;if(dist<0)dist=-dist;
       const int fade=255-int(hitAge*255/t.hitMs);int v=0;
-      if(t.hitMode==1)v=pulse(dist,int(hitAge*COUNT/(2u*t.hitMs)),t.width);   // vague qui part du point d impact
+      if(t.hitMode==1)v=pulse(dist,int(hitAge*COUNT/(2u*t.hitMs)),int(fx.width));   // vague qui part du point d impact
       else if(t.hitMode==2)v=fade;                                              // flash de toute la bande
       else{                                                                     // eclat autour du point d impact :
-        const int core=pulse(dist,0,t.width)*2;                                 // coeur plein sur la moitie de la largeur
+        const int core=pulse(dist,0,int(fx.width))*2;                                 // coeur plein sur la moitie de la largeur
         const uint32_t half=t.hitMs/2;                                          // plein eclat pendant la 1re moitie, puis s eteint
         const int hold=hitAge<half?255:255-int((hitAge-half)*255/(t.hitMs-half));
         v=(core>255?255:core)*hold/255;}
+      v=v*int(fx.flashPct)/100;                                                 // puissance des flashs (10..100 %)
       // melange vers la couleur de l effet (bien visible meme sur l arc-en-ciel)
       r+=(int((c>>16)&255)-r)*v/255;g+=(int((c>>8)&255)-g)*v/255;b+=(int(c&255)-b)*v/255;
     }

@@ -156,6 +156,12 @@ static bool settingValue(const char *name, long value) {
     sgThresholds[axis]=value;
     calibrationLoaded=true;referenceValid=false;awaitingArm=true; // Fixed profile stays configured; find MIN again.
   }
+#if ENABLE_LEDS
+  // Flashs d'impact (Studio, onglet LED et son) : fond 0..50 %, puissance 10..100 %, largeur 1..25 LED.
+  else if (!strcmp(name, "LBG") && value >= 0 && value <= 50) smash_lights::liveFx().bgPct = uint8_t(value);
+  else if (!strcmp(name, "LFL") && value >= 10 && value <= 100) smash_lights::liveFx().flashPct = uint8_t(value);
+  else if (!strcmp(name, "LFW") && value >= 1 && value <= 25) smash_lights::liveFx().width = uint8_t(value);
+#endif
   else return false;
 #if (ENABLE_DISPLAY || ENABLE_LEDS) && SMASH_LED_DMA
   ledBus.request(); // appliquer aussi un nouveau budget sur une image immobile
@@ -243,12 +249,12 @@ static void executeCommand(char *line) {
   if (!strncmp(line, "LEDGAME", 7)) {
     if (!ledTestAllowed()) { Serial.println(F("LEDTEST REFUSE : mettre le jeu en PAUSE ou la table dans le menu service, entree LED")); return; }
     unsigned sec = 9, game = 9, scene = 9;
-    if (sscanf(line, "LEDGAME %u %u %u", &sec, &game, &scene) == 3 && sec <= 4 && game <= 2 && scene <= 6) {
+    if (sscanf(line, "LEDGAME %u %u %u", &sec, &game, &scene) == 3 && sec <= 4 && game <= 2 && scene <= 7) {
       ledTestSection = int8_t(sec); ledGameGame = uint8_t(game); ledGameScene = int8_t(scene); ledGameStart = millis(); ledGameTrig = 0; ledGamePaint();
       Serial.print(F("LEDTEST OK JEU=")); Serial.print(game); Serial.print(F(" EFFET_JEU=")); Serial.print(scene); Serial.print(F(" BANDEAU=")); Serial.println(sec);
       return;
     }
-    Serial.println(F("LEDTEST ECHEC : LEDGAME <bandeau 0..4> <jeu 0..2> <effet 0..6>")); return;
+    Serial.println(F("LEDTEST ECHEC : LEDGAME <bandeau 0..4> <jeu 0..2> <effet 0..7>")); return;
   }
   // Essai des 4 bandeaux LED (Studio, onglet Couleurs LED) : seulement dans le mode service LED.
   if (!strncmp(line, "LEDTEST", 7)) {
@@ -616,7 +622,8 @@ static void ledTestPaint() {
 #endif
 }
 // Effets reels du jeu rejoues (commande LEDGAME) : meme rendu que pendant une partie, avec les couleurs
-// compilees depuis le Studio. scene : 0 fond, 1 frappe J1, 2 frappe J2, 3 rebond mur, 4 point J1, 5 point J2, 6 victoire.
+// compilees depuis le Studio. scene : 0 fond, 1 frappe J1, 2 frappe J2, 3 rebond mur, 4 point J1, 5 point J2, 6 victoire,
+// 7 rebond en boucle (toutes les 600 ms : mur, raquette J1, mur, raquette J2 ; jeu en PAUSE, moteurs a l'arret).
 static void ledGamePaint() {
 #if ENABLE_LEDS
   const uint32_t now = millis(), age = now - ledGameStart;
@@ -627,6 +634,12 @@ static void ledGamePaint() {
     ledGameTrig = now; static uint8_t wallStep = 0;
     const int origin = ledGameScene == 1 ? 0 : ledGameScene == 2 ? int(NUM_STRIP_LEDS) - 1 : int((++wallStep % 4) * NUM_STRIP_LEDS / 4 + NUM_STRIP_LEDS / 8);
     smash_lights::noteHit(uint8_t(ledGameScene), origin, now);
+  }
+  if (ledGameScene == 7 && uint32_t(now - ledGameTrig) >= 600) {
+    ledGameTrig = now; static uint8_t loopStep = 0; const uint8_t st = loopStep++ & 3;
+    const uint8_t kind = (st & 1) == 0 ? 3 : (st == 1 ? 1 : 2);
+    const int origin = kind == 1 ? 0 : kind == 2 ? int(NUM_STRIP_LEDS) - 1 : (st == 0 ? int(NUM_STRIP_LEDS) / 4 : int(NUM_STRIP_LEDS) * 3 / 4);
+    smash_lights::noteHit(kind, origin, now);
   }
   if (ledGameScene == 4) { sc = smash_display::POINT1; a = age % 2000; }
   else if (ledGameScene == 5) { sc = smash_display::POINT2; a = age % 2000; }
