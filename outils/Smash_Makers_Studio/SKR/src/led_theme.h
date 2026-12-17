@@ -2,7 +2,8 @@
 #include <stdint.h>
 // Couleurs et effets de la bande LED par jeu (0 = Smash Makers, 1 = Smash Hockey, 2 = Strange Makers).
 // Reglables dans le Studio, onglet "Couleurs LED". Valeurs par defaut = aspect d'origine.
-//  BG_MODE  : fond  0 = theme d'origine, 1 = couleur fixe, 2 = respiration, 3 = vague qui defile
+//  BG_MODE  : fond  0 = theme d'origine, 1 = couleur fixe, 2 = respiration, 3 = vague qui defile, 4 = arc-en-ciel,
+//             5 = Nano Banana (degrade cyan/saphir/magenta/or + double comete tournante)
 //  HIT_MODE : effet a chaque frappe / rebond  0 = aucun, 1 = vague, 2 = flash de toute la bande, 3 = eclat local
 //  HIT_MS   : duree de l'effet (ms) ; WIDTH : largeur de la vague / de l'eclat (LED)
 //  POINT_MODE : 0 = effet d'origine, 1 = vague aux couleurs J1 / J2, 2 = flash blanc de tout le contour
@@ -104,7 +105,7 @@ static constexpr Theme THEMES[3]={
  {LED_G0_BG_MODE,LED_G0_BG,LED_G0_J1,LED_G0_J2,LED_G0_WALL,LED_G0_HIT_MODE,LED_G0_HIT_MS,LED_G0_WIDTH,LED_G0_POINT_MODE,LED_G0_LEVEL},
  {LED_G1_BG_MODE,LED_G1_BG,LED_G1_J1,LED_G1_J2,LED_G1_WALL,LED_G1_HIT_MODE,LED_G1_HIT_MS,LED_G1_WIDTH,LED_G1_POINT_MODE,LED_G1_LEVEL},
  {LED_G2_BG_MODE,LED_G2_BG,LED_G2_J1,LED_G2_J2,LED_G2_WALL,LED_G2_HIT_MODE,LED_G2_HIT_MS,LED_G2_WIDTH,LED_G2_POINT_MODE,LED_G2_LEVEL}};
-static_assert(LED_G0_BG_MODE<=4&&LED_G1_BG_MODE<=4&&LED_G2_BG_MODE<=4,"LED : fond 0..4");
+static_assert(LED_G0_BG_MODE<=5&&LED_G1_BG_MODE<=5&&LED_G2_BG_MODE<=5,"LED : fond 0..5");
 static_assert(LED_G0_POINT_MODE<=2&&LED_G1_POINT_MODE<=2&&LED_G2_POINT_MODE<=2,"LED : effet point 0..2");
 static_assert(LED_G0_HIT_MODE<=3&&LED_G1_HIT_MODE<=3&&LED_G2_HIT_MODE<=3,"LED : effet frappe 0..3");
 static_assert(LED_G0_HIT_MS>=50&&LED_G0_HIT_MS<=2000&&LED_G1_HIT_MS>=50&&LED_G1_HIT_MS<=2000&&LED_G2_HIT_MS>=50&&LED_G2_HIT_MS<=2000,"LED : duree effet 50..2000 ms");

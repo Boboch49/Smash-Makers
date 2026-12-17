@@ -223,5 +223,6 @@
   "btn_ledloop_on": "▶  Test bounce loop",
   "btn_ledloop_off": "■  Stop bounce loop",
   "ledloop_on": "✓ RUNNING: one impact every 600 ms (wall, J1 paddle, wall, J2 paddle), game paused",
-  "ledloop_off": "Stopped. Stops by itself if you leave the tab or the game resumes."
+  "ledloop_off": "Stopped. Stops by itself if you leave the tab or the game resumes.",
+  "led_bg5": "Nano Banana"
 }

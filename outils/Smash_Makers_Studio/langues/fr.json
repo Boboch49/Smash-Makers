@@ -366,5 +366,6 @@
   "btn_ledloop_on": "▶  Tester le rebond en boucle",
   "btn_ledloop_off": "■  Arrêter le rebond en boucle",
   "ledloop_on": "✓ EN COURS : un impact toutes les 600 ms (mur, raquette J1, mur, raquette J2), jeu en pause",
-  "ledloop_off": "Arrêté. S'arrête tout seul si tu quittes l'onglet ou si la partie reprend."
+  "ledloop_off": "Arrêté. S'arrête tout seul si tu quittes l'onglet ou si la partie reprend.",
+  "led_bg5": "Nano Banana"
 }

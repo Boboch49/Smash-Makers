@@ -11,6 +11,38 @@ static_assert(COUNT>0&&COUNT<=300,"Supported strip length: 1..300");
 struct RGB {uint8_t r,g,b;};
 inline int high(int a,int b){return a>b?a:b;}
 inline int pulse(int i,int pos,int width){int d=i-pos;if(d<0)d=-d;int v=255-d*255/width;return v>0?v:0;}
+// Position de chaque LED sur le tour de la table (0..1023) : bout J1, mur A, bout J2, mur B, en suivant
+// le cote et le sens de chaque bandeau (LED_SIDEx / LED_REVx du Studio). Calcul entier fait une seule fois.
+inline const uint16_t*perimeter(){
+  static uint16_t p[COUNT];static bool ready=false;
+  if(!ready){
+#if defined(LED_SEC1)&&defined(LED_SEC2)&&defined(LED_SEC3)&&defined(LED_SIDE1)&&defined(LED_SIDE2)&&defined(LED_SIDE3)&&defined(LED_SIDE4)&&defined(LED_REV1)&&defined(LED_REV2)&&defined(LED_REV3)&&defined(LED_REV4)
+    const unsigned n[4]={unsigned(LED_SEC1),unsigned(LED_SEC2),unsigned(LED_SEC3),unsigned(COUNT)-unsigned(LED_SEC1+LED_SEC2+LED_SEC3)};
+    const uint8_t side[4]={LED_SIDE1,LED_SIDE2,LED_SIDE3,LED_SIDE4},rev[4]={LED_REV1,LED_REV2,LED_REV3,LED_REV4};
+#else
+    const unsigned q=COUNT/4;const unsigned n[4]={q,q,q,unsigned(COUNT)-3*q};const uint8_t side[4]={0,1,2,3},rev[4]={0,0,0,0};
+#endif
+    unsigned base=0;
+    for(unsigned b=0;b<4;++b){
+      for(unsigned j=0;j<n[b]&&base+j<COUNT;++j){unsigned u=n[b]>1?j*255u/(n[b]-1):0;if(rev[b])u=255u-u;p[base+j]=uint16_t(((side[b]&3u)*256u+u)&1023u);}
+      base+=n[b];}
+    ready=true;}
+  return p;}
+// Theme "Nano Banana" : degrade circulaire fixe cyan -> saphir -> magenta -> or (-> cyan) sur le tour de la table,
+// eclaire par 2 cometes opposees (180 deg) a 100 %, reliees par un fond doux a 25 %, qui font 1 tour en periodMs.
+// Entiers uniquement (pas de float), le limiteur budgetMa du ruban s'applique ensuite comme pour les autres effets.
+inline RGB nanoBanana(uint16_t pos,uint32_t now,uint32_t periodMs){
+  static const uint8_t K[5][3]={{0,229,255},{41,121,255},{255,42,133},{255,190,11},{0,229,255}};
+  const uint16_t h=pos&1023u;const uint8_t seg=uint8_t(h>>8),f=uint8_t(h&255u);
+  const int r=K[seg][0]+(int(K[seg+1][0])-int(K[seg][0]))*f/255;
+  const int g=K[seg][1]+(int(K[seg+1][1])-int(K[seg][1]))*f/255;
+  const int b=K[seg][2]+(int(K[seg+1][2])-int(K[seg][2]))*f/255;
+  const uint16_t rot=uint16_t((now%periodMs)*1024u/periodMs);
+  const uint16_t q=uint16_t(((h+1024u-rot)*2u)&1023u);           // 2 lobes sur le tour
+  const uint32_t w=512u-(q<512u?q:1024u-q);                        // 512 au centre d'une comete, 0 entre les deux
+  const uint32_t lvl=64u+191u*w*w/262144u;                         // 25 % -> 100 %
+  return {uint8_t(r*int(lvl)/255),uint8_t(g*int(lvl)/255),uint8_t(b*int(lvl)/255)};
+}
 inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t age,uint32_t now,RGB*out){
  using namespace smash_display;using namespace smash_link;
  for(unsigned i=0;i<COUNT;++i){
@@ -48,7 +80,11 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
   if(playScene){
     const Theme&t=THEMES[game];
     const bool bgScene=(t.pointMode==2||(scene!=POINT1&&scene!=POINT2))&&scene!=CHAMPION1&&scene!=CHAMPION2&&scene!=JACKPOT1&&scene!=JACKPOT2&&scene!=GO&&scene!=BONUS&&!(game==makers::STRANGE&&s.gameEvent);
-    if(t.bgMode==4&&bgScene){
+    const bool victory=scene==CHAMPION1||scene==CHAMPION2||scene==JACKPOT1||scene==JACKPOT2;
+    if(t.bgMode==5&&(bgScene||victory)){
+      // Nano Banana : 1 tour en 3,5 s (menu, demo, jeu), 1,8 s en victoire / resultats
+      const RGB c=nanoBanana(perimeter()[i],now,victory?1800u:3500u);r=c.r;g=c.g;b=c.b;
+    }else if(t.bgMode==4&&bgScene){
       // Arc-en-ciel qui fait le tour du contour en 4 s (comme la table de la video)
       const uint32_t h=(uint32_t(i)*1536u/COUNT+1536u-(now%4000u)*1536u/4000u)%1536u;const int f=int(h&255);
       switch(h>>8){case 0:r=255;g=f;b=0;break;case 1:r=255-f;g=255;b=0;break;case 2:r=0;g=255;b=f;break;
@@ -62,8 +98,8 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
     // Luminosite du fond (0..50 %) : la valeur la plus forte du fond vaut ce pourcentage de l'eclat maximal.
     // Fond d'origine (mode 0) pris a ~12 % : 12 % garde son aspect.
     const LiveFx&fx=liveFx();
-    if(bgScene&&scene!=POINT1&&scene!=POINT2){
-      const int m=t.bgMode==4?255:t.bgMode?high(high(int((t.bg>>16)&255),int((t.bg>>8)&255)),int(t.bg&255)):31;
+    if(bgScene&&scene!=POINT1&&scene!=POINT2&&!(t.bgMode==5&&s.menu!=makers::PLAYING)){   // Nano Banana pleine force hors partie
+      const int m=t.bgMode>=4?255:t.bgMode?high(high(int((t.bg>>16)&255),int((t.bg>>8)&255)),int(t.bg&255)):31;
       if(m>0){const int tgt=int(fx.bgPct)*255/100;r=r*tgt/m;g=g*tgt/m;b=b*tgt/m;}
     }
     if(t.pointMode==2&&(scene==POINT1||scene==POINT2)){

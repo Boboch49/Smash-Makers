@@ -790,7 +790,7 @@ function Set-LedColorButton($b, [string]$hex) {
 $script:LedCtl = @(@{}, @{}, @{})
 $ledGames = @('Smash Makers', 'Smash Hockey', 'Strange Makers')
 $ledRows = @(
-  @('bgMode', 'lbl_ledbgmode', 'combo', @('led_bg0', 'led_bg1', 'led_bg2', 'led_bg3', 'led_bg4')),
+  @('bgMode', 'lbl_ledbgmode', 'combo', @('led_bg0', 'led_bg1', 'led_bg2', 'led_bg3', 'led_bg4', 'led_bg5')),
   @('bg', 'lbl_ledbg', 'color', $null),
   @('j1', 'lbl_ledj1', 'color', $null),
   @('j2', 'lbl_ledj2', 'color', $null),
