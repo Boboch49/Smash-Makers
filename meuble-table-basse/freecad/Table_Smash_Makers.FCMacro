@@ -25,8 +25,13 @@ CHECK_COLLISIONS = True     # controle statique (position du STEP)
 FCSTD_NAME = "Table_Smash_Makers.FCStd"
 
 E = 18.0                    # MDF
-IW, IL = 1004.0, 1284.0     # interieur largeur (X) x longueur (Y) : mecanique centree, ecran a droite
-OX, OY, OZ = 152.0, 397.0, 370.0  # interieur -> repere STEP (Z = hauteur - 370) ; mecanique centree (112 mm de chaque cote)
+IW, IL = 806.0, 1284.0      # interieur largeur (X) x longueur (Y) : version 842 mm, matrice relevable dans le grand cote droit
+CX = 403.0                  # axe du terrain / de la mecanique (760 de large, de 23 a 783)
+WX0, WX1 = 89.0, 717.0      # fenetre de jeu 628 (raquettes : 550 de course + 60 = 610)
+OX, OY, OZ = 53.0, 397.0, 370.0   # interieur -> repere STEP (Z = hauteur - 370) ; axe mecanique a CX
+# matrice relevable : boitier 365 x 100 x 35 sur 2 rosaces crantees, dans une encoche du flanc droit
+EN_Y0, EN_Y1, EN_H = 437.0, 847.0, 375.0   # encoche 410 x 105
+BX0, PIV_X, PIV_H = 789.0, 813.0, 469.0    # dos du boitier rentre ; axe de rotation
 H = 480.0                   # dessus : flancs, joues, plateau, verre et caches A FLEUR
 ARCH_H, LEG = 254.0, 240.0
 PUP_H = 380.0               # dessus des pupitres : 100 mm sous le dessus (comme l'origine)
@@ -91,65 +96,87 @@ PLAT = ("Plateau", "Plateau, plaque et verre")
 CMD = ("Commandes", "Codeurs et boutons")
 
 # ---------------------------- CAISSE ---------------------------------
-# A - flancs longs 1320 x 480, arche 840 x 254 (pieds 240)
+# VERSION SIMPLIFIEE (principe de la table UNIS) : une caisse interieure qui tient
+# debout seule (C, 2 B, 2 D, 2 V, S), assemblee sur l'etabli. Les deux flancs se
+# boulonnent dessus : 8 vis M6 chacun, aucun autre percage.
+BOLTS = [(13.5, 350.0), (440.0, 319.0), (IL - 440.0, 319.0), (IL - 13.5, 350.0),
+         (50.0, 51.5), (154.0, 51.5), (IL - 154.0, 51.5), (IL - 50.0, 51.5)]   # (Y, hauteur)
+
+
+def cylx(r, x0, x1, y, h):
+    return Part.makeCylinder(r, x1 - x0, App.Vector(x0 - OX, y - OY, h - OZ), App.Vector(1, 0, 0))
+
+
+# A - flancs longs 1320 x 480, arche 840 x 254 (pieds 240), 8 trous D6,5
 for nm, x0 in (("A_flanc_gauche", -E), ("A_flanc_droit", IW)):
     s = box(x0, x0 + E, -E, IL + E, 0, H)
-    s = cut(s, box(x0 - 1, x0 + E + 1, LEG - E, IL + E - LEG, -1, ARCH_H))
+    s = cut(s, box(x0 - 1, x0 + E + 1, LEG - E, IL + E - LEG, -1, ARCH_H),
+            *[cylx(3.25, x0 - 1, x0 + E + 1, y, h) for y, h in BOLTS])
+    if nm == "A_flanc_droit":
+        s = cut(s, box(x0 - 1, x0 + E + 1, EN_Y0, EN_Y1, EN_H, H + 1), box(x0 - 1, x0 + E + 1, 602, 682, EN_H - 12, EN_H + 1))   # encoche + prise pour les doigts
     add(nm, "A " + nm[2:].replace("_", " "), s, C_MDF, CAISSE)
 
-# B - joues 1004 x 380 pleines jusqu'au sol (le cache-couvercle passe par-dessus)
-for nm, y0 in (("B_joue_A", -E), ("B_joue_B_demontable", IL)):
-    add(nm, nm.replace("_", " "), box(0, IW, y0, y0 + E, 0, PUP_H), C_MDF, CAISSE)
+# B - joues 864 x 374 pleines jusqu'au sol ; la platine P pose directement dessus
+JOUE_H = PUP_H - 6
+for nm, y0 in (("B_joue_A", -E), ("B_joue_B", IL)):
+    add(nm, nm.replace("_", " "), box(0, IW, y0, y0 + E, 0, JOUE_H), C_MDF, CAISSE)
 
-# C - fond 1284 x 1004 (dessus a 299 = Z -71 du STEP : la mecanique pose dessus)
-add("C_fond", "C fond", box(0, IW, 0, IL, 281, 299), C_MDF, CAISSE)
+# C - fond 1284 x 864 (dessus a 299 = Z -71 du STEP : la mecanique pose dessus)
+add("C_fond", "C fond", cut(box(0, IW, 0, IL, 281, 299), box(343, 463, 70, 130, 280, 300),
+                            box(343, 463, IL - 130, IL - 70, 280, 300)), C_MDF, CAISSE)
 
-# D - cloisons de pied 1004 x 281, encoches 27 x 27, degagement bas 924 x 20 cote arche (entree d'air du caisson)
+# D - cloisons de pied 864 x 281 : elles portent le fond. Degagement bas 784 x 15 (entree d'air)
 for nm, y0 in (("D_cloison_A", LEG - 2 * E), ("D_cloison_B", IL - LEG + E)):
-    s = box(0, IW, y0, y0 + E, 0, 281)
-    s = cut(s, box(-1, 27, y0 - 1, y0 + E + 1, 254, 282),
-            box(IW - 27, IW + 1, y0 - 1, y0 + E + 1, 254, 282),
-            box(40, IW - 40, y0 - 1, y0 + E + 1, -1, 20))
+    s = cut(box(0, IW, y0, y0 + E, 0, 281), box(40, IW - 40, y0 - 1, y0 + E + 1, -1, 15))
     add(nm, nm.replace("_", " "), s, C_MDF, CAISSE)
 
-# S - fonds de caisson 1004 x 204, a 20 mm du sol, grille de ventilation
+# S - fonds de caisson a 20 mm du sol, en 2 morceaux (600 + 206) pris dans les chutes des arches
 for nm, y0 in (("S_fond_caisson_A", 0.0), ("S_fond_caisson_B", IL - 204.0)):
-    s = box(0, IW, y0, y0 + 204, 20, 38)
-    vent = [cyl(5.0, 352 + 25 * i, y0 + 62 + 40 * j, 19, 39) for i in range(13) for j in range(3)]
-    add(nm, nm.replace("_", " "), cut(s, *vent), C_MDF, CAISSE)
+    vent = [cyl(5.0, 253 + 25 * i, y0 + 62 + 40 * j, 19, 39) for i in range(13) for j in range(3)]
+    add(nm + "_600", nm.replace("_", " ") + " 600", cut(box(0, 600, y0, y0 + 204, 20, 38), *vent), C_MDF, CAISSE)
+    add(nm + "_206", nm.replace("_", " ") + " 206", box(600, IW, y0, y0 + 204, 20, 38), C_MDF, CAISSE)
+
+# V - montants 864 x 157 poses sur le fond : ils portent le bloc vitre. Passage de cables 200 x 40 en bas
+for nm, y0 in (("V_montant_A", Z_BLOC), ("V_montant_B", IL - Z_BLOC - E)):
+    add(nm, nm.replace("_", " "), cut(box(0, IW, y0, y0 + E, 299, 456), box(303, 503, y0 - 1, y0 + E + 1, 298, 339), box(732, 746, y0 - 1, y0 + E + 1, 446, 457)), C_MDF, CAISSE)
 
 # --------------------------- TASSEAUX --------------------------------
-T = [
-    ("J_fond_g", 0, 27, 0, IL, 254, 281), ("J_fond_d", IW - 27, IW, 0, IL, 254, 281),
-    ("K_plaque_g", 0, 18, 220, 1064, 425, 443), ("K_plaque_d", IW - 18, IW, 220, 1064, 425, 443),
-    ("L_traverse_A", 0, IW, 202, 220, 425, 443), ("L_traverse_B", 0, IW, 1064, 1082, 425, 443),
-    ("U_appui_pupitre_A", 0, IW, 166, 184, 356, 374), ("U_appui_pupitre_B", 0, IW, 1100, 1118, 356, 374),
-    ("M_pupitre_gA", 0, 18, 18, 166, 356, 374), ("M_pupitre_dA", IW - 18, IW, 18, 166, 356, 374),
-    ("M_pupitre_gB", 0, 18, 1118, 1266, 356, 374), ("M_pupitre_dB", IW - 18, IW, 1118, 1266, 356, 374),
-    ("N_bout_A", 0, IW, 0, 18, 356, 374), ("N_bout_B_equerres", 0, IW, IL - 18, IL, 356, 374),
-    ("O_montant_g_haut", 0, 27, IL - 27, IL, 299, 356), ("O_montant_d_haut", IW - 27, IW, IL - 27, IL, 299, 356),
-    ("O_montant_g_bas", 0, 27, IL - 27, IL, 38, 250), ("O_montant_d_bas", IW - 27, IW, IL - 27, IL, 38, 250),
+T = [   # K sur les flancs ; U et W sur les montants V
+    ("K_plaque_g", 0, 18, 220, 1064, 425, 443), ("K_plaque_d1", IW - 18, IW, 220, 419, 425, 443), ("K_plaque_d2", IW - 18, IW, 865, 1064, 425, 443),
+    ("Y_tasseau_encoche_1", IW - 18, IW, 419, 437, 345, 441), ("Y_tasseau_encoche_2", IW - 18, IW, 847, 865, 345, 441),
+    ("U_appui_platine_A", 0, IW, 166, 184, 356, 374), ("U_appui_platine_B", 0, IW, 1100, 1118, 356, 374),
+    ("W_appui_cache_A", 0, IW, 166, 184, 440, 458), ("W_appui_cache_B", 0, IW, 1100, 1118, 440, 458),
 ]
+# blocs qui recoivent les inserts M6 des flancs
+for sx, xa, xb, xc, xd in (("g", 0, 27, 0, 18), ("d", IW - 27, IW, IW - 18, IW)):
+    T += [("O_coin_%sA" % sx, xa, xb, 0, 27, 299, 374), ("O_coin_%sB" % sx, xa, xb, IL - 27, IL, 299, 374),
+          ("M_pied_%sA" % sx, xa, xb, 12, 192, 38, 65), ("M_pied_%sB" % sx, xa, xb, IL - 192, IL - 12, 38, 65),
+          ("J_bloc_%sA" % sx, xc, xd, 390, 490, 299, 339), ("J_bloc_%sB" % sx, xc, xd, IL - 490, IL - 390, 299, 339)]
 for nm, x0, x1, y0, y1, h0, h1 in T:
-    add(nm, nm.replace("_", " "), box(x0, x1, y0, y1, h0, h1), C_TAS, TASS)
+    s = box(x0, x1, y0, y1, h0, h1)
+    if nm[0] == "W":
+        s = cut(s, box(732, 746, y0 - 1, y1 + 1, 444, 459))     # passage du cable du neon
+    for y, h in BOLTS:
+        if nm[0] in "OMJ" and y0 < y < y1 and h0 < h < h1:
+            s = cut(s, cylx(4.25, -1, 14, y, h) if x0 < 100 else cylx(4.25, IW - 14, IW + 1, y, h))
+    add(nm, nm.replace("_", " "), s, C_TAS, TASS)
 
 # ---------------------- PLAQUE, BLOC VITRE, PUPITRES -------------------
 # Comme la table UNIS : au centre un bloc vitre dont le dessus (verre compris)
 # est a fleur des flancs (480) ; aux deux bouts, le pupitre occupe toute la
-# largeur, 100 mm plus bas (380). Un cache-couvercle de 100 mm le recouvre
+# largeur, 100 mm plus bas (380). Un cache en deux volets a charnieres le recouvre
 # (molette et boutons dessous) : caches poses, la table est plate.
-CMDS = [   # cote joueur A (bout Y=0) ; le cote B est tourne de 180 deg.
-    (502.0, 122.0, 5.0, 19.0, "molette_codeur"),   # LPD3806 sur palier, axe -> percage 10
-    (337.0, 122.0, 14.0, 16.0, "bouton_orange_g"),  # arcade 28 -> percage 28
-    (667.0, 122.0, 14.0, 16.0, "bouton_orange_d"),
-    (790.0, 150.0, 12.0, 14.0, "bouton_blanc_1P"),  # 24 -> percage 24 (cote verre)
-    (790.0, 90.0, 12.0, 14.0, "bouton_blanc_2P"),   # cote joueur
+CMDS = [   # cote joueur A (bout Y=0) ; cote B : symetrique par rapport a l'axe CX.
+    (CX, 122.0, 5.0, 19.0, "molette_codeur"),   # LPD3806 sur palier, axe -> percage 10
+    (CX - 165, 122.0, 14.0, 16.0, "bouton_orange_g"),  # arcade 28 -> percage 28
+    (CX + 165, 122.0, 14.0, 16.0, "bouton_orange_d"),
+    (CX + 288, 150.0, 12.0, 14.0, "bouton_blanc_1P"),  # 24 -> percage 24 (cote verre)
+    (CX + 288, 90.0, 12.0, 14.0, "bouton_blanc_2P"),   # cote joueur
 ]
-HINGES_X = (150.0, 854.0)   # charnieres du cache, sur la face exterieure (joue + cadre)
 
 
 def side(x, y, s):
-    return (x, y) if s == "A" else (IW - x, IL - y)
+    return (x, y) if s == "A" else (2 * CX - x, IL - y)   # commandes alignees sur l'axe du terrain
 
 
 def ybox(y0, y1, s):
@@ -160,76 +187,79 @@ def xbox(x0, x1, s):
     return (x0, x1) if s == "A" else (IW - x1, IW - x0)
 
 
-# ecran : 2 matrices P2.5 160 x 80 collees (320 x 80), face sous le verre, le long du grand cote droit
-SCR_X0, SCR_X1, SCR_Y0, SCR_Y1 = 872.0, 952.0, 482.0, 802.0
-SCR_T = 15.0                # epaisseur mesuree d'une matrice (sans ESP32 ni cables)
-# L'ecran se pose dans une POCHE du plateau E (un seul bloc, plus de support separe) :
-# poche 81 x 321 profonde de 16 (fond de 2 mm a 458), face des matrices a 1 mm sous le verre,
-# fente 50 x 140 dans le fond pour les cables HUB75 et l'ESP32.
-POCHE_Z = 458.0
-SLOT = (SCR_X0 + 15, SCR_X1 - 15, (SCR_Y0 + SCR_Y1) / 2 - 70, (SCR_Y0 + SCR_Y1) / 2 + 70)
-g = box(1, IW - 1, 202, 1082, 443, 447)
-g = cut(g, box(SCR_X0 - 4, SCR_X1 + 4, SCR_Y0 - 4, SCR_Y1 + 4, 442, 448))
-g = cut(g, cyl(5.0, 930, 250, 442, 448))   # passage du cable du ruban LED (D10)
-add("G_plaque_jeu", "G plaque de jeu 880x1002x4", g, C_PLQ, PLAT)
+# plaque de jeu entiere (aucune decoupe sous l'ecran), degagee derriere la matrice
+DEG = (785.0, IW + 1, EN_Y0 - 10, EN_Y1 + 10)     # degagement de G, I, E et F
+g = cut(box(1, IW - 1, 202, 1082, 443, 447), box(DEG[0], DEG[1], DEG[2], DEG[3], 442, 448))
+add("G_plaque_jeu", "G plaque de jeu 880x804x4", g, C_PLQ, PLAT)
 # I - cadre de lattes 9 mm sur la plaque : porte le bloc vitre et ferme le dessous de sa paroi
-I_ = [("I_latte_g", 1, 41, 202, 1082), ("I_latte_d", IW - 41, IW - 1, 202, 1082),
-      ("I_latte_A", 41, IW - 41, 202, 240), ("I_latte_B", 41, IW - 41, 1044, 1082)]
+I_ = [("I_latte_g", 1, 41, 202, 1082), ("I_latte_d", IW - 61, IW - 1, 202, 1082),
+      ("I_latte_A", 41, 732, 202, 240), ("I_latte_B", 41, 732, 1044, 1082)]
 for nm, x0, x1, y0, y1 in I_:
-    add(nm, nm.replace("_", " ") + " 9 mm", box(x0, x1, y0, y1, 447, 456), C_TAS, PLAT)
+    s = box(x0, x1, y0, y1, 447, 456)
+    if nm == "I_latte_d":
+        s = cut(s, box(DEG[0], DEG[1], DEG[2], DEG[3], 446, 457))
+    add(nm, nm.replace("_", " ") + " 9 mm", s, C_TAS, PLAT)
 
-# V - facades du bloc vitre 1004 x 76 (MDF 18), entre les flancs, de 380 a 456 :
-#     paroi visible cote joueur (charnieres) ; L est vissee derriere et porte la plaque
-add("V_facade_A", "V facade du bloc vitre A", box(0, IW, Z_BLOC, Z_BLOC + E, PUP_H, 456), C_MDF, CAISSE)
-add("V_facade_B", "V facade du bloc vitre B", box(0, IW, IL - Z_BLOC - E, IL - Z_BLOC, PUP_H, 456), C_MDF, CAISSE)
-
-# E - plateau inferieur du bloc vitre 916 x 1002 x 18, fenetre 760 x 700 centree + ouverture d'ecran 84 x 324 a droite (cote gauche plein)
+# E - plateau inferieur du bloc vitre 916 x 804 x 18, fenetre 760 x 628 centree
 e = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 456, 474)
-e = cut(e, box(152, 852, 262, 1022, 455, 475), box(SCR_X0 - 0.5, SCR_X1 + 0.5, SCR_Y0 - 0.5, SCR_Y1 + 0.5, POCHE_Z, 475),
-        box(SLOT[0], SLOT[1], SLOT[2], SLOT[3], 455, POCHE_Z + 1))
-# feuillure du ruban LED autour de la fenetre : 6 mm de large, 14 mm de profondeur (fond a 460),
-# le ruban (WS2812B 10 mm) se colle debout contre la paroi, LED tournees vers le terrain
-LED_W, LED_Z = 6.0, 460.0
-e = cut(e, box(152 - LED_W, 852 + LED_W, 262 - LED_W, 262, LED_Z, 475), box(152 - LED_W, 852 + LED_W, 1022, 1022 + LED_W, LED_Z, 475),
-        box(152 - LED_W, 152, 262, 1022, LED_Z, 475), box(852, 852 + LED_W, 262, 1022, LED_Z, 475),
-        cyl(4.0, 855, 259, 455, 475))    # D8 traversant au coin : depart du cable sous E
+e = cut(e, box(WX0, WX1, 262, 1022, 455, 475), box(DEG[0], DEG[1], DEG[2], DEG[3], 455, 475))
+# rainure du neon silicone T1616 (16 x 16, tourne de 90 deg.) autour de la fenetre :
+# 17 mm de large, 16 mm de profondeur (fond de 2 mm a 458), face eclairante vers le terrain
+LED_W, LED_Z = 17.0, 458.0
+e = cut(e, box(WX0 - LED_W, WX1 + LED_W, 262 - LED_W, 262, LED_Z, 475), box(WX0 - LED_W, WX1 + LED_W, 1022, 1022 + LED_W, LED_Z, 475),
+        box(WX0 - LED_W, WX0, 262, 1022, LED_Z, 475), box(WX1, WX1 + LED_W, 262, 1022, LED_Z, 475),
+        cyl(4.0, WX1 + 8.5, 253.5, 455, 475))    # D8 traversant au coin : depart du cable sous E
 add("E_plateau_inf", "E plateau inferieur MDF 18", e, C_MDF, PLAT)
-# F - plateau superieur 916 x 1002 x 6, ouverture du verre 944 x 804
+# F - plateau superieur 916 x 804 x 6, ouverture du verre 746 x 804
 f = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 474, 480)
-f = cut(f, box(30, IW - 30, 240, 1044, 473, 481))
+f = cut(f, box(30, IW - 30, 240, 1044, 473, 481), box(DEG[0], DEG[1], DEG[2], DEG[3], 473, 481))
 add("F_plateau_sup", "F plateau superieur MDF 6", f, C_MDF, PLAT)
-add("H_verre", "H verre trempe 940x800x6", box(32, IW - 32, 242, 1042, 474, 480), C_VER, PLAT, 70)
+add("H_verre", "H verre trempe 742x800x6", box(32, IW - 32, 242, 1042, 474, 480), C_VER, PLAT, 70)
 C_LED = (0.95, 0.95, 0.95)
-for nm, bx in (("R_ruban_LED_A", (148.5, 855.5, 256, 259.5)), ("R_ruban_LED_B", (148.5, 855.5, 1024.5, 1028)),
-               ("R_ruban_LED_g", (148.5, 152, 259.5, 1024.5)), ("R_ruban_LED_d", (852, 855.5, 259.5, 1024.5))):
-    add(nm, "Ruban WS2812B 10 mm (feuillure de E)", box(bx[0], bx[1], bx[2], bx[3], 462, 472), C_LED, PLAT)
-add("X_ecran_P25", "Ecran 2 x P2.5 64x32 (320 x 80)", box(SCR_X0, SCR_X1, SCR_Y0, SCR_Y1, POCHE_Z, POCHE_Z + SCR_T), (0.1, 0.1, 0.12), PLAT)
+for nm, bx in (("R_neon_A", (WX0 - 16, WX1 + 16, 246, 262)), ("R_neon_B", (WX0 - 16, WX1 + 16, 1022, 1038)),
+               ("R_neon_g", (WX0 - 16, WX0, 262, 1022)), ("R_neon_d", (WX1, WX1 + 16, 262, 1022))):
+    add(nm, "Neon silicone T1616 (rainure de E)", box(bx[0], bx[1], bx[2], bx[3], LED_Z, LED_Z + 16), C_LED, PLAT)
+add("R_fond_encoche", "Fond d'encoche PVC 2 mm", box(786, 788, 419, 865, 345, 441), C_PLQ, PLAT)
+# X - matrice relevable : boitier, ecran 320 x 80 en facade, rosaces crantees (pieces imprimees)
+MATRICE_ANGLE = 0.0          # 0 = rangee ; 135 = en jeu, a 45 degres vers le terrain
+AX = App.Vector(PIV_X - OX, 0, PIV_H - OZ)
+
+
+def tourne(s):
+    if MATRICE_ANGLE:
+        s = s.copy()
+        s.rotate(AX, App.Vector(0, 1, 0), -MATRICE_ANGLE)
+    return s
+
+
+add("X_boitier_matrice", "X boitier de matrice", tourne(box(BX0, IW + E - 2, 458.5, 823.5, 380, H)), C_PLQ, PLAT)
+add("X_ecran_P25", "Ecran 2 x P2.5 64x32 (320 x 80)", tourne(box(IW + E - 2, IW + E, 482, 802, 384, 464)), (0.8, 0.1, 0.1), PLAT)
+for nm, a, b, c, d in (("A", EN_Y0, 449, 450, 458), ("B", 835, EN_Y1, 825, 832.5)):
+    fx = box(PIV_X - 11, PIV_X + 11, a, b, PIV_H - 62, H)
+    if b - a > 0:
+        add("Z1_rosace_fixe_" + nm, "Rosace fixe " + nm, fx, (0.1, 0.4, 0.75), PLAT)
+    add("Z2_rosace_mobile_" + nm, "Rosace mobile " + nm, tourne(box(PIV_X - 10, PIV_X + 10, c, d, PIV_H - 78, H)), (0.2, 0.5, 0.2), PLAT)
+
 
 for s in ("A", "B"):
-    # P - platine de pupitre 1002 x 182 x 6 vissee sur N, M et U ; dessus a 380
-    y0, y1 = ybox(1, Z_BLOC - 1, s)
+    # P - platine 862 x 201 x 6, posee sur la joue B et sur le tasseau U ; dessus a 380
+    y0, y1 = ybox(-E, Z_BLOC - 1, s)
     p = box(1, IW - 1, y0, y1, PUP_H - 6, PUP_H)
     p = cut(p, *[cyl(r_, *side(x, y, s), PUP_H - 7, PUP_H + 1) for x, y, r_, _, _ in CMDS])
     add("P_platine_" + s, "P platine de pupitre " + s, p, C_PLQ, PLAT)
-    # Q - cache-couvercle 1002 x 201 x 100 : dessus 6 + cadre MDF 18 x 94
-    qy0, qy1 = ybox(-E, Z_BLOC - 1, s)
-    q = box(1, IW - 1, qy0, qy1, PUP_H, H)
-    q = cut(q, box(19, IW - 19, qy0 + 18, qy1 - 18, PUP_H - 1, H - 6))
-    q = cut(q, cyl(12.5, IW / 2, qy0 + 40 if s == "A" else qy1 - 40, H - 7, H + 1))
-    add("Q_cache_" + s, "Q cache-couvercle " + s, q, C_MDF, PLAT)
-    # 2 charnieres degondables COTE EXTERIEUR : aile basse sur la joue, aile haute sur le
-    # cadre du cache, noeud a l'exterieur au niveau du joint (380). Le cache bascule vers
-    # le joueur puis se retire en glissant sur les gonds.
-    face = -E if s == "A" else IL + E                 # face exterieure de la joue
-    sgn = 1 if s == "A" else -1
-    for i, xc in enumerate(HINGES_X):
-        ky = face - sgn * 4.5
-        knuckle = Part.makeCylinder(4.5, 50, App.Vector(xc - 25 - OX, ky - OY, PUP_H - OZ), App.Vector(1, 0, 0))
-        y_a, y_b = sorted((face, face + sgn * 1.5))
-        lo = box(xc - 25, xc + 25, y_a, y_b, PUP_H - 22.5, PUP_H - 4.5)
-        hi = box(xc - 25, xc + 25, y_a, y_b, PUP_H + 4.5, PUP_H + 22.5)
-        add("T_charniere_%s%d" % (s, i + 1), "T charniere degondable du cache %s%d" % (s, i + 1),
-            lo.fuse(hi).fuse(knuckle), (0.75, 0.75, 0.78), PLAT)
+    # Q - cache en 2 volets MDF 18 : Q1 (avant, 862 x 96) articule sur la joue,
+    # Q2 (dessus, 862 x 182) articule sur Q1 et pose sur W. Ouvert, tout pend devant la joue.
+    a0, a1 = ybox(-E, 0, s)
+    b0, b1 = ybox(1, Z_BLOC - 1, s)
+    f0 = 40 if s == "A" else IL - 40
+    add("Q1_volet_avant_" + s, "Q1 volet avant du cache " + s, box(1, IW - 1, a0, a1, PUP_H, 476), C_MDF, PLAT)
+    add("Q2_volet_dessus_" + s, "Q2 volet de dessus du cache " + s,
+        cut(box(1, IW - 1, b0, b1, 458, 476), cyl(12.5, IW / 2, Z_BLOC - 41 if s == "A" else IL - Z_BLOC + 41, 457, 477)), C_MDF, PLAT)
+    # T - 2 charnieres piano de 32 : noeuds (D4) devant le joint joue/Q1 et au-dessus du joint Q1/Q2 (a 480)
+    ky = -E - 2 if s == "A" else IL + E + 2
+    add("T1_piano_bas_" + s, "T1 charniere piano joue / volet avant " + s, cylx(2, 2, IW - 2, ky, PUP_H - 3), (0.3, 0.3, 0.3), PLAT)
+    add("T2_piano_haut_" + s, "T2 charniere piano volet avant / dessus " + s,
+        cylx(2, 2, IW - 2, 0.5 if s == "A" else IL - 0.5, 478), (0.3, 0.3, 0.3), PLAT)
     for x, y, r_, rr, nm in CMDS:
         cx, cy = side(x, y, s)
         if nm == "molette_codeur":

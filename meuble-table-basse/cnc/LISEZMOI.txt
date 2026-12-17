@@ -1,101 +1,17 @@
-TABLE SMASH MAKERS - FICHIERS CNC (DXF R12, unites : mm)
+TABLE SMASH MAKERS 842 mm - FICHIERS CNC (DXF R12, unites : mm) - VERSION SIMPLIFIEE DU 17/12/2026
+Un fichier par piece ; _x2 ou _x4 = quantite a couper. Cotes et montage : fabrication/Fiche_fabrication.pdf
 
-Chaque fichier = un panneau, origine (0,0) au coin bas gauche de la FACE USINEE indiquee.
-Tous les reperes (gravures, avant-trous, poches) sont sur cette face.
+CALQUES
+  DECOUPE_EXT / DECOUPE_INT            contour / ouvertures et trous traversants
+  POCHE_P16                            poche profondeur 16 (rainure du neon) : il reste 2 mm
+  PERCAGE_D4-5_TRAV_FRAISE             trou 4,5 fraise sur la face dessinee
+  PERCAGE_D4-5_TRAV_FRAISE_DESSOUS     trou 4,5 fraise sur l'autre face (fond C)
+  PERCAGE_D6-5_TRAV                    passage des vis M6 (grands cotes A)
+  PERCAGE_D8-5_P13                     avant-trou d'insert M6, profondeur 13
+  GRAVURE_P05 / TEXTE                  repere du chassis / texte, ne pas decouper
 
-CALQUES :
-  DECOUPE_EXT                Contour, traversant, outil a l'exterieur
-  DECOUPE_INT                Ouvertures et trous, traversant, outil a l'interieur
-  POCHE_P1-5                 Poche profondeur 1,5 mm (aile de charniere degondable)
-  GRAVURE_P05                Repere grave 0,5 mm (position des tasseaux / pieces)
-  PERCAGE_D3_P8              Avant-trou vis tasseau D3 profondeur 8
-  PERCAGE_D2_P4              Avant-trou vis charniere D2 profondeur 4 (a caler sur ta charniere)
-  PERCAGE_D4-5_TRAV_FRAISE   Trou D4,5 traversant, fraisure cote face usinee (vis de fixation)
-  PERCAGE_D7_TRAV_FRAISE     Trou D7 traversant, fraisure face exterieure (vis M6 TF de la joue B)
-  PERCAGE_D4-5_TRAV_LAMAGE_D8_P5_DESSOUS Fixation mecanique : D4,5 traversant + lamage D8 prof. 5 cote DESSOUS (vis M4x30 CHC + ecrou marteau dans le 2040)
-  POCHE_P16                  Poche de l'ecran : 81 x 321, profondeur 16 (il reste 2 mm de fond)
-  POCHE_P14                  Feuillure du ruban LED : poche 6 mm de large, profondeur 14 mm (fraise 6 maxi)
-  POCHE_D9_P5                Degagement tete de vis M4 des coins AM27 : poche D9 profondeur 5
-  TEXTE                      Informations, NE PAS USINER
-
-PANNEAUX :
-  A_flanc_gauche.dxf         MDF 18         x1  1320 x 480  - face INTERIEURE (cote caisse) - piece symetrique du flanc droit
-  A_flanc_droit.dxf          MDF 18         x1  1320 x 480  - face INTERIEURE (cote caisse)
-  B_joue_A_fixe.dxf          MDF 18         x1  1004 x 380  - face INTERIEURE (cote caisse)
-  B_joue_B_demontable.dxf    MDF 18         x1  1004 x 380  - face INTERIEURE (cote caisse)
-  C_fond.dxf                 MDF 18         x1  1284 x 1004  - face DESSUS ; u = longueur (joue A a gauche), v = largeur
-  D_cloison_A.dxf            MDF 18         x1  1004 x 281  - face COTE ARCHE
-  D_cloison_B.dxf            MDF 18         x1  1004 x 281  - face COTE ARCHE
-  S_fond_caisson_A.dxf       MDF 18         x1  1004 x 204  - face DESSUS ; v = 0 cote joue
-  S_fond_caisson_B.dxf       MDF 18         x1  1004 x 204  - face DESSUS ; v = 0 cote joue
-  E_plateau_inferieur.dxf    MDF 18         x1  916 x 1002  - face DESSUS ; u = longueur (cote A a gauche)
-  F_plateau_superieur.dxf    MDF 6          x1  916 x 1002  - face DESSUS ; u = longueur (cote A a gauche)
-  V_facade_bloc_x2.dxf       MDF 18         x2  1004 x 76  - face COTE JOUEUR ; v = 0 en bas (dessus de la platine, 380)
-  P_platine_pupitre_x2.dxf   MDF 6 noir ou alu 6 x2  1002 x 182  - face DESSUS vue du joueur (joueur en bas, v = 0) ; la platine B est la meme piece tournee de 180 deg
-  Q_dessus_cache_x2.dxf      MDF 6          x2  1002 x 201  - face DESSOUS (cote cadre) ; v = 0 cote joueur / joue
-  B_joue_A_fixe_FACE_EXTERIEURE.dxf MDF 18         x1  1004 x 380  - 2e passe, joue RETOURNEE : face exterieure (cote joueur), v = 0 en bas
-  B_joue_B_demontable_FACE_EXTERIEURE.dxf MDF 18         x1  1004 x 380  - 2e passe, joue RETOURNEE : face exterieure (cote joueur), v = 0 en bas
-  Q_cadre_cote_joueur_x2.dxf Pin raboté 18 x 94 x2  966 x 94  - face EXTERIEURE (cote joueur) ; v = 0 en bas du cache
-  G_plaque_jeu.dxf           Dibond 4       x1  880 x 1002  - u = longueur (cote A a gauche), v = 1003 - X
-
-ORDRE CONSEILLE PAR PANNEAU : 1) gravures 0,5 mm  2) avant-trous  3) poches  4) ouvertures  5) contour.
-Gravure : fraise 3 mm ou V-bit, sur la ligne. Les rectangles graves = empreinte exacte du tasseau ou de la piece.
-
-TASSEAUX (non usines CNC, coupes a la scie) :
-  Pose chaque tasseau dans son rectangle grave, puis visse depuis le tasseau dans les avant-trous D3.
-  Les avant-trous sont sur l'axe du tasseau, a 40 mm des bouts, puis tous les 200 mm au plus.
-  Vis conseillees : 4 x 30 (tasseaux 18) et 4 x 40 (tasseaux 27). Percer le tasseau D4 en face.
-
-CHARNIERES DEGONDABLES : 2 par cache, 4 au total (base : 50 mm de long, ailes de 18 mm, ep. 1,5 mm).
-  Sur la FACE EXTERIEURE, cote joueur : aile basse dans la poche de la joue (fichiers *_FACE_EXTERIEURE,
-  2e passe joue retournee), aile haute dans la poche du cadre cote joueur du cache ; noeud au joint (380).
-  Centres a 150 et 854 mm du bord gauche de la joue. Les deux dans le meme sens.
-  Pour jouer : basculer le cache vers soi, puis le retirer en le faisant glisser sur les gonds.
-  Vis 3 x 10 (2 par aile, entraxe 30) : AJUSTE les poches et les trous a ta charniere reelle.
-  La platine P n'est plus sur charnieres : 6 vis TF 4 x 25 dans N, M et U.
-
-CACHES-COUVERCLES (100 mm de haut) : cadre en pin rabote 18 x 94 (2 x 966 + 2 x 201 par cache) ;
-  poches des charnieres dans le cote joueur (Q_cadre_cote_joueur_x2.dxf, usinable sur la planche de pin),
-  colle et visse sous le dessus Q, a l'exterieur de la gravure. Le cache couvre tout le bout
-  (joue comprise) et pose sur la joue et la platine ; dessus a fleur (480).
-
-FOND C - FIXATION DE LA MECANIQUE (trous releves dans le STEP, coins AM27) :
-  Les 6 trous D4,5 de chaque coin servent a le visser dans les profiles : les tetes de vis depassent dessous.
-  - 16 poches D9 prof. 5 (POCHE_D9_P5) : degagement des tetes, le chassis repose a plat sur le fond.
-  - 8 trous D4,5 traversants (2 par coin, colonne du 2040) avec lamage D8 prof. 5 cote DESSOUS du fond :
-    vis M4 x 30 CHC depuis le dessous du fond, a travers le coin, dans un ecrou marteau du profile 2040.
-    Elles remplacent les vis courtes d'origine a ces 8 emplacements et fixent la mecanique au fond.
-
-HAUT-PARLEUR : HP Waveshare 8 ohms 2 W (2030, 20 x 30 mm, cable PH1.25 de 120 a 150 mm) sur la cloison B,
-  derriere une grille de 15 trous D3 (centre u 330, v 150 vu cote arche). Fixation cote caisson :
-  petit support imprime en 3D ou colle chaude. Place la carte audio a moins de 12 cm (longueur du cable).
-
-IMBRICATION (fichiers PLAQUE_*.dxf, ecart 10 mm entre pieces et en bordure, fraise 6 mm maxi) :
-  PLAQUE_1_MDF18_2800x2070 : les 12 pieces en MDF 18 (dont les 2 facades V), remplissage 74 %.
-    Le cadre des caches est en pin rabote 18 x 94 (hors plaque).
-  PLAQUE_2_MDF6_2440x1220 : F, 2 dessus de cache Q, 2 platines P (si tu les fais en MDF ; en alu, supprime-les).
-  Si ton plateau CNC est plus petit que la plaque : scie d'abord sur les traits pointilles (calque TEXTE),
-    puis usine chaque morceau ; coupe d abord le trait horizontal (y = 1018), puis les verticaux ; le plus grand morceau fait 1294 x 1052 (fond C).
-  Les pieces sont toutes face usinee vers le haut. Seul le fond C se retourne ensuite pour ses 8 lamages dessous.
-  Pense aux attaches (tabs) dans ta FAO pour que les pieces ne bougent pas en fin de contour.
-
-ECRAN : 2 matrices P2.5 64 x 32 collees (320 x 80) sous le verre, le long du grand cote droit.
-  Un seul bloc : les matrices se posent dans une POCHE du plateau E (81 x 321, profondeur 16, fond de 2 mm),
-  face a 1 mm sous le verre. Fente 50 x 140 dans le fond pour les cables HUB75 et l'ESP32, puis decoupe de la
-  plaque G. Fixation par les 4 vis centrales des matrices, percees en place dans le fond de la poche.
-  Epaisseur de matrice mesuree : 15 mm sans ESP32 ni cables.
-  La mecanique est centree : 112 mm de chaque cote, fenetre de jeu 700 x 760 centree ; cote gauche plein.
-
-RUBAN LED DU TERRAIN : WS2812B 60 LED/m, 10 mm de large, 5 mm d'epaisseur maxi (environ 2,95 m, 175 LED).
-  Feuillure POCHE_P14 dans E (6 x 14 mm) tout autour de la fenetre : colle le ruban debout contre la paroi,
-  LED tournees vers le terrain, au ras du bord de la fenetre (il ne reduit pas le jeu avec les raquettes).
-  Cable : trou D8 au coin (cote A, cote ecran) dans E, puis trou D10 dans la plaque G, puis le long du flanc droit,
-  sur le fond C jusqu'au passe-cables du caisson B. Injecte le 5 V aux deux bouts du ruban.
-
-TERRAIN DU FIRMWARE SKR (src/mechanical_profile.h et safe_playfield.h, 80 pas/mm) :
-  balle 663,7 mm (axe Y, 53099 pas) x 550 mm (axe Z, 44000 pas) ; raquettes 550 mm (X / E0, 44000 pas),
-  origine = butee MIN physique. Tout ce terrain tient dans la course mecanique du STEP, que la fenetre
-  700 x 760 degage entierement (le HOME va jusqu'a la butee MIN).
-
-A CONFIRMER AVANT USINAGE : decoupes ventilo / IEC de la cloison D B (selon ton materiel),
-  diametres des boutons (28 / 24) et de l'axe de molette (10) sur la platine P.
+PLAQUES (ecart 10 mm entre pieces, fraise 6 mm maxi)
+  PLAQUE_1_MDF18 : C, E, 2 B, 1 V, 2 S de 206
+  PLAQUE_2_MDF18 : A1, A2, 2 D, 1 V, 2 Q1, 2 Q2, et dans les arches 2 S de 600 + 4 J
+  PLAQUE_3_MDF6  : F, 2 platines P identiques
+  Coupe les pieces des arches AVANT les contours des grands cotes.

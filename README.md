@@ -124,7 +124,7 @@ Intérêt : la force d'attraction vient surtout du gros aimant du dessous, ce qu
 
 ➡️ [Fichiers STEP/STL, images et détails](mecanique/aimants-neodyme/)
 
-**Meuble :** la table basse en MDF est usinée à la CNC. Plan coté, macro FreeCAD, fichiers DXF, imbrication et vues éclatées sont dans [`meuble-table-basse/`](meuble-table-basse/) (pas encore fabriquée ; points à confirmer listés dans le dossier).
+**Meuble :** la table basse en MDF est usinée à la CNC. Fiche de fabrication, macro FreeCAD, fichiers DXF, plan de coupe et STL du boîtier de l'écran sont dans [`meuble-table-basse/`](meuble-table-basse/) (pas encore fabriquée ; points à confirmer listés dans le dossier).
 
 **Moteurs :** les moteurs pas à pas sont des NEMA de référence **42SHD0801-25B**. Caractéristiques indiquées par le fabricant (Casun, moteur pas à pas hybride 42SHD0801-25B) :
 
@@ -149,13 +149,13 @@ https://github.com/user-attachments/assets/851dd8ce-2bb9-41d3-9e59-05efdbf1923e
 
 ## 🪑 Meuble table basse
 
-Une table basse en MDF de 1320 × 1040 × 480 mm accueille la mécanique, à la manière des tables de jeu de salon. Le plateau de jeu (aluminium composite 3 mm) est à fleur du dessus, avec l'écran LED P2.5 dessous et un ruban LED autour du terrain. Aux deux bouts, les pupitres sont 100 mm plus bas ; des caches sur charnières dégondables les ferment pour qu'elle redevienne une table basse. Le dossier contient le plan coté, la fiche de débit et d'usinage à la défonceuse, la liste de quincaillerie, la notice de montage, la macro FreeCAD, le STEP du meuble, les DXF pour la CNC, l'imbrication sur plaques et les vues éclatées.
+Une table basse en MDF noir de 1320 × 842 × 480 mm accueille la mécanique, à la manière des tables de jeu de salon. Une caisse intérieure tient debout toute seule et les deux grands côtés se boulonnent dessus avec 8 vis chacun. L'écran LED est logé à fleur dans un grand côté et se relève à 45° pour jouer, sur des rosaces à crans imprimées en 3D. Un néon entoure le terrain et des caches articulés ferment les commandes aux deux bouts.
 
-![Vue éclatée du meuble table basse](meuble-table-basse/images/vue_eclatee_bois.png)
+![Table avec l'écran rangé, puis relevé à 45°](meuble-table-basse/images/table_matrice_rangee_et_relevee.jpg)
 
-| Caisse et tasseaux | Bloc vitré, écran, pupitres et caches |
+| Vue éclatée du meuble | Boîtier de l'écran |
 |---|---|
-| ![Vue éclatée de la caisse](meuble-table-basse/images/vue_eclatee_caisse.png) | ![Vue éclatée du bloc vitré](meuble-table-basse/images/vue_eclatee_bloc_vitre.png) |
+| ![Vue éclatée du meuble](meuble-table-basse/fabrication/vue_eclatee.png) | ![Boîtier de l'écran](meuble-table-basse/fabrication/boitier_matrice.png) |
 
 ➡️ [Dossier du meuble](meuble-table-basse/)
 
