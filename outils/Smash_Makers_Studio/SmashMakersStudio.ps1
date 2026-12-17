@@ -38,11 +38,11 @@ $script:Cfg = [ordered]@{
   sensJ1 = 16; sensJ2 = 16; revJ1 = 0; revJ2 = 0
   speed = 22000; accel = 24000
   ballYSteps = 48000; ballZSteps = 48000; paddleSteps = 48000; ballAccelMs2 = 7.5; filmGame = 0
-  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; hockeyGoalMm = 150; runoutClearMm = 10; ledSec1 = 15; ledSec2 = 15; ledSec3 = 15; ledSec4 = 15; ledSide1 = 0; ledSide2 = 1; ledSide3 = 2; ledSide4 = 3; ledRev1 = 0; ledRev2 = 0; ledRev3 = 0; ledRev4 = 0; ledTestColor = 'FFFFFF'; ledTestLevel = 70
+  matchTarget = 11; setsToWin = 2; aiLevel = 2; ballReturnCms = 50; ballReturnAccel = 6; paddleAccelMs2 = 0.75; paddleGain = 6; pointRecenter = 1; paddleMm = 60; volSmash = 65; volHockey = 65; volStrange = 65; hockeyMin = 3; hockeyGoalMm = 150; runoutClearMm = 10; ledSec1 = 15; ledSec2 = 15; ledSec3 = 15; ledSec4 = 15; ledSide1 = 0; ledSide2 = 1; ledSide3 = 2; ledSide4 = 3; ledRev1 = 0; ledRev2 = 0; ledRev3 = 0; ledRev4 = 0; ledTestLevel = 70
   travelXmm = 550.0; travelYmm = 663.7375; travelZmm = 572.79; travelE0mm = 550.0
   serveMarginMm = 10
   edgeMarginMm = 0
-  zOffsetJ1mm = 0; zOffsetJ2mm = 0; reboundExtraJ1mm = 0; reboundExtraJ2mm = 0
+  reboundExtraJ1mm = 0; reboundExtraJ2mm = 0
   gameCurrentZma = 2000
   gameCurrentXma = 1000; gameCurrentYma = 1000; gameCurrentE0ma = 1000
   forceZSpreadCycle = 0
@@ -139,12 +139,46 @@ $form.Size = New-Object System.Drawing.Size(1090, 824)
 $form.MinimumSize = New-Object System.Drawing.Size(900, 650)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
+# ---------------- theme sombre Arcade (lisible daltonien : chaque etat est ecrit en texte avec un symbole) ----------------
+function Rgb($r, $g, $b) { [System.Drawing.Color]::FromArgb($r, $g, $b) }
+$script:ClrBg = Rgb 24 26 31; $script:ClrCard = Rgb 34 37 44; $script:ClrInput = Rgb 44 48 56; $script:ClrBorder = Rgb 62 67 78
+$script:ClrText = Rgb 232 234 237; $script:ClrText2 = Rgb 154 160 166
+$script:ClrCyan = Rgb 0 229 255; $script:ClrMagenta = Rgb 255 42 133; $script:ClrStop = Rgb 179 38 30
+$script:ClrOk = $script:ClrCyan; $script:ClrBad = $script:ClrMagenta; $script:ClrBusy = Rgb 255 193 7
+$form.BackColor = $script:ClrBg; $form.ForeColor = $script:ClrText
+function Set-TabStyle($tc) {
+  $tc.DrawMode = 'OwnerDrawFixed'
+  $tc.Padding = New-Object System.Drawing.Point(16, 6)
+  $tc.Add_DrawItem({
+    $tc2 = $this; $e = $_
+    $sel = ($e.Index -eq $tc2.SelectedIndex)
+    $br = New-Object System.Drawing.SolidBrush($(if ($sel) { $script:ClrCard } else { $script:ClrBg }))
+    $e.Graphics.FillRectangle($br, $e.Bounds); $br.Dispose()
+    if ($sel) { $bar = New-Object System.Drawing.SolidBrush($script:ClrCyan); $e.Graphics.FillRectangle($bar, $e.Bounds.X, $e.Bounds.Bottom - 3, $e.Bounds.Width, 3); $bar.Dispose() }
+    $fc = if ($sel) { $script:ClrCyan } else { $script:ClrText2 }
+    [System.Windows.Forms.TextRenderer]::DrawText($e.Graphics, $tc2.TabPages[$e.Index].Text, $tc2.Font, $e.Bounds, $fc, [System.Windows.Forms.TextFormatFlags]'HorizontalCenter, VerticalCenter, SingleLine')
+  })
+}
+function Set-Theme($root) {
+  foreach ($x in $root.Controls) {
+    $n = $x.GetType().Name
+    if ($n -eq 'Button') {
+      if ($x.UseVisualStyleBackColor) { $x.FlatStyle = 'Flat'; $x.BackColor = $script:ClrInput; $x.ForeColor = $script:ClrText; $x.FlatAppearance.BorderColor = $script:ClrBorder; $x.FlatAppearance.MouseOverBackColor = $script:ClrBorder }
+    } elseif ($n -eq 'TabPage') { $x.UseVisualStyleBackColor = $false; $x.BackColor = $script:ClrBg; $x.ForeColor = $script:ClrText }
+    elseif ($n -eq 'TextBox' -or $n -eq 'RichTextBox' -or $n -eq 'ListBox' -or $n -eq 'NumericUpDown' -or $n -eq 'ComboBox') {
+      if ($x.BackColor.ToArgb() -eq [System.Drawing.Color]::Black.ToArgb()) { $x.BackColor = Rgb 16 18 22 } else { $x.BackColor = $script:ClrInput; $x.ForeColor = $script:ClrText }
+      if ($n -eq 'ComboBox') { $x.FlatStyle = 'Flat' }
+      if ($n -eq 'TextBox' -or $n -eq 'NumericUpDown' -or $n -eq 'ListBox') { $x.BorderStyle = 'FixedSingle' }
+    } elseif ($n -eq 'TrackBar') { $x.BackColor = $script:ClrBg }
+    if ($n -ne 'NumericUpDown' -and $x.Controls.Count -gt 0) { Set-Theme $x }
+  }
+}
 
 
 # ---------------- en-tete : logo Arcade Makers + date de creation ----------------
 $script:CreationDate = '04/12/2026'
 $hdr = New-Object System.Windows.Forms.Panel
-$hdr.Location = '0,0'; $hdr.Size = '980,68'; $hdr.BackColor = [System.Drawing.Color]::FromArgb(20,24,38)
+$hdr.Location = '0,0'; $hdr.Size = '1090,68'; $hdr.BackColor = $script:ClrCard; $hdr.Anchor = 'Top,Left,Right'
 $form.Controls.Add($hdr)
 $logoFile = $null
 foreach ($n in 'logo_arcade_makers.png','logo_arcade_makers.jpg','logo_arcade_makers.jpeg','logo_arcade_makers.gif','logo.png','logo.jpg') {
@@ -202,7 +236,14 @@ $tabs.Location = '10,74'; $tabs.Size = '945,340'
 $tabs.Anchor = 'Top,Left,Right,Bottom'
 $form.Controls.Add($tabs)
 
-function New-Tab($title) { $t = New-Object System.Windows.Forms.TabPage; $t.Text = $title; $t.AutoScroll = $true; $tabs.TabPages.Add($t); $t }
+Set-TabStyle $tabs
+function New-MainPage($title) { $p = New-Object System.Windows.Forms.TabPage; $p.Text = $title; $p.UseVisualStyleBackColor = $false; $p.BackColor = $script:ClrBg; $tabs.TabPages.Add($p); $p }
+function New-SubTabs($page) { $tc = New-Object System.Windows.Forms.TabControl; $tc.Dock = 'Fill'; Set-TabStyle $tc; $page.Controls.Add($tc); $tc }
+$pgDash = New-MainPage ([string][char]0x25C9 + '  ' + (T 'tab_dash'))
+$pgMeca = New-MainPage ([string][char]0x2699 + '  ' + (T 'tab_meca')); $subMeca = New-SubTabs $pgMeca
+$pgLedSnd = New-MainPage ([string][char]0x266B + '  ' + (T 'tab_ledsound')); $subLed = New-SubTabs $pgLedSnd
+$pgDiag = New-MainPage ([string][char]0x2692 + '  ' + (T 'tab_diag')); $subDiag = New-SubTabs $pgDiag
+function New-Tab($title, $tc) { $t = New-Object System.Windows.Forms.TabPage; $t.Text = $title; $t.AutoScroll = $true; $t.UseVisualStyleBackColor = $false; $t.BackColor = $script:ClrBg; $tc.TabPages.Add($t); $t }
 function New-Label($parent, $text, $x, $y, $w = 300, $h = 20) {
   $l = New-Object System.Windows.Forms.Label; $l.Text = $text; $l.Location = New-Object System.Drawing.Point($x, $y)
   $l.Size = New-Object System.Drawing.Size($w, $h); $parent.Controls.Add($l); $l
@@ -225,7 +266,7 @@ function New-Btn($parent, $text, $x, $y, $w, $h, $handler) {
 Load-Cfg
 
 # ---------------- onglet Reglages SKR ----------------
-$tR = New-Tab (T 'tab_settings')
+$tR = New-Tab (T 'tab_settings') $subMeca
 New-Label $tR (T 'sec_enc') 10 8 300 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 New-Label $tR (T 'lbl_sensJ1') 10 32 330 | Out-Null
 $nSensJ1 = New-Num $tR 345 30 1 500 0 $script:Cfg.sensJ1
@@ -253,7 +294,7 @@ $nTz = New-Num $tR 345 242 100 1000 2 $script:Cfg.travelZmm
 New-Label $tR (T 'lbl_te0') 450 244 200 | Out-Null
 $nTe0 = New-Num $tR 655 242 100 1000 2 $script:Cfg.travelE0mm
 $lw = New-Label $tR (T 'lbl_warn') 10 270 900
-$lw.ForeColor = [System.Drawing.Color]::DarkRed
+$lw.ForeColor = $script:ClrBad
 
 New-Label $tR (T 'sec_safety') 10 300 400 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 New-Label $tR (T 'lbl_servemargin') 10 324 330 | Out-Null
@@ -265,7 +306,7 @@ New-Label $tR (T 'lbl_edgemargin') 10 378 330 | Out-Null
 $nEdgeMargin = New-Num $tR 345 376 0 9 1 $script:Cfg.edgeMarginMm
 New-Label $tR (T 'lbl_edgemarginwarn') 10 404 900 | Out-Null
 $lew = New-Label $tR (T 'lbl_edgemarginwarn2') 10 424 900
-$lew.ForeColor = [System.Drawing.Color]::DarkRed
+$lew.ForeColor = $script:ClrBad
 
 # Recul de la ligne de frappe par cote (mm) : la balle s'arrete plus tot devant la raquette si elle la touche.
 New-Label $tR (T 'lbl_reboundj1') 10 456 330 | Out-Null
@@ -284,7 +325,7 @@ $nE0Current = New-Num $tR 655 568 200 2000 0 $script:Cfg.gameCurrentE0ma
 New-Label $tR (T 'lbl_ycurrent') 10 596 330 | Out-Null
 $nYCurrent = New-Num $tR 345 594 200 2000 0 $script:Cfg.gameCurrentYma
 $cForceSpreadCycle = New-Chk $tR (T 'chk_forcespreadcycle') 10 622 900 ($script:Cfg.forceZSpreadCycle -eq 1)
-$cForceSpreadCycle.ForeColor = [System.Drawing.Color]::DarkRed
+$cForceSpreadCycle.ForeColor = $script:ClrBad
 New-Label $tR (T 'lbl_forcespreadcyclewarn') 10 646 900 | Out-Null
 
 New-Label $tR (T 'sec_match') 10 680 300 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
@@ -352,7 +393,7 @@ $nRunoutClear = New-Num $tR 345 1418 0 40 0 $script:Cfg.runoutClearMm
 $tR.AutoScrollMinSize = New-Object System.Drawing.Size(0, 1470)
 
 # ---------------- onglet Son ESP32 ----------------
-$tS = New-Tab (T 'tab_sound')
+$tS = New-Tab (T 'tab_sound') $subLed
 New-Label $tS (T 'lbl_vol') 10 20 330 | Out-Null
 $nAudM = New-Num $tS 345 18 0 100 0 $script:Cfg.audioMaster
 New-Label $tS (T 'lbl_codec') 10 52 330 | Out-Null
@@ -441,7 +482,7 @@ function Open-At($file, $line) {
   if (-not (Test-Path $file)) { return }
   $code = Get-Command code.cmd, code -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($code) { Start-Process -FilePath $code.Source -ArgumentList '-g', ('"{0}:{1}"' -f $file, $line) -WindowStyle Hidden }
-  else { Start-Process notepad.exe -ArgumentList ('"{0}"' -f $file); $lblStatus.Text = (T 'notepad_open' $line); $lblStatus.ForeColor = [System.Drawing.Color]::DarkOrange }
+  else { Start-Process notepad.exe -ArgumentList ('"{0}"' -f $file); $lblStatus.Text = (T 'notepad_open' $line); $lblStatus.ForeColor = $script:ClrBusy }
 }
 function Show-Errors([string]$text, [bool]$failed) {
   $lstErr.Items.Clear(); $script:ErrItems.Clear()
@@ -480,7 +521,7 @@ $btnRep.Text = (T 'btn_report'); $btnRep.Location = '735,441'; $btnRep.Size = '2
 $btnRep.Add_Click({
   $t = ($lstErr.Items | ForEach-Object { $_ }) -join "`r`n"
   [System.Windows.Forms.Clipboard]::SetText((T 'rep_env' $script:BuildEnv) + "`r`n" + $t + "`r`n`r`n" + (T 'rep_log') + "`r`n" + $txtLog.Text)
-  $lblStatus.Text = (T 'status_report'); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+  $lblStatus.Text = (T 'status_report'); $lblStatus.ForeColor = $script:ClrOk
 })
 $btnRep.Anchor = 'Bottom,Right'
 $form.Controls.Add($btnRep)
@@ -514,8 +555,8 @@ function Do-CopySd {
   $drive = ([string]$cmbSd.SelectedItem).Substring(0, 2)
   $r = [System.Windows.Forms.MessageBox]::Show((T 'msg_copyq' @($script:LastBin, $drive)), (T 'title_sd'), 'YesNo', 'Question')
   if ($r -ne 'Yes') { return }
-  try { Copy-Item $script:LastBin (Join-Path "$drive\" 'firmware.bin') -Force; $lblStatus.Text = (T 'status_copied' $drive); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen }
-  catch { $lblStatus.Text = (T 'status_copyfail' $_.Exception.Message); $lblStatus.ForeColor = [System.Drawing.Color]::DarkRed }
+  try { Copy-Item $script:LastBin (Join-Path "$drive\" 'firmware.bin') -Force; $lblStatus.Text = (T 'status_copied' $drive); $lblStatus.ForeColor = $script:ClrOk }
+  catch { $lblStatus.Text = (T 'status_copyfail' $_.Exception.Message); $lblStatus.ForeColor = $script:ClrBad }
 }
 function Do-CopyEspSd {
   if (-not $script:LastEspBin -or -not (Test-Path $script:LastEspBin)) { [System.Windows.Forms.MessageBox]::Show((T 'msg_noespbin'), 'SD') | Out-Null; return }
@@ -526,18 +567,15 @@ function Do-CopyEspSd {
   try {
     New-Item -ItemType Directory -Force -Path (Join-Path "$drive\" 'MAJ') | Out-Null
     Copy-Item $script:LastEspBin (Join-Path "$drive\MAJ" 'firmware.bin') -Force
-    $lblStatus.Text = (T 'status_espcopied' $drive); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen
-  } catch { $lblStatus.Text = (T 'status_copyfail' $_.Exception.Message); $lblStatus.ForeColor = [System.Drawing.Color]::DarkRed }
+    $lblStatus.Text = (T 'status_espcopied' $drive); $lblStatus.ForeColor = $script:ClrOk
+  } catch { $lblStatus.Text = (T 'status_copyfail' $_.Exception.Message); $lblStatus.ForeColor = $script:ClrBad }
 }
 $btnSdRefresh = New-Btn $form (T 'btn_refresh') 290 657 70 28 { Refresh-Sd }
 $btnCopy = New-Btn $form (T 'btn_copysd') 365 657 215 28 { Do-CopySd }
 $btnSdOutdir = New-Btn $form (T 'btn_outdir') 585 657 105 28 { Start-Process explorer.exe $script:OutDir }
-$btnSdSerial = New-Btn $form (T 'btn_serial') 695 657 120 28 {
-  if (Resolve-Pio) { Start-Process cmd.exe -ArgumentList '/k', ('""{0}" device monitor -b 115200"' -f $script:Pio) }
-}
-$btnSdInstall = New-Btn $form (T 'btn_install') 820 657 135 28 { Install-Pio }
-$btnSdEject = New-Btn $form (T 'btn_eject') 965 657 110 28 { Eject-Sd }
-foreach ($bSd in @($btnSdRefresh,$btnCopy,$btnSdOutdir,$btnSdSerial,$btnSdInstall,$btnSdEject)) { $bSd.Anchor = 'Bottom,Left' }
+$btnSdInstall = New-Btn $form (T 'btn_install') 695 657 135 28 { Install-Pio }
+$btnSdEject = New-Btn $form (T 'btn_eject') 840 657 110 28 { Eject-Sd }
+foreach ($bSd in @($btnSdRefresh,$btnCopy,$btnSdOutdir,$btnSdInstall,$btnSdEject)) { $bSd.Anchor = 'Bottom,Left' }
 Refresh-Sd
 
 # ---------------- installation automatique de PlatformIO ----------------
@@ -563,7 +601,7 @@ function Install-Pio {
   $ProgressPreference = 'SilentlyContinue'
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   Set-Busy $true
-  $lblStatus.ForeColor = [System.Drawing.Color]::DarkOrange
+  $lblStatus.ForeColor = $script:ClrBusy
   try {
     New-Item -ItemType Directory -Force -Path $script:ToolsDir | Out-Null
     $py = Join-Path $script:ToolsDir 'python'
@@ -590,11 +628,11 @@ function Install-Pio {
     if ($rc -ne 0) { throw (T 'err_pio' $rc) }
     if (Resolve-Pio) {
       $lblStatus.Text = (T 'inst_ok')
-      $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+      $lblStatus.ForeColor = $script:ClrOk
     } else { throw (T 'err_notfound') }
   } catch {
     $lblStatus.Text = (T 'inst_fail' $_.Exception.Message)
-    $lblStatus.ForeColor = [System.Drawing.Color]::DarkRed
+    $lblStatus.ForeColor = $script:ClrBad
     $txtLog.AppendText("`r`n" + (T 'inst_failhint' $_.Exception.Message).Replace("`n","`r`n") + "`r`n")
   }
   Set-Busy $false
@@ -624,7 +662,7 @@ function Start-Build($dir, $envName, $outName, $flags, $target) {
   $script:LogPos = 0
   $script:Proc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', $cmd -WorkingDirectory $dir -WindowStyle Hidden -PassThru
   $null = $script:Proc.Handle
-  $lblStatus.Text = (T 'status_building' $envName); $lblStatus.ForeColor = [System.Drawing.Color]::DarkOrange
+  $lblStatus.Text = (T 'status_building' $envName); $lblStatus.ForeColor = $script:ClrBusy
   Set-Busy $true
   $timer.Start()
 }
@@ -649,13 +687,13 @@ function Eject-Sd {
     $item = $ns.ParseName("$drive\")
     if ($item) {
       $item.InvokeVerb('Eject')
-      $lblStatus.Text = (T 'status_ejected' $drive); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+      $lblStatus.Text = (T 'status_ejected' $drive); $lblStatus.ForeColor = $script:ClrOk
       Refresh-Sd
     } else {
-      $lblStatus.Text = (T 'status_ejectfail' (T 'msg_nosd')); $lblStatus.ForeColor = [System.Drawing.Color]::DarkRed
+      $lblStatus.Text = (T 'status_ejectfail' (T 'msg_nosd')); $lblStatus.ForeColor = $script:ClrBad
     }
   } catch {
-    $lblStatus.Text = (T 'status_ejectfail' $_.Exception.Message); $lblStatus.ForeColor = [System.Drawing.Color]::DarkRed
+    $lblStatus.Text = (T 'status_ejectfail' $_.Exception.Message); $lblStatus.ForeColor = $script:ClrBad
   }
 }
 function Try-AutoCopySd([string]$binPath, [bool]$isEsp) {
@@ -671,7 +709,7 @@ function Try-AutoCopySd([string]$binPath, [bool]$isEsp) {
       Copy-Item $binPath (Join-Path "$drive\" 'firmware.bin') -Force
     }
     $txtLog.AppendText("`r`n" + (T 'log_autocopied' $drive) + "`r`n")
-    $lblStatus.Text = (T 'status_autocopied' $drive); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+    $lblStatus.Text = (T 'status_autocopied' $drive); $lblStatus.ForeColor = $script:ClrOk
   } catch {
     $txtLog.AppendText("`r`n" + (T 'log_autocopyfail' $_.Exception.Message) + "`r`n")
   }
@@ -683,7 +721,7 @@ function Finish-Build {
   try { $full = [regex]::Replace((Get-Content $script:LogFile -Raw), '\x1b\[[0-9;]*[A-Za-z]', '') } catch {}
   Show-Errors $full (-not $ok)
   if ($ok -and $script:Target -eq 'upload') {
-    $lblStatus.Text = (T 'status_uploaded'); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+    $lblStatus.Text = (T 'status_uploaded'); $lblStatus.ForeColor = $script:ClrOk
   } elseif ($ok) {
     $src = Join-Path $script:BuildDir ".pio\build\$($script:BuildEnv)\firmware.bin"
     if (Test-Path $src) {
@@ -692,12 +730,12 @@ function Finish-Build {
       if ($script:OutName -like 'ESP32*') { $script:LastEspBin = $dst } else { $script:LastBin = $dst }
       $txtLog.AppendText("`r`n" + (T 'log_ok' @($dst, (Get-Item $dst).Length)) + "`r`n")
       $lblStatus.Text = (T $(if ($script:OutName -like 'ESP32*') { 'status_okesp' } else { 'status_ok' }) ([IO.Path]::GetFileName($dst)))
-      $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+      $lblStatus.ForeColor = $script:ClrOk
       Try-AutoCopySd $dst ($script:OutName -like 'ESP32*')
-    } else { $lblStatus.Text = (T 'status_nobin'); $lblStatus.ForeColor = [System.Drawing.Color]::DarkRed }
+    } else { $lblStatus.Text = (T 'status_nobin'); $lblStatus.ForeColor = $script:ClrBad }
   } else {
     $txtLog.AppendText("`r`n" + (T 'log_fail' $script:Proc.ExitCode) + "`r`n")
-    $lblStatus.Text = (T 'status_fail'); $lblStatus.ForeColor = [System.Drawing.Color]::DarkRed
+    $lblStatus.Text = (T 'status_fail'); $lblStatus.ForeColor = $script:ClrBad
   }
   Set-Busy $false
 }
@@ -717,7 +755,7 @@ function Refresh-PortCombo($combo) {
   if ($cur -and $combo.Items.Contains($cur)) { $combo.SelectedItem = $cur }
   elseif ($combo.Items.Count -gt 0) { $combo.SelectedIndex = 0 }
 }
-function Refresh-SkrPorts { Refresh-PortCombo $script:cmbPortE; Refresh-PortCombo $script:cmbPortD; Refresh-PortCombo $script:cmbPortC; Refresh-PortCombo $script:cmbPortV; Refresh-PortCombo $script:cmbPortB; Refresh-PortCombo $script:cmbPortM }
+function Refresh-SkrPorts { Refresh-PortCombo $script:cmbPortD; Refresh-PortCombo $script:cmbPortC; Refresh-PortCombo $script:cmbPortM }
 function Close-SkrPort { if ($script:SkrPort) { try { if ($script:SkrPort.IsOpen) { $script:SkrPort.Close() } } catch {}; $script:SkrPort = $null } }
 function Open-SkrPort([string]$portName) {
   if (-not $portName) { [System.Windows.Forms.MessageBox]::Show((T 'msg_noport'), 'Smash Makers Studio') | Out-Null; return $null }
@@ -736,7 +774,7 @@ function Open-SkrPort([string]$portName) {
 }
 
 # ---------------- onglet Couleurs LED (bande NeoPixel, reglages par jeu, compiles dans le firmware SKR) ----------------
-$tL = New-Tab (T 'tab_led')
+$tL = New-Tab (T 'tab_led') $subLed
 New-Label $tL (T 'sec_led') 10 8 900 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 New-Label $tL (T 'lbl_ledhint') 10 28 960 34 | Out-Null
 function Hex-ToColor([string]$h) {
@@ -917,7 +955,7 @@ for ($i = 1; $i -le 4; $i++) {
 $tL.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($ly + 390))
 
 # ---------------- onglet Mode debug (carte connectee pendant le jeu, erreurs en direct) ----------------
-$tD = New-Tab (T 'tab_debug')
+$tD = New-Tab (T 'tab_debug') $subDiag
 New-Label $tD (T 'sec_debug') 10 10 500 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 New-Label $tD (T 'lbl_debugwarn') 10 32 920 32 | Out-Null
 New-Label $tD (T 'lbl_measureport') 10 70 100 | Out-Null
@@ -930,7 +968,7 @@ $script:DebugActive = $false
 $script:DebugRxBuf = ''
 $script:DebugFaultCount = 0
 $lblDebugStatus = New-Label $tD (T 'status_debugoff') 440 70 260
-$lblDebugStatus.ForeColor = [System.Drawing.Color]::Gray
+$lblDebugStatus.ForeColor = $script:ClrText2
 $lblDebugFaults = New-Label $tD (T 'lbl_debugfaults' 0) 700 70 230
 $rtfDebug = New-Object System.Windows.Forms.RichTextBox
 $rtfDebug.Location = New-Object System.Drawing.Point(10, 204); $rtfDebug.Size = New-Object System.Drawing.Size(920, 170)
@@ -940,6 +978,13 @@ $rtfDebug.BackColor = [System.Drawing.Color]::Black; $rtfDebug.ForeColor = [Syst
 $tD.Controls.Add($rtfDebug)
 function Append-DebugLine([string]$line) {
   if ([string]::IsNullOrWhiteSpace($line)) { return }
+  if ($line.StartsWith('VIVANT')) {
+    try { Update-Dash $line } catch {}
+    if ($chkHideVivant -and $chkHideVivant.Checked) {
+      if ($script:DebugLogFile) { try { [System.IO.File]::AppendAllText($script:DebugLogFile, '[' + (Get-Date).ToString('HH:mm:ss.fff') + '] ' + $line + "`r`n") } catch {} }
+      return
+    }
+  }
   $ts = (Get-Date).ToString('HH:mm:ss.fff')
   $isFault = ($line -match '^(ARRET|DEFAUT|MESURE ECHEC|HOME ECHEC|UARTTEST ECHEC)' -or $line -match 'REFUSE')
   $start = $rtfDebug.TextLength
@@ -949,14 +994,15 @@ function Append-DebugLine([string]$line) {
   $end = $rtfDebug.TextLength
   $rtfDebug.Select($start, $end - $start)
   $style = if ($isFault) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }
-  $rtfDebug.SelectionColor = if ($isFault) { [System.Drawing.Color]::Red } else { [System.Drawing.Color]::LightGray }
+  $rtfDebug.SelectionColor = if ($isFault) { $script:ClrMagenta } else { [System.Drawing.Color]::LightGray }
   $rtfDebug.SelectionFont = New-Object System.Drawing.Font('Consolas', 9, $style)
   $rtfDebug.Select($end, 0)
   $rtfDebug.ScrollToCaret()
   if ($isFault) {
     $script:DebugFaultCount++
     $lblDebugFaults.Text = (T 'lbl_debugfaults' $script:DebugFaultCount)
-    $lblDebugFaults.ForeColor = [System.Drawing.Color]::DarkRed
+    $lblDebugFaults.ForeColor = $script:ClrBad
+    if ($lblDashFault) { $lblDashFault.Text = (T 'dash_fault') -f $line; $lblDashFault.ForeColor = $script:ClrBad }
   }
 }
 $script:DebugTimer = New-Object System.Windows.Forms.Timer
@@ -974,13 +1020,14 @@ $script:DebugTimer.Add_Tick({
     Append-DebugLine $line
   }
 })
-$btnDebugConn = New-Btn $tD (T 'btn_debugconn') 10 100 220 30 {
+function Toggle-DebugConn {
+  $script:DashLast = $null
   if ($script:DebugActive) {
     $script:DebugTimer.Stop()
     $script:DebugActive = $false
     Close-SkrPort
     $btnDebugConn.Text = (T 'btn_debugconn')
-    $lblDebugStatus.Text = (T 'status_debugoff'); $lblDebugStatus.ForeColor = [System.Drawing.Color]::Gray
+    $lblDebugStatus.Text = (T 'status_debugoff'); $lblDebugStatus.ForeColor = $script:ClrText2
   } else {
     if ($script:CalActive) { Stop-EncCal }
     $portOverride = if ($script:cmbPortD.SelectedItem) { [string]$script:cmbPortD.SelectedItem } else { $null }
@@ -990,25 +1037,23 @@ $btnDebugConn = New-Btn $tD (T 'btn_debugconn') 10 100 220 30 {
     $script:DebugActive = $true
     $script:DebugTimer.Start()
     $btnDebugConn.Text = (T 'btn_debugdisc')
-    $lblDebugStatus.Text = (T 'status_debugon'); $lblDebugStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+    $lblDebugStatus.Text = (T 'status_debugon'); $lblDebugStatus.ForeColor = $script:ClrOk
     $script:DebugLogFile = Join-Path $script:OutDir ('journal_debug_' + (Get-Date).ToString('yyyyMMdd_HHmmss') + '.txt')
     Append-DebugLine (T 'log_debugstart')
     Append-DebugLine ('Journal : ' + $script:DebugLogFile)
   }
 }
-New-Btn $tD (T 'btn_debugclear') 240 100 150 30 { $rtfDebug.Clear(); $script:DebugFaultCount = 0; $lblDebugFaults.Text = (T 'lbl_debugfaults' 0); $lblDebugFaults.ForeColor = [System.Drawing.Color]::Gray } | Out-Null
-# Moniteur ESP32 : journal USB de l'ESP32 (liaison, charge des 2 coeurs, evenements SKR) dans sa propre fenetre
-New-Label $tD (T 'lbl_espport') 410 106 85 | Out-Null
-$script:cmbPortE = New-Object System.Windows.Forms.ComboBox
-$script:cmbPortE.Location = New-Object System.Drawing.Point(500, 103); $script:cmbPortE.Size = New-Object System.Drawing.Size(110, 22)
-$script:cmbPortE.DropDownStyle = 'DropDownList'; $tD.Controls.Add($script:cmbPortE)
-New-Btn $tD (T 'btn_espmonitor') 620 100 200 30 {
-  $pe = [string]$script:cmbPortE.SelectedItem
-  if (-not $pe) { [System.Windows.Forms.MessageBox]::Show((T 'msg_espport')) | Out-Null; return }
-  if ($script:SkrPort -and $script:SkrPort.IsOpen -and $script:SkrPort.PortName -eq $pe) { [System.Windows.Forms.MessageBox]::Show((T 'msg_espport_busy')) | Out-Null; return }
-  if (Resolve-Pio) { Start-Process cmd.exe -ArgumentList '/k', ('""{0}" device monitor -p {1} -b 115200"' -f $script:Pio, $pe) }
-} | Out-Null
-Refresh-PortCombo $script:cmbPortE
+$btnDebugConn = New-Btn $tD (T 'btn_debugconn') 10 100 220 30 { Toggle-DebugConn }
+$chkHideVivant = New-Chk $tD (T 'dbg_hidevivant') 640 104 175 $true
+$btnDebugExport = New-Btn $tD (T 'dbg_export') 820 100 110 30 {
+  $dlg = New-Object System.Windows.Forms.SaveFileDialog
+  $dlg.Filter = 'Texte (*.txt)|*.txt'; $dlg.FileName = 'journal_debug_' + (Get-Date).ToString('yyyyMMdd_HHmmss') + '.txt'
+  if (Test-Path $script:OutDir) { $dlg.InitialDirectory = $script:OutDir }
+  if ($dlg.ShowDialog() -eq 'OK') {
+    try { [System.IO.File]::WriteAllText($dlg.FileName, $rtfDebug.Text, [System.Text.Encoding]::UTF8); $lblStatus.Text = (T 'dbg_exported' $dlg.FileName); $lblStatus.ForeColor = $script:ClrOk } catch {}
+  }
+}
+New-Btn $tD (T 'btn_debugclear') 240 100 150 30 { $rtfDebug.Clear(); $script:DebugFaultCount = 0; $lblDebugFaults.Text = (T 'lbl_debugfaults' 0); $lblDebugFaults.ForeColor = $script:ClrText2 } | Out-Null
 New-Label $tD (T 'lbl_debugsend') 10 140 330 | Out-Null
 $txtDebugCmd = New-Object System.Windows.Forms.TextBox
 $txtDebugCmd.Location = New-Object System.Drawing.Point(345, 138); $txtDebugCmd.Size = New-Object System.Drawing.Size(220, 22)
@@ -1039,7 +1084,7 @@ function Fit-DebugConsole {
 $tD.Add_Resize({ Fit-DebugConsole })
 # Bouton Agrandir : cache la zone du bas (erreurs de compilation, journal, carte SD) et maximise la fenetre.
 $script:ConsoleBig = $false
-$script:BottomCtl = @($lblStatus, $lblErr, $lstErr, $btnRep, $txtLog, $lblSd, $cmbSd, $btnSdRefresh, $btnCopy, $btnSdOutdir, $btnSdSerial, $btnSdInstall, $btnSdEject)
+$script:BottomCtl = @($lblStatus, $lblErr, $lstErr, $btnRep, $txtLog, $lblSd, $cmbSd, $btnSdRefresh, $btnCopy, $btnSdOutdir, $btnSdInstall, $btnSdEject)
 function Set-ConsoleBig([bool]$big) {
   if ($big -eq $script:ConsoleBig) { return }
   if ($big) {
@@ -1059,10 +1104,11 @@ function Set-ConsoleBig([bool]$big) {
   Fit-DebugConsole
 }
 $btnDebugBig = New-Btn $tD (T 'btn_debugbig') 400 100 230 30 { Set-ConsoleBig (-not $script:ConsoleBig) }
-$tabs.Add_SelectedIndexChanged({ if ($tabs.SelectedTab -ne $tD) { Set-ConsoleBig $false } })
+$tabs.Add_SelectedIndexChanged({ if ($tabs.SelectedTab -ne $pgDiag -or $subDiag.SelectedTab -ne $tD) { Set-ConsoleBig $false } })
+$subDiag.Add_SelectedIndexChanged({ if ($subDiag.SelectedTab -ne $tD) { Set-ConsoleBig $false } })
 
 # ---------------- onglet Calibration codeurs (barres en temps reel + correction sens/sensibilite) ----------------
-$tC = New-Tab (T 'tab_encal')
+$tC = New-Tab (T 'tab_encal') $subMeca
 New-Label $tC (T 'sec_encal') 10 8 600 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 New-Label $tC (T 'lbl_encalhint') 10 28 1000 34 | Out-Null
 New-Label $tC (T 'lbl_measureport') 10 70 100 | Out-Null
@@ -1072,7 +1118,7 @@ $script:cmbPortC.DropDownStyle = 'DropDownList'
 $tC.Controls.Add($script:cmbPortC)
 New-Btn $tC (T 'btn_refreshport') 265 66 150 24 { Refresh-SkrPorts } | Out-Null
 $lblCalStatus = New-Label $tC (T 'status_encaloff') 640 70 390
-$lblCalStatus.ForeColor = [System.Drawing.Color]::Gray
+$lblCalStatus.ForeColor = $script:ClrText2
 $script:CalActive = $false
 $script:CalRxBuf = ''
 $script:CalZero = @(0, 0); $script:CalLast = @($null, $null); $script:CalLastDelta = @(0, 0)
@@ -1104,7 +1150,7 @@ function Update-Cal([int]$i, [int64]$count, [int]$sens, [int]$rev) {
   $fill.Size = New-Object System.Drawing.Size($w, 24)
   $arrow = if ($script:CalLastDelta[$i] -gt 0) { '->' } elseif ($script:CalLastDelta[$i] -lt 0) { '<-' } else { '.' }
   $script:CalVal[$i].Text = (T 'lbl_encalvalue' @($d, $arrow, $script:CalBack[$i], $sens, $rev))
-  $script:CalVal[$i].ForeColor = if ($script:CalBack[$i] -gt 0) { [System.Drawing.Color]::DarkOrange } else { [System.Drawing.Color]::Black }
+  $script:CalVal[$i].ForeColor = if ($script:CalBack[$i] -gt 0) { $script:ClrBusy } else { $script:ClrText }
 }
 
 $calApplyClick = {
@@ -1118,7 +1164,7 @@ $calApplyClick = {
   else { $cRevJ2.Checked = [bool]$rev; $nSensJ2.Value = $sens; $script:Cfg.revJ2 = $rev; $script:Cfg.sensJ2 = $sens }
   Save-Cfg
   Reset-CalPlayer $i
-  $lblCalStatus.Text = (T 'status_encalapplied' $n); $lblCalStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+  $lblCalStatus.Text = (T 'status_encalapplied' $n); $lblCalStatus.ForeColor = $script:ClrOk
 }
 $calZeroClick = { Reset-CalPlayer ([int]$this.Tag) }
 
@@ -1127,12 +1173,12 @@ for ($i = 0; $i -lt 2; $i++) {
   New-Label $tC (T 'lbl_encalplayer' ($i + 1)) 10 ($y + 4) 95 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
   $bar = New-Object System.Windows.Forms.Panel
   $bar.Location = New-Object System.Drawing.Point(110, $y); $bar.Size = New-Object System.Drawing.Size(420, 26)
-  $bar.BorderStyle = 'FixedSingle'; $bar.BackColor = [System.Drawing.Color]::Gainsboro
+  $bar.BorderStyle = 'FixedSingle'; $bar.BackColor = $script:ClrInput
   $mid = New-Object System.Windows.Forms.Panel
-  $mid.BackColor = [System.Drawing.Color]::DimGray; $mid.Size = New-Object System.Drawing.Size(2, 24)
+  $mid.BackColor = $script:ClrText2; $mid.Size = New-Object System.Drawing.Size(2, 24)
   $mid.Location = New-Object System.Drawing.Point(([int]($bar.ClientSize.Width / 2) - 1), 0)
   $fill = New-Object System.Windows.Forms.Panel
-  $fill.BackColor = [System.Drawing.Color]::SeaGreen; $fill.Size = New-Object System.Drawing.Size(0, 24)
+  $fill.BackColor = $script:ClrCyan; $fill.Size = New-Object System.Drawing.Size(0, 24)
   $bar.Controls.Add($mid); $bar.Controls.Add($fill); $mid.BringToFront()
   $tC.Controls.Add($bar)
   $script:CalBar[$i] = $bar; $script:CalFill[$i] = $fill
@@ -1152,7 +1198,7 @@ function Stop-EncCal {
   $script:CalActive = $false
   Close-SkrPort
   if ($btnCalConn) { $btnCalConn.Text = (T 'btn_encalstart') }
-  $lblCalStatus.Text = (T 'status_encaloff'); $lblCalStatus.ForeColor = [System.Drawing.Color]::Gray
+  $lblCalStatus.Text = (T 'status_encaloff'); $lblCalStatus.ForeColor = $script:ClrText2
 }
 function Start-EncCal {
   if ($script:DebugActive) { [System.Windows.Forms.MessageBox]::Show((T 'msg_encaldebug'), 'Smash Makers Studio') | Out-Null; return }
@@ -1166,7 +1212,7 @@ function Start-EncCal {
   $script:CalActive = $true
   $script:CalTimer.Start()
   $btnCalConn.Text = (T 'btn_encalstop')
-  $lblCalStatus.Text = (T 'status_encalon'); $lblCalStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+  $lblCalStatus.Text = (T 'status_encalon'); $lblCalStatus.ForeColor = $script:ClrOk
 }
 $script:CalTimer = New-Object System.Windows.Forms.Timer
 $script:CalTimer.Interval = 100
@@ -1187,7 +1233,7 @@ $script:CalTimer.Add_Tick({
       Update-Cal 0 $c1 $s1 $r1
       Update-Cal 1 $c2 $s2 $r2
     } elseif ($line -like '*PAUSE requise*' -or $line -like 'VALEUR INVALIDE*' -or $line -like 'ARRET*') {
-      $lblCalStatus.Text = $line; $lblCalStatus.ForeColor = [System.Drawing.Color]::DarkRed
+      $lblCalStatus.Text = $line; $lblCalStatus.ForeColor = $script:ClrBad
     }
   }
 })
@@ -1195,258 +1241,11 @@ $btnCalConn = New-Btn $tC (T 'btn_encalstart') 425 66 205 26 { if ($script:CalAc
 Refresh-PortCombo $script:cmbPortC
 $tC.AutoScrollMinSize = New-Object System.Drawing.Size(0, 310)
 
-# ---------------- onglet Test vitesse (firmware de test separe skr_speed, le jeu n'est pas modifie) ----------------
-$tV = New-Tab (T 'tab_speed')
-New-Label $tV (T 'sec_speedtest') 10 8 600 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-$lblSpeedWarn = New-Label $tV (T 'lbl_speedwarn') 10 28 1000 34
-$lblSpeedWarn.ForeColor = [System.Drawing.Color]::DarkRed
-New-Btn $tV (T 'btn_speedcompile') 10 66 300 30 { Start-Build $script:SkrDir 'skr_speed' 'TEST_vitesse' 'SKR' '' } | Out-Null
-New-Label $tV (T 'lbl_measureport') 330 73 100 | Out-Null
-$script:cmbPortV = New-Object System.Windows.Forms.ComboBox
-$script:cmbPortV.Location = New-Object System.Drawing.Point(435, 70); $script:cmbPortV.Size = New-Object System.Drawing.Size(140, 22)
-$script:cmbPortV.DropDownStyle = 'DropDownList'
-$tV.Controls.Add($script:cmbPortV)
-New-Btn $tV (T 'btn_refreshport') 585 69 150 24 { Refresh-SkrPorts } | Out-Null
-
-New-Label $tV (T 'lbl_speedaxis') 10 112 200 | Out-Null
-$cmbSpeedAxis = New-Object System.Windows.Forms.ComboBox
-$cmbSpeedAxis.Location = New-Object System.Drawing.Point(215, 109); $cmbSpeedAxis.Size = New-Object System.Drawing.Size(260, 22)
-$cmbSpeedAxis.DropDownStyle = 'DropDownList'
-foreach ($k in @('speed_axis_x', 'speed_axis_e0', 'speed_axis_y', 'speed_axis_z')) { [void]$cmbSpeedAxis.Items.Add((T $k)) }
-$cmbSpeedAxis.SelectedIndex = 2
-$tV.Controls.Add($cmbSpeedAxis)
-$script:SpeedAxisCodes = @('X', 'E0', 'Y', 'Z')
-
-New-Label $tV (T 'lbl_speedvel') 10 146 200 | Out-Null
-$nSpeedVel = New-Num $tV 215 144 1 80 1 30
-$lblSpeedVelConv = New-Label $tV '' 315 146 160
-New-Label $tV (T 'lbl_speedacc') 490 146 200 | Out-Null
-$nSpeedAcc = New-Num $tV 695 144 0.3 25 1 1
-$lblSpeedAccConv = New-Label $tV '' 795 146 230
-New-Label $tV (T 'lbl_speedstroke') 10 180 200 | Out-Null
-$nSpeedStroke = New-Num $tV 215 178 20 520 0 300
-New-Label $tV (T 'lbl_speedcycles') 490 180 200 | Out-Null
-$nSpeedCycles = New-Num $tV 695 178 1 50 0 5
-function Update-SpeedConv {
-  $lblSpeedVelConv.Text = (T 'lbl_speedconv' ([int][math]::Round([double]$nSpeedVel.Value * 800)))
-  $lblSpeedAccConv.Text = (T 'lbl_speedaccconv' ([int][math]::Round([double]$nSpeedAcc.Value * 80000)))
-}
-$nSpeedVel.Add_ValueChanged({ Update-SpeedConv }); $nSpeedAcc.Add_ValueChanged({ Update-SpeedConv }); Update-SpeedConv
-
-# Valeurs par defaut = celles du firmware du jeu, lues dans les sources (safe_playfield.h) et dans
-# les reglages du Studio (acceleration du jeu, courses des axes) : jamais de valeur recopiee a la main.
-$nSpeedAcc.DecimalPlaces = 2; $nSpeedAcc.Minimum = 0.25
-function Get-GameSpeedDefaults {
-  return @{ ballY = [double]$nBallY.Value; ballZ = [double]$nBallZ.Value; paddle = [double]$nPaddleSteps.Value
-            accel = $(if ($nAccel) { [double]$nAccel.Value } else { [double]$script:Cfg.accel }) }
-}
-function Set-SpeedDefaults {
-  $g = Get-GameSpeedDefaults
-  $code = $script:SpeedAxisCodes[$cmbSpeedAxis.SelectedIndex]
-  $steps = switch ($code) { 'Y' { $g.ballY } 'Z' { $g.ballZ } default { $g.paddle } }
-  $travelMm = switch ($code) { 'X' { [double]$script:Cfg.travelXmm } 'Y' { [double]$script:Cfg.travelYmm } 'Z' { [double]$script:Cfg.travelZmm } default { [double]$script:Cfg.travelE0mm } }
-  $maxStroke = [math]::Max(20, [math]::Floor($travelMm - 20))
-  $acc = [math]::Min([math]::Max($g.accel / 80000.0, [double]$nSpeedAcc.Minimum), [double]$nSpeedAcc.Maximum)
-  $vel = [math]::Min([math]::Max($steps / 800.0, [double]$nSpeedVel.Minimum), [double]$nSpeedVel.Maximum)
-  # Course : assez longue pour accelerer jusqu'a la vitesse du jeu puis freiner, sans depasser l'axe.
-  $rampMm = ($steps * $steps - 1000000.0) / (2.0 * $acc * 80000.0) / 80.0
-  $stroke = [math]::Min([math]::Max([math]::Round(2 * $rampMm + 50), 20), $maxStroke)
-  $nSpeedStroke.Maximum = $maxStroke
-  $nSpeedVel.Value = [decimal][math]::Round($vel, 1)
-  $nSpeedAcc.Value = [decimal][math]::Round($acc, 2)
-  $nSpeedStroke.Value = [decimal]$stroke
-  $lblSpeedDefaults.Text = (T 'lbl_speeddefaults' @((Fmt ([math]::Round($g.ballY / 800.0, 2))), (Fmt ([math]::Round($g.ballZ / 800.0, 2))), (Fmt ([math]::Round($g.paddle / 800.0, 2))), (Fmt ([math]::Round($g.accel / 80000.0, 2))), [int]$maxStroke))
-  Update-SpeedConv
-}
-$lblSpeedDefaults = New-Label $tV '' 10 306 1020 34
-$lblSpeedDefaults.ForeColor = [System.Drawing.Color]::DimGray
-New-Btn $tV (T 'btn_speeddefaults') 490 107 260 26 { Set-SpeedDefaults } | Out-Null
-$cmbSpeedAxis.Add_SelectedIndexChanged({ Set-SpeedDefaults })
-Set-SpeedDefaults
-
-$lblSpeedResult = New-Label $tV (T 'speed_idle') 220 222 810 40
-$lblSpeedResult.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
-$lblSpeedResult.ForeColor = [System.Drawing.Color]::Gray
-function Run-SpeedTest {
-  if ($script:CalActive) { Stop-EncCal }
-  if ($script:DebugActive) { [System.Windows.Forms.MessageBox]::Show((T 'msg_encaldebug'), 'Smash Makers Studio') | Out-Null; return }
-  $portOverride = if ($script:cmbPortV.SelectedItem) { [string]$script:cmbPortV.SelectedItem } else { $null }
-  $sp = Open-SkrPort $portOverride
-  if (-not $sp) { return }
-  $axis = $script:SpeedAxisCodes[$cmbSpeedAxis.SelectedIndex]
-  $vel = [int][math]::Round([double]$nSpeedVel.Value * 800)
-  $acc = [int][math]::Round([double]$nSpeedAcc.Value * 80000)
-  # Comme en jeu : pilote en 1/8 (une impulsion = 2 pas 1/16) et hacheur SpreadCycle.
-  $cmd = 'VT {0} {1} {2} {3} {4} 8 1' -f $axis, $vel, $acc, [int]$nSpeedStroke.Value, [int]$nSpeedCycles.Value
-  Set-Busy $true
-  $lblSpeedResult.Text = (T 'speed_running'); $lblSpeedResult.ForeColor = [System.Drawing.Color]::DarkOrange
-  $txtLog.Clear(); $txtLog.AppendText('> ' + $cmd + "`r`n")
-  try { $sp.DiscardInBuffer(); $sp.WriteLine($cmd) } catch { Set-Busy $false; $lblSpeedResult.Text = (T 'speed_fail'); $lblSpeedResult.ForeColor = [System.Drawing.Color]::DarkRed; return }
-  $deadline = (Get-Date).AddMinutes(15)
-  $final = $null; $near = $null
-  while ((Get-Date) -lt $deadline) {
-    [System.Windows.Forms.Application]::DoEvents()
-    $line = $null
-    try { $line = $sp.ReadLine() } catch [System.TimeoutException] { continue } catch { break }
-    if ([string]::IsNullOrEmpty($line)) { continue }
-    $line = $line.TrimEnd("`r")
-    $txtLog.AppendText($line + "`r`n")
-    if ($line -like 'VT RESULTAT*') { $final = $line; continue }
-    if ($line -like 'VT ECART_PROCHE=*') { $near = $line; continue }
-    if ($final -and $line -like 'VT NOTE*') { break }
-    if ($line -like 'VT ECHEC*' -or $line -like 'ARRET*' -or $line -like '*REFUSE*' -or $line -like 'COMMANDE INVALIDE*') { break }
-  }
-  Set-Busy $false
-  Close-SkrPort
-  if ($final -and ($final -match 'ATTEINT_PAS_S=(\d+).*PAS_PERDUS=(-?\d+)')) {
-    $reached = [int]$Matches[1]; $lost = [int]$Matches[2]
-    # Verdict sur l'ecart au contact de reference le plus proche (le contact de butee a deux positions possibles).
-    if ($near -and ($near -match 'ECART_PROCHE=(-?\d+)')) { $lost = [int]$Matches[1] }
-    # Un decrochage perd au moins 4 pas entiers = 64 micro-pas ; en dessous = dispersion du contact StallGuard.
-    $ok = [math]::Abs($lost) -lt 64
-    $verdict = if ($ok) { (T 'speed_ok') } else { (T 'speed_lost') }
-    $lblSpeedResult.Text = (T 'speed_result' @((Fmt ($reached / 800.0)), $reached, $lost, (Fmt ($lost / 80.0)), $verdict))
-    $lblSpeedResult.ForeColor = if ($ok) { [System.Drawing.Color]::DarkGreen } else { [System.Drawing.Color]::DarkRed }
-  } else {
-    $lblSpeedResult.Text = (T 'speed_fail'); $lblSpeedResult.ForeColor = [System.Drawing.Color]::DarkRed
-  }
-}
-New-Btn $tV (T 'btn_speedrun') 10 220 200 32 { Run-SpeedTest } | Out-Null
-function Apply-SpeedToGame {
-  $code = $script:SpeedAxisCodes[$cmbSpeedAxis.SelectedIndex]
-  $steps = [int][math]::Round([double]$nSpeedVel.Value * 800)
-  $limit = 50000  # 1/8 en jeu, comptage direct (interruption moteurs a 26 kHz, plafond firmware 51000)
-  if ($steps -gt $limit) { [System.Windows.Forms.MessageBox]::Show((T 'msg_speedtoohigh' $steps), 'Smash Makers Studio') | Out-Null; return }
-  $axisName = $cmbSpeedAxis.SelectedItem
-  $r = [System.Windows.Forms.MessageBox]::Show((T 'msg_speedapplyq' @($steps, (Fmt ($steps / 800.0)), $axisName)), 'Smash Makers Studio', 'YesNo', 'Question')
-  if ($r -ne 'Yes') { return }
-  switch ($code) { 'Y' { $nBallY.Value = $steps } 'Z' { $nBallZ.Value = $steps } default { $nPaddleSteps.Value = $steps } }
-  Read-UiToCfg
-  $lblSpeedResult.Text = (T 'msg_speedapplied' @($steps, $axisName)); $lblSpeedResult.ForeColor = [System.Drawing.Color]::DarkGreen
-  Set-SpeedDefaults
-}
-New-Btn $tV (T 'btn_speedapply') 760 107 260 26 { Apply-SpeedToGame } | Out-Null
-New-Label $tV (T 'lbl_speedhint') 10 268 1020 34 | Out-Null
-Refresh-PortCombo $script:cmbPortV
-$tV.AutoScrollMinSize = New-Object System.Drawing.Size(0, 345)
-# ---------------- onglet Test rebonds arrondis (firmware de test separe skr_rebond, le jeu n'est pas modifie) ----------------
-# Principe de Mark Polak (table Atari) : Y et Z suivent chacun leur propre rampe, aucun demi-tour instantane.
-# Saisie en cm/s et m/s2 ; le firmware recoit des pas 1/16 (80 pas/mm).
-$tB = New-Tab (T 'tab_bounce')
-New-Label $tB (T 'sec_bounce') 10 8 700 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
-$lblBounceWarn = New-Label $tB (T 'lbl_bouncewarn') 10 28 1000 34
-$lblBounceWarn.ForeColor = [System.Drawing.Color]::DarkRed
-New-Btn $tB (T 'btn_bouncecompile') 10 66 300 30 { Start-Build $script:SkrDir 'skr_rebond' 'TEST_rebond' 'SKR' '' } | Out-Null
-New-Label $tB (T 'lbl_measureport') 330 73 100 | Out-Null
-$script:cmbPortB = New-Object System.Windows.Forms.ComboBox
-$script:cmbPortB.Location = New-Object System.Drawing.Point(435, 70); $script:cmbPortB.Size = New-Object System.Drawing.Size(140, 22)
-$script:cmbPortB.DropDownStyle = 'DropDownList'
-$tB.Controls.Add($script:cmbPortB)
-New-Btn $tB (T 'btn_refreshport') 585 69 150 24 { Refresh-SkrPorts } | Out-Null
-
-New-Label $tB (T 'lbl_bouncevy') 10 112 200 | Out-Null
-$nBounceVy = New-Num $tB 215 110 1.25 62.5 2 50
-New-Label $tB (T 'lbl_bouncevz') 490 112 200 | Out-Null
-$nBounceVz = New-Num $tB 695 110 1.25 62.5 2 50
-New-Label $tB (T 'lbl_bounceay') 10 146 200 | Out-Null
-$nBounceAy = New-Num $tB 215 144 0.25 25 2 1.5
-New-Label $tB (T 'lbl_bounceaz') 490 146 200 | Out-Null
-$nBounceAz = New-Num $tB 695 144 0.25 25 2 1.5
-New-Label $tB (T 'lbl_bouncecy') 10 180 200 | Out-Null
-$nBounceCy = New-Num $tB 215 178 50 2000 0 450
-New-Label $tB (T 'lbl_bouncecz') 490 180 200 | Out-Null
-$nBounceCz = New-Num $tB 695 178 50 2000 0 350
-New-Label $tB (T 'lbl_bouncemay') 10 214 200 | Out-Null
-$nBounceMaY = New-Num $tB 215 212 200 2000 0 1200
-New-Label $tB (T 'lbl_bouncemaz') 490 214 200 | Out-Null
-$nBounceMaZ = New-Num $tB 695 212 200 2000 0 2000
-New-Label $tB (T 'lbl_bouncesec') 10 248 200 | Out-Null
-$nBounceSec = New-Num $tB 215 246 5 300 0 30
-$lblBounceRound = New-Label $tB '' 10 280 1020 22
-$lblBounceRes = New-Label $tB '' 220 318 810 44
-$lblBounceRes.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold); $lblBounceRes.ForeColor = [System.Drawing.Color]::Gray
-$lblBounceRes.Text = (T 'speed_idle')
-
-# Course max : la balle reste a 45 mm des butees de chaque cote (marge de securite du firmware).
-function Update-BounceLimits {
-  $maxY = [math]::Max(50, [math]::Floor(2 * ([math]::Floor([double]$script:Cfg.travelYmm * 80 / 2) - 3600) / 80))
-  $maxZ = [math]::Max(50, [math]::Floor(2 * ([math]::Floor([double]$script:Cfg.travelZmm * 80 / 2) - 3600) / 80))
-  $nBounceCy.Maximum = $maxY; $nBounceCz.Maximum = $maxZ
-}
-# Arrondi de chaque rebond : distance de freinage v^2/(2a) et duree du demi-tour 2v/a.
-function Update-BounceRound {
-  $vy = [double]$nBounceVy.Value / 100; $vz = [double]$nBounceVz.Value / 100
-  $ay = [double]$nBounceAy.Value; $az = [double]$nBounceAz.Value
-  $dy = 1000 * $vy * $vy / (2 * $ay); $dz = 1000 * $vz * $vz / (2 * $az)
-  $ty = 2000 * $vy / $ay; $tz = 2000 * $vz / $az
-  $lblBounceRound.Text = (T 'lbl_bounceround' @((Fmt ([math]::Round($dy, 1))), [int][math]::Round($ty), (Fmt ([math]::Round($dz, 1))), [int][math]::Round($tz)))
-}
-# Valeurs de depart = vitesses et courants du jeu (onglet Reglages SKR).
-function Set-BounceDefaults {
-  Update-BounceLimits
-  $nBounceVy.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallY.Value / 800.0, 2), 1.25), 62.5)
-  $nBounceVz.Value = [decimal][math]::Min([math]::Max([math]::Round([double]$nBallZ.Value / 800.0, 2), 1.25), 62.5)
-  $nBounceMaY.Value = [decimal][math]::Min([math]::Max([double]$nYCurrent.Value, 200), 2000)
-  $nBounceMaZ.Value = [decimal][math]::Min([math]::Max([double]$nZCurrent.Value, 200), 2000)
-  if ([double]$nBounceCy.Value -gt [double]$nBounceCy.Maximum) { $nBounceCy.Value = $nBounceCy.Maximum }
-  if ([double]$nBounceCz.Value -gt [double]$nBounceCz.Maximum) { $nBounceCz.Value = $nBounceCz.Maximum }
-  Update-BounceRound
-}
-foreach ($n in @($nBounceVy, $nBounceVz, $nBounceAy, $nBounceAz)) { $n.Add_ValueChanged({ Update-BounceRound }) }
-$tabs.Add_SelectedIndexChanged({ if ($tabs.SelectedTab -eq $tB) { Set-BounceDefaults } })
-Set-BounceDefaults
-
-function Run-BounceTest {
-  if ($script:CalActive) { Stop-EncCal }
-  if ($script:DebugActive) { [System.Windows.Forms.MessageBox]::Show((T 'msg_encaldebug'), 'Smash Makers Studio') | Out-Null; return }
-  $portOverride = if ($script:cmbPortB.SelectedItem) { [string]$script:cmbPortB.SelectedItem } else { $null }
-  $sp = Open-SkrPort $portOverride
-  if (-not $sp) { return }
-  $vy = [int][math]::Round([double]$nBounceVy.Value * 800); $vz = [int][math]::Round([double]$nBounceVz.Value * 800)
-  $ay = [int][math]::Round([double]$nBounceAy.Value * 80000); $az = [int][math]::Round([double]$nBounceAz.Value * 80000)
-  $cmd = 'VR {0} {1} {2} {3} {4} {5} {6} {7} {8}' -f $vy, $vz, $ay, $az, [int]$nBounceCy.Value, [int]$nBounceCz.Value, [int]$nBounceSec.Value, [int]$nBounceMaY.Value, [int]$nBounceMaZ.Value
-  Set-Busy $true
-  $txtLog.Clear()
-  $lblBounceRes.Text = (T 'bounce_running'); $lblBounceRes.ForeColor = [System.Drawing.Color]::DarkOrange
-  [System.Windows.Forms.Application]::DoEvents()
-  $txtLog.AppendText('> ' + $cmd + "`r`n")
-  $final = $null; $stopped = $false
-  try { $sp.DiscardInBuffer(); $sp.WriteLine($cmd) } catch { $stopped = $true }
-  $deadline = (Get-Date).AddMinutes(20)
-  while (-not $stopped -and (Get-Date) -lt $deadline) {
-    [System.Windows.Forms.Application]::DoEvents()
-    $line = $null
-    try { $line = $sp.ReadLine() } catch [System.TimeoutException] { continue } catch { $stopped = $true; break }
-    if ([string]::IsNullOrEmpty($line)) { continue }
-    $line = $line.TrimEnd("`r")
-    $txtLog.AppendText($line + "`r`n")
-    if ($line -like 'VR RESULTAT*') { $final = $line; break }
-    if ($line -like 'ARRET*') { $stopped = $true; break }
-    if ($line -like 'VR ECHEC*' -or $line -like '*REFUSE*' -or $line -like 'COMMANDE INVALIDE*') { break }
-  }
-  if ($final -and ($final -match 'REBONDS_Y=(\d+) REBONDS_Z=(\d+).*Y_ECART_PROCHE=(-?\d+) Z_ECART_PROCHE=(-?\d+)')) {
-    $by = $Matches[1]; $bz = $Matches[2]; $ly = [int]$Matches[3]; $lz = [int]$Matches[4]
-    $ok = ([math]::Abs($ly) -lt 64) -and ([math]::Abs($lz) -lt 64)
-    $verdict = if ($ok) { (T 'speed_ok') } else { (T 'speed_lost') }
-    $lblBounceRes.Text = (T 'bounce_result' @($ly, (Fmt ($ly / 80.0)), $lz, (Fmt ($lz / 80.0)), $by, $bz, $verdict))
-    $lblBounceRes.ForeColor = if ($ok) { [System.Drawing.Color]::DarkGreen } else { [System.Drawing.Color]::DarkRed }
-  } else {
-    $lblBounceRes.Text = if ($stopped) { (T 'mstep_stopped') } else { (T 'speed_fail') }
-    $lblBounceRes.ForeColor = [System.Drawing.Color]::DarkRed
-  }
-  Set-Busy $false
-  Close-SkrPort
-}
-New-Btn $tB (T 'btn_bouncerun') 10 318 200 32 { Run-BounceTest } | Out-Null
-New-Label $tB (T 'lbl_bouncehint') 10 372 1020 70 | Out-Null
-Refresh-PortCombo $script:cmbPortB
-$tB.AutoScrollMinSize = New-Object System.Drawing.Size(0, 450)
-
 # ---------------- onglet Test course (firmware du jeu, commande MEASURE : butee MIN puis butee MAX par axe) ----------------
-$tM = New-Tab (T 'tab_travel')
+$tM = New-Tab (T 'tab_travel') $subMeca
 New-Label $tM (T 'sec_travel') 10 8 700 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 $lblTravelWarn = New-Label $tM (T 'lbl_travelwarn') 10 28 1000 34
-$lblTravelWarn.ForeColor = [System.Drawing.Color]::DarkRed
+$lblTravelWarn.ForeColor = $script:ClrBad
 New-Label $tM (T 'lbl_measureport') 10 73 100 | Out-Null
 $script:cmbPortM = New-Object System.Windows.Forms.ComboBox
 $script:cmbPortM.Location = New-Object System.Drawing.Point(115, 70); $script:cmbPortM.Size = New-Object System.Drawing.Size(140, 22)
@@ -1473,9 +1272,9 @@ function Run-TravelMeasure($a) {
   $sp = Open-SkrPort $portOverride
   if (-not $sp) { return $false }
   Set-Busy $true
-  $a.res.Text = (T 'travel_running'); $a.res.ForeColor = [System.Drawing.Color]::DarkOrange
+  $a.res.Text = (T 'travel_running'); $a.res.ForeColor = $script:ClrBusy
   $txtLog.AppendText('> PAUSE' + "`r`n> MEASURE " + $a.code + "`r`n")
-  try { $sp.DiscardInBuffer(); $sp.WriteLine('PAUSE'); Start-Sleep -Milliseconds 400; $sp.WriteLine('MEASURE ' + $a.code) } catch { Set-Busy $false; $a.res.Text = (T 'travel_fail'); $a.res.ForeColor = [System.Drawing.Color]::DarkRed; return $false }
+  try { $sp.DiscardInBuffer(); $sp.WriteLine('PAUSE'); Start-Sleep -Milliseconds 400; $sp.WriteLine('MEASURE ' + $a.code) } catch { Set-Busy $false; $a.res.Text = (T 'travel_fail'); $a.res.ForeColor = $script:ClrBad; return $false }
   $deadline = (Get-Date).AddMinutes(4)
   $steps = $null; $ok = $false
   while ((Get-Date) -lt $deadline) {
@@ -1495,11 +1294,11 @@ function Run-TravelMeasure($a) {
     $script:TravelRes[$a.code] = $steps
     $diff = $steps / 80.0 - [double]$a.field.Value
     $a.res.Text = (T 'travel_result' @($steps, (Fmt ([math]::Round($steps / 80.0, 2))), (Fmt ([math]::Round($diff, 2)))))
-    $a.res.ForeColor = [System.Drawing.Color]::DarkGreen
+    $a.res.ForeColor = $script:ClrOk
     $a.apply.Enabled = $true
     return $true
   }
-  $a.res.Text = (T 'travel_fail'); $a.res.ForeColor = [System.Drawing.Color]::DarkRed
+  $a.res.Text = (T 'travel_fail'); $a.res.ForeColor = $script:ClrBad
   return $false
 }
 function Get-TravelAxis([string]$code) { foreach ($x in $script:TravelAxes) { if ($x.code -eq $code) { return $x } }; return $null }
@@ -1510,7 +1309,7 @@ function Apply-Travel($a) {
   $a.field.Value = [decimal]$mm
   Read-UiToCfg
   Update-TravelNow
-  $a.res.Text = (T 'travel_applied' @((Fmt $mm), $steps)); $a.res.ForeColor = [System.Drawing.Color]::DarkGreen
+  $a.res.Text = (T 'travel_applied' @((Fmt $mm), $steps)); $a.res.ForeColor = $script:ClrOk
 }
 $ty = 136
 foreach ($a in $script:TravelAxes) {
@@ -1518,7 +1317,7 @@ foreach ($a in $script:TravelAxes) {
   $a.now = New-Label $tM '' 215 ($ty + 4) 180
   $a.run = New-Btn $tM (T 'btn_travelrun') 400 $ty 110 26 { [void](Run-TravelMeasure (Get-TravelAxis $this.Tag)) }
   $a.res = New-Label $tM (T 'speed_idle') 520 ($ty + 4) 330
-  $a.res.ForeColor = [System.Drawing.Color]::Gray
+  $a.res.ForeColor = $script:ClrText2
   $a.apply = New-Btn $tM (T 'btn_travelapply') 860 $ty 160 26 { Apply-Travel (Get-TravelAxis $this.Tag) }
   $a.run.Tag = $a.code; $a.apply.Tag = $a.code
   $a.apply.Enabled = $false
@@ -1536,12 +1335,12 @@ New-Label $tM (T 'sec_place') 10 $py 900 | ForEach-Object { $_.Font = New-Object
 New-Label $tM (T 'lbl_placehint') 10 ($py + 22) 1010 52 | Out-Null
 $script:PlacePort = $null
 $lblPlaceStatus = New-Label $tM (T 'place_idle') 10 ($py + 82) 1010 20
-$lblPlaceStatus.ForeColor = [System.Drawing.Color]::Gray
+$lblPlaceStatus.ForeColor = $script:ClrText2
 function Send-PlaceCmd([string]$cmd) {
   $sp = $script:PlacePort
-  if (-not $sp -or -not $sp.IsOpen) { $lblPlaceStatus.Text = (T 'place_notconnected'); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkRed; return }
+  if (-not $sp -or -not $sp.IsOpen) { $lblPlaceStatus.Text = (T 'place_notconnected'); $lblPlaceStatus.ForeColor = $script:ClrBad; return }
   $txtLog.AppendText('> ' + $cmd + "`r`n")
-  try { $sp.DiscardInBuffer(); $sp.WriteLine($cmd) } catch { $lblPlaceStatus.Text = (T 'place_fail'); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkRed; return }
+  try { $sp.DiscardInBuffer(); $sp.WriteLine($cmd) } catch { $lblPlaceStatus.Text = (T 'place_fail'); $lblPlaceStatus.ForeColor = $script:ClrBad; return }
   $deadline = (Get-Date).AddMilliseconds(800)
   while ((Get-Date) -lt $deadline) {
     [System.Windows.Forms.Application]::DoEvents()
@@ -1549,13 +1348,13 @@ function Send-PlaceCmd([string]$cmd) {
     try { $line = $sp.ReadLine() } catch [System.TimeoutException] { continue } catch { break }
     if ([string]::IsNullOrEmpty($line)) { continue }
     $line = $line.TrimEnd("`r"); $txtLog.AppendText($line + "`r`n")
-    if ($line -like 'PLACEMENT SERVICE=*') { $lblPlaceStatus.Text = $line; $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkGreen; return }
-    if ($line -like 'PLACEMENT ECHEC*') { $lblPlaceStatus.Text = $line; $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkRed; return }
+    if ($line -like 'PLACEMENT SERVICE=*') { $lblPlaceStatus.Text = $line; $lblPlaceStatus.ForeColor = $script:ClrOk; return }
+    if ($line -like 'PLACEMENT ECHEC*') { $lblPlaceStatus.Text = $line; $lblPlaceStatus.ForeColor = $script:ClrBad; return }
   }
-  $lblPlaceStatus.Text = (T 'place_noreply'); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkOrange
+  $lblPlaceStatus.Text = (T 'place_noreply'); $lblPlaceStatus.ForeColor = $script:ClrBusy
 }
 function Connect-Place {
-  if ($script:PlacePort -and $script:PlacePort.IsOpen) { Close-SkrPort; $script:PlacePort = $null; $btnPlaceConn.Text = (T 'btn_placeconnect'); $lblPlaceStatus.Text = (T 'place_idle'); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::Gray; return }
+  if ($script:PlacePort -and $script:PlacePort.IsOpen) { Close-SkrPort; $script:PlacePort = $null; $btnPlaceConn.Text = (T 'btn_placeconnect'); $lblPlaceStatus.Text = (T 'place_idle'); $lblPlaceStatus.ForeColor = $script:ClrText2; return }
   if ($script:CalActive) { Stop-EncCal }
   if ($script:DebugActive) { [System.Windows.Forms.MessageBox]::Show((T 'msg_encaldebug'), 'Smash Makers Studio') | Out-Null; return }
   $portOverride = if ($script:cmbPortM.SelectedItem) { [string]$script:cmbPortM.SelectedItem } else { $null }
@@ -1582,13 +1381,13 @@ $nPlaceJ2.Add_ValueChanged({ if ($script:PlacePort) { Send-PlaceCmd ('RECUL J2 {
 New-Btn $tM (T 'btn_placesave') 10 ($py + 186) 300 30 {
   $nRebJ1.Value = $nPlaceJ1.Value; $nRebJ2.Value = $nPlaceJ2.Value
   Read-UiToCfg
-  $lblPlaceStatus.Text = (T 'place_saved' @((Fmt ([double]$nPlaceJ1.Value)), (Fmt ([double]$nPlaceJ2.Value)))); $lblPlaceStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+  $lblPlaceStatus.Text = (T 'place_saved' @((Fmt ([double]$nPlaceJ1.Value)), (Fmt ([double]$nPlaceJ2.Value)))); $lblPlaceStatus.ForeColor = $script:ClrOk
 } | Out-Null
 $tM.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($py + 240))
 
 
 # ---------------- onglet Plan du terrain (calcul seul, aucune commande envoyee a la carte) ----------------
-$tP = New-Tab (T 'tab_plan')
+$tP = New-Tab (T 'tab_plan') $subMeca
 New-Label $tP (T 'sec_plan') 10 8 900 | ForEach-Object { $_.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold) }
 New-Label $tP (T 'lbl_plannote') 10 28 1000 34 | Out-Null
 New-Label $tP (T 'lbl_planball') 10 72 330 | Out-Null
@@ -1720,7 +1519,8 @@ $tP.AutoScrollMinSize = New-Object System.Drawing.Size(1010, 740)
 $tP.Add_Enter({ Update-Plan })
 
 # ---------------- onglet Jeu final ----------------
-$tF = New-Tab (T 'tab_final')
+$tF = New-Tab (T 'tab_final') $subDiag
+$subDiag.TabPages.Remove($tF); $subDiag.TabPages.Insert(0, $tF); $subDiag.SelectedIndex = 0
 $btnJeu = New-Btn $tF (T 'btn_jeu') 10 10 320 40 { Start-Build $script:SkrDir 'skr_smash' 'JEU_SKR' 'SKR' '' }
 New-Label $tF (T 'lbl_jeu') 340 22 600 | Out-Null
 function Get-EspEnv { if ($cEspSd.Checked) { 'waveshare_game_sd' } else { 'waveshare_game' } }
@@ -1744,10 +1544,136 @@ $cmbFilmGame.SelectedIndex = [math]::Min([math]::Max([int]$script:Cfg.filmGame, 
 $cmbFilmGame.Add_SelectedIndexChanged({ $script:Cfg.filmGame = $cmbFilmGame.SelectedIndex; Save-Cfg })
 $tF.Controls.Add($cmbFilmGame)
 New-Label $tF (T 'lbl_filmgamenote') 440 274 520 40 | Out-Null
-# bouton enregistrer dans l'onglet reglages
-New-Btn $tR (T 'btn_save') 700 6 200 26 { Read-UiToCfg; $lblStatus.Text = (T 'status_saved'); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen } | Out-Null
-New-Btn $tS (T 'btn_save2') 10 130 160 28 { Read-UiToCfg; $lblStatus.Text = (T 'status_saved'); $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen } | Out-Null
+# ---------------- onglet Tableau de bord (ligne VIVANT de la SKR toutes les 2 s, commandes rapides) ----------------
+# Lisible pour un daltonien : chaque etat est ecrit en toutes lettres avec un symbole, jamais par la couleur seule.
+$pgDash.AutoScroll = $true
+function New-Card($x, $y, $w, $h, $title) {
+  $p = New-Object System.Windows.Forms.Panel
+  $p.Location = New-Object System.Drawing.Point($x, $y); $p.Size = New-Object System.Drawing.Size($w, $h)
+  $p.BackColor = $script:ClrCard; $pgDash.Controls.Add($p)
+  if ($title) { $l = New-Label $p $title 10 6 ($w - 20) 18; $l.ForeColor = $script:ClrText2 }
+  $p
+}
+# Port de la SKR detecte tout seul (USB STMicroelectronics VID 0483) ; sinon le port choisi dans Mode debug.
+function Find-SkrPort {
+  try {
+    foreach ($d in (Get-CimInstance -ClassName Win32_PnPEntity -Filter "Name LIKE '%(COM%'" -ErrorAction Stop)) {
+      if ([string]$d.PNPDeviceID -match 'VID_0483' -and [string]$d.Name -match '\((COM\d+)\)') { return $Matches[1] }
+    }
+  } catch {}
+  return $null
+}
+$script:DashAuto = $false
+$script:DashLast = $null
+$cDashConn = New-Card 10 8 920 44 ''
+$lblDashPort = New-Label $cDashConn ((T 'dash_port') -f (T 'dash_noport')) 12 12 330 22
+$lblDashPort.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
+$lblDashConn = New-Label $cDashConn (T 'dash_off') 350 14 400
+$btnDashConn = New-Btn $cDashConn (T 'dash_connect') 760 7 150 30 { Dash-Connect }
+function Dash-Connect {
+  if ($script:DebugActive) { Toggle-DebugConn; Update-DashConn; return }
+  Refresh-SkrPorts
+  $auto = Find-SkrPort
+  $script:DashAuto = $false
+  if ($auto -and $script:cmbPortD.Items.Contains($auto)) { $script:cmbPortD.SelectedItem = $auto; $script:DashAuto = $true }
+  Toggle-DebugConn
+  Update-DashConn
+}
+function Update-DashConn {
+  if ($script:DebugActive -and $script:SkrPort -and $script:SkrPort.IsOpen) {
+    $pn = $script:SkrPort.PortName
+    if ($script:DashAuto) { $pn = (T 'dash_portauto') -f $pn }
+    $lblDashPort.Text = (T 'dash_port') -f $pn
+    $btnDashConn.Text = (T 'dash_disconnect')
+    if ($script:DashLast -and ((Get-Date) - $script:DashLast).TotalSeconds -lt 5) { $lblDashConn.Text = (T 'dash_on'); $lblDashConn.ForeColor = $script:ClrOk }
+    elseif ($script:DashLast) { $lblDashConn.Text = (T 'dash_stale'); $lblDashConn.ForeColor = $script:ClrBad }
+    else { $lblDashConn.Text = (T 'dash_wait'); $lblDashConn.ForeColor = $script:ClrBusy }
+  } else {
+    $lblDashPort.Text = (T 'dash_port') -f (T 'dash_noport')
+    $btnDashConn.Text = (T 'dash_connect')
+    $lblDashConn.Text = (T 'dash_off'); $lblDashConn.ForeColor = $script:ClrText2
+  }
+}
+function Send-DashCmd([string]$cmd) {
+  if (-not $script:DebugActive -or -not $script:SkrPort -or -not $script:SkrPort.IsOpen) {
+    [System.Windows.Forms.MessageBox]::Show((T 'msg_debugnotconnected'), 'Smash Makers Studio') | Out-Null; return
+  }
+  try { $script:SkrPort.WriteLine($cmd); Append-DebugLine ('> ' + $cmd) } catch {}
+}
+# Commandes : HOME, ARM, PAUSE, REPRISE (RESUME) et STOP (rouge, ecrit en gras, toujours actif)
+$cDashAct = New-Card 10 58 920 48 ''
+$xd = 10
+foreach ($dc in @(@('dash_home', 'HOME'), @('dash_arm', 'ARM'), @('dash_pause', 'PAUSE'), @('dash_resume', 'RESUME'))) {
+  $bd = New-Btn $cDashAct (T $dc[0]) $xd 8 165 32 { Send-DashCmd ([string]$this.Tag) }
+  $bd.Tag = $dc[1]; $xd += 175
+}
+$btnDashStop = New-Btn $cDashAct (T 'dash_stop') 720 6 190 36 { Send-DashCmd 'STOP' }
+[void]$script:Btns.Remove($btnDashStop)
+$btnDashStop.FlatStyle = 'Flat'; $btnDashStop.BackColor = $script:ClrStop; $btnDashStop.ForeColor = [System.Drawing.Color]::White
+$btnDashStop.FlatAppearance.BorderColor = [System.Drawing.Color]::White; $btnDashStop.FlatAppearance.BorderSize = 2
+$btnDashStop.Font = New-Object System.Drawing.Font('Segoe UI', 11, [System.Drawing.FontStyle]::Bold)
+# Etat des 2 cartes
+$cDashSkr = New-Card 10 112 450 72 (T 'dash_skr')
+$lblDashSkr = New-Label $cDashSkr (T 'dash_off') 10 26 430 42
+$cDashEsp = New-Card 470 112 460 72 (T 'dash_esp')
+$lblDashEsp = New-Label $cDashEsp (T 'dash_off') 10 26 440 42
+# Score en direct + dernier defaut
+$cDashScore = New-Card 10 190 450 112 (T 'dash_score')
+$lblDashScore = New-Label $cDashScore ('J1   -   J2') 10 26 430 46
+$lblDashScore.Font = New-Object System.Drawing.Font('Segoe UI', 22, [System.Drawing.FontStyle]::Bold); $lblDashScore.TextAlign = 'MiddleCenter'
+$lblDashFault = New-Label $cDashScore (T 'dash_nofault') 10 82 430 22
+# Jauges : barre + valeur ecrite ; a partir de 80 % la valeur porte aussi le symbole d'alerte
+$cDashG = New-Card 470 190 460 112 (T 'dash_gauges')
+function New-Gauge($y, $name) {
+  New-Label $cDashG $name 10 $y 80 18 | Out-Null
+  $bgp = New-Object System.Windows.Forms.Panel
+  $bgp.Location = New-Object System.Drawing.Point(95, ($y + 4)); $bgp.Size = New-Object System.Drawing.Size(260, 10); $bgp.BackColor = $script:ClrInput
+  $cDashG.Controls.Add($bgp)
+  $fill = New-Object System.Windows.Forms.Panel
+  $fill.Location = New-Object System.Drawing.Point(0, 0); $fill.Size = New-Object System.Drawing.Size(0, 10); $fill.BackColor = $script:ClrCyan
+  $bgp.Controls.Add($fill)
+  $val = New-Label $cDashG '-' 365 $y 85 18
+  @{ fill = $fill; val = $val }
+}
+$script:GIsr = New-Gauge 26 'ISR_CPU'
+$script:GC0 = New-Gauge 46 'ESP C0'
+$script:GC1 = New-Gauge 66 'ESP C1'
+$lblDashLink = New-Label $cDashG '' 10 88 440 18
+function Set-Gauge($g, $txt) {
+  $v = 0
+  if (-not [int]::TryParse(([string]$txt).Trim('%'), [ref]$v)) { $g.fill.Width = 0; $g.val.Text = '-'; return }
+  $p = [math]::Min([math]::Max($v, 0), 100)
+  $g.fill.Width = [int](260 * $p / 100)
+  if ($p -ge 80) { $g.fill.BackColor = $script:ClrMagenta; $g.val.Text = "$v % " + [char]0x26A0 } else { $g.fill.BackColor = $script:ClrCyan; $g.val.Text = "$v %" }
+}
+function Update-Dash([string]$line) {
+  $v = @{}
+  foreach ($m in [regex]::Matches($line, '(\S+?)=(\S+)')) { $v[$m.Groups[1].Value] = $m.Groups[2].Value }
+  $script:DashLast = Get-Date
+  $s = (T 'dash_skrline') -f $v['MODE'], $v['ETAPE'], $v['JEU']
+  if ($v['REF'] -eq '1') { $s += "`r`n" + (T 'dash_ref_ok') } else { $s += "`r`n" + (T 'dash_ref_no') }
+  if ($v['PAUSE'] -eq '1') { $s += '   ' + (T 'dash_paused') }
+  $lblDashSkr.Text = $s
+  if ($v.ContainsKey('ESP_C0%')) { $lblDashEsp.Text = (T 'dash_espok') + "`r`nC0 " + $v['ESP_C0%'] + ' %   C1 ' + $v['ESP_C1%'] + ' %' }
+  else { $lblDashEsp.Text = (T 'dash_espno') }
+  if ([string]$v['SCORE'] -match '^(\d+)-(\d+)$') { $lblDashScore.Text = 'J1   ' + $Matches[1] + '  -  ' + $Matches[2] + '   J2' }
+  Set-Gauge $script:GIsr $v['ISR_CPU%']; Set-Gauge $script:GC0 $v['ESP_C0%']; Set-Gauge $script:GC1 $v['ESP_C1%']
+  $crc = [string]$v['LIEN_CRC']
+  $mark = if ($crc -eq '0') { ' ' + [char]0x2713 } else { ' ' + [char]0x26A0 }
+  $lblDashLink.Text = ((T 'dash_crc') -f $crc) + $mark + '   ' + ((T 'dash_arm_cnt') -f $v['ARM_UTILISES'], $v['ARM_MANQUANTS']) + '   ' + ((T 'dash_rej') -f $v['CODEURS_REJETS'])
+  Update-DashConn
+}
+$script:DashTimer = New-Object System.Windows.Forms.Timer
+$script:DashTimer.Interval = 1000
+$script:DashTimer.Add_Tick({ Update-DashConn })
+$script:DashTimer.Start()
 
+# bouton enregistrer dans l'onglet reglages
+New-Btn $tR (T 'btn_save') 700 6 200 26 { Read-UiToCfg; $lblStatus.Text = (T 'status_saved'); $lblStatus.ForeColor = $script:ClrOk } | Out-Null
+New-Btn $tS (T 'btn_save2') 10 130 160 28 { Read-UiToCfg; $lblStatus.Text = (T 'status_saved'); $lblStatus.ForeColor = $script:ClrOk } | Out-Null
+
+Set-Theme $form
+$form.Size = New-Object System.Drawing.Size(1090, 860)
 $form.Add_Shown({
   $form.Activate()
   Fit-DebugConsole
@@ -1756,7 +1682,7 @@ $form.Add_Shown({
     if ($r -eq 'Yes') { Install-Pio }
   }
 })
-$form.Add_FormClosing({ Read-UiToCfg; try { if ($script:DebugTimer) { $script:DebugTimer.Stop() } } catch {}; try { if ($script:CalTimer) { $script:CalTimer.Stop() }; if ($script:CalActive -and $script:SkrPort -and $script:SkrPort.IsOpen) { $script:SkrPort.WriteLine('ENC 0'); $script:SkrPort.WriteLine('RESUME') } } catch {}; try { Close-SkrPort } catch {} })
+$form.Add_FormClosing({ Read-UiToCfg; try { $script:DashTimer.Stop() } catch {}; try { if ($script:DebugTimer) { $script:DebugTimer.Stop() } } catch {}; try { if ($script:CalTimer) { $script:CalTimer.Stop() }; if ($script:CalActive -and $script:SkrPort -and $script:SkrPort.IsOpen) { $script:SkrPort.WriteLine('ENC 0'); $script:SkrPort.WriteLine('RESUME') } } catch {}; try { Close-SkrPort } catch {} })
 [void]$form.ShowDialog()
 if ($script:Restart) {
   Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-STA','-WindowStyle','Hidden','-File',('"{0}"' -f $PSCommandPath)
