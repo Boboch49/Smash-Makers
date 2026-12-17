@@ -193,6 +193,7 @@ struct Selector{
 };
 struct State{
  Selector sel;Match match;uint8_t server=1,winner=0;uint32_t holdUntil=0,activeMs=0,hockeyLast=0,worldStart=0,lastSync=0;uint16_t lastFlags=0;bool hockeyFinished=false;
+ int16_t serveAngle=smash_wire::SERVE_ANGLE_NONE;uint8_t servePct=100;int32_t padPrev[2]={};uint32_t padPrevAt=0;float padV[2]={};   // service oriente
  bool synced=false,master=false,prevRef=false;uint32_t lastHelloMs=0;uint32_t diffSince=0,menuDiffSince=0,compares=0,mismatches=0,resends=0,requests=0,lastReport=0;char lastDiff[90]={};
 };
 static State st;
@@ -203,6 +204,8 @@ static void sendRequest(uint8_t req,uint8_t action){
  const size_t m=smash_wire::encode(smash_wire::STATE_REQUEST,linkNextSeq(),p,smash_wire::pack(q,p),fr);
  if(skr.availableForWrite()>=int(m)&&skr.write(fr,m)==m){linkLastTxMs=millis();++st.requests;}
 }
+// Vitesse de la balle par palier selon l'echange en cours (82 / 88 / 94 / 100 % a 0, 4, 8, 12 frappes).
+static uint8_t rallyPct(uint16_t rally){return rally>=12?100:rally>=8?94:rally>=4?88:82;}
 static void sendMenu(uint8_t action){if(st.master)sendRequest(smash_wire::REQ_MENU,action);}
 // Etape 5c : decision des regles envoyee a la SKR (score complet + ce qu'elle doit faire).
 static void sendRules(uint8_t result,uint8_t player){
@@ -210,7 +213,8 @@ static void sendRules(uint8_t result,uint8_t player){
  smash_wire::Rules q;q.result=result;q.player=player;q.points[0]=st.match.points[0];q.points[1]=st.match.points[1];
  q.sets[0]=st.match.sets[0];q.sets[1]=st.match.sets[1];q.setIndex=st.match.setIndex;q.server=st.server;q.winner=st.winner;
  q.flags=uint8_t((st.match.betweenSets?smash_wire::RF_BETWEEN_SETS:0)|(st.match.over?smash_wire::RF_OVER:0));
- q.activeMs=st.activeMs;q.worldStart=st.worldStart;
+ q.activeMs=st.activeMs;q.worldStart=st.worldStart;q.serveAngleMrad=st.serveAngle;q.speedPct=st.servePct;
+ st.serveAngle=smash_wire::SERVE_ANGLE_NONE;st.servePct=100;
  uint8_t p[smash_wire::RULES_SIZE],fr[smash_wire::OVERHEAD+smash_wire::RULES_SIZE];
  const size_t m=smash_wire::encode(smash_wire::STATE_REQUEST,linkNextSeq(),p,smash_wire::pack(q,p),fr);
  if(skr.availableForWrite()>=int(m)&&skr.write(fr,m)==m){linkLastTxMs=millis();++st.requests;}
@@ -256,12 +260,24 @@ static void onMenuInput(uint8_t bits,uint16_t dirCode,uint32_t now){
  if(a==ENTER_SERVICE){if(st.master){sendRequest(smash_wire::REQ_SERVICE,smash_wire::MA_ENTER_SERVICE);linkSendText("MENU : entree SERVICE demandee a la SKR");}}
  else sendMenu(uint8_t(a));   // reponse a chaque entree, meme sans effet : la SKR sait que l'ESP32 a bien recu
  st.menuDiffSince=0;
+#ifdef DEBUG_UART_LINK   // trace detaillee du menu (desactivee par defaut)
  {char msg[80];snprintf(msg,sizeof(msg),"MENU recu%s%s%s -> action=%u etape=%u jeu=%u joueurs=%u maitre=%u",(bits&1)?(dirCode==0xFFFF?" CRAN-":" CRAN+"):"",(bits&2)?" J1":"",(bits&4)?" J2":"",
    unsigned(a),unsigned(st.sel.stage),unsigned(st.sel.selected),unsigned(st.sel.players),unsigned(st.master));linkSendText(msg);}
+#endif
  // Etape 5c : service. Le bouton du serveur (ou du joueur solo) lance la balle si la SKR attend le service.
  if(st.master&&st.sel.stage==PLAYING&&(st.lastFlags&smash_wire::TF_WAIT_SERVE)&&!st.holdUntil&&!st.match.over&&!st.match.betweenSets){
   const uint8_t who=st.sel.players==1?1:st.sel.players==3?2:st.server;
-  if((who==1&&(bits&2))||(who==2&&(bits&4)))sendRules(smash_wire::RR_SERVE,who);
+  if((who==1&&(bits&2))||(who==2&&(bits&4))){
+   // Service oriente par le mouvement de la raquette du serveur (vitesse mesuree sur la telemetrie) :
+   // raquette qui monte -> balle qui part vers le haut, angle max 0,35 rad comme avant, zone morte 0,22 rad.
+   // Raquette immobile : angle au hasard entre 0,22 et 0,35 rad.
+   const float v=st.padV[who-1],vmax=aiGeoOk&&aiGeo.paddleSpeed?float(aiGeo.paddleSpeed):48000.f;
+   float a;
+   if(fabsf(v)<.05f*vmax)a=float(aiRandom(22,35))*.01f*(aiRandom(0,1)?1.f:-1.f);
+   else{a=fmaxf(-1.f,fminf(1.f,v/vmax))*.35f;if(fabsf(a)<.22f)a=(a<0?-1.f:1.f)*.22f;}
+   st.serveAngle=int16_t(lroundf(a*1000.f));st.servePct=rallyPct(0);
+   sendRules(smash_wire::RR_SERVE,who);
+  }
  }
 }
 static void onTestRequest(uint8_t req){   // commande ESPREQ tapee sur l'USB de la SKR : l'ESP32 renvoie la demande
@@ -302,7 +318,7 @@ static void sendArm(uint8_t side,const smash_wire::Telemetry&t){
   for(uint8_t i=0;i<smash_wire::ARM_POINTS;++i){const float ang=(-1.f+float(i)/8.f)*1.04f;lut.cosQ[i]=int16_t(lroundf(cosf(ang)*10000.f));lut.sinQ[i]=int16_t(lroundf(sinf(ang)*10000.f));}
   lut.dzCos=int16_t(lroundf(cosf(.22f)*10000.f));lut.dzSin=int16_t(lroundf(sinf(.22f)*10000.f));built=true;
  }
- lut.side=side;lut.exitY=side==1?aiGeo.lower[1]:aiGeo.upper[1];
+ lut.side=side;lut.exitY=side==1?aiGeo.lower[1]:aiGeo.upper[1];lut.speedPct=shadow::rallyPct(t.rally);
  uint8_t p[smash_wire::ARM_IMPACT_SIZE],fr[smash_wire::OVERHEAD+smash_wire::ARM_IMPACT_SIZE];
  const size_t m=smash_wire::encode(smash_wire::ARM_IMPACT,linkNextSeq(),p,smash_wire::pack(lut,p),fr);
  if(skr.availableForWrite()>=int(m)&&skr.write(fr,m)==m){linkLastTxMs=millis();++armSent;}
@@ -328,6 +344,9 @@ static void tick(const smash_wire::Telemetry&t,uint32_t now){
  if(st.sel.tick(now))sendMenu(smash_wire::MA_NONE);   // fin de l'intro : la partie commence
  // Chrono HOCKEY : tourne en partie (balle lancee ou non), s'arrete en pause, defaut, fin de match.
  st.lastFlags=t.flags;
+ {const uint32_t dt=now-st.padPrevAt;   // vitesse des raquettes (pas/s), lissee, pour le service oriente
+  if(st.padPrevAt&&dt>0&&dt<100)for(int k=0;k<2;++k){const float v=float(t.pos[k?3:0]-st.padPrev[k])*1000.f/float(dt);st.padV[k]=st.padV[k]*.5f+v*.5f;}
+  st.padPrev[0]=t.pos[0];st.padPrev[1]=t.pos[3];st.padPrevAt=now;}
  {const int8_t h=t.cmdVy<0?1:t.cmdVy>0?2:0;   // etape 6 : nouvelle direction de la balle -> ARM_IMPACT
   if(st.master&&aiGeoOk&&st.sel.stage==PLAYING&&h&&h!=armHeading)sendArm(uint8_t(h),t);
   armHeading=h;}
@@ -390,8 +409,10 @@ static void onTelemetry(const smash_wire::Telemetry&t){
   if(ref&&!st.prevRef&&st.master)resetToMenu(now);
   st.prevRef=ref;}
  tick(t,now);compare(t,now);
+#ifdef DEBUG_UART_LINK   // bilan "OMBRE OK" toutes les 10 s (desactive par defaut)
  if(uint32_t(now-st.lastReport)>=10000){st.lastReport=now;
   char msg[smash_wire::ESP_TEXT_MAX];snprintf(msg,sizeof(msg),"OMBRE OK comparaisons=%lu ecarts=%lu menu_renvois=%lu demandes=%lu arm=%lu arm_tardifs=%lu",(unsigned long)st.compares,(unsigned long)st.mismatches,(unsigned long)st.resends,(unsigned long)st.requests,(unsigned long)armSent,(unsigned long)armLate);linkSendText(msg);}
+#endif
 }
 }  // namespace shadow
 static void linkTask(void*){

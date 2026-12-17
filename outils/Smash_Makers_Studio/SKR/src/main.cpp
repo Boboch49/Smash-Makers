@@ -111,6 +111,12 @@ static bool thermalOwnsDisplay=false, thermalDrawing=false;
 static bool awaitingArm = false;
 static volatile uint32_t encoderCount[2] = {0, 0};
 static volatile uint32_t encoderIrq[2] = {0, 0}; // diagnostic : nombre d'interruptions codeurs (VIVANT)
+// Filtre anti-parasites des codeurs : un pas arrivant moins de ENC_MIN_EDGE_US apres le precedent
+// est ignore (vibrations, parasites). 150 us laissent passer plus de 3 tours/s de molette en 600 imp/tour.
+#ifndef ENC_MIN_EDGE_US
+#define ENC_MIN_EDGE_US 150
+#endif
+static volatile uint32_t encoderRejected[2] = {0, 0}, encoderLastStepUs[2] = {0, 0};
 static uint32_t loopCount = 0;
 static uint32_t loopMaxGapUs = 0;   // plus long tour de boucle (VIVANT et telemetrie ESP32)
 static volatile int8_t encoderDirection[2] = {0, 0};
@@ -1351,6 +1357,7 @@ void handleEncoderJ1() {
   const int8_t step = quadDecoder[0].update(digitalRead(J1_ENC_A) == HIGH, digitalRead(J1_ENC_B) == HIGH);
 #endif
   if (!step) return;
+  { const uint32_t us = micros(); if (uint32_t(us - encoderLastStepUs[0]) < ENC_MIN_EDGE_US) { ++encoderRejected[0]; return; } encoderLastStepUs[0] = us; }
   const int direction = step * (settings.reverse[0] ? -1 : 1);
   encoderCount[0] += direction; encoderDirection[0] = direction;
   if (encoderMenuActive()) { menuTurn += MENU_ENC_INVERT ? direction : -direction; return; }
@@ -1371,6 +1378,7 @@ void handleEncoderJ2() {
   const int8_t step = quadDecoder[1].update(digitalRead(J2_ENC_A) == HIGH, digitalRead(J2_ENC_B) == HIGH);
 #endif
   if (!step) return;
+  { const uint32_t us = micros(); if (uint32_t(us - encoderLastStepUs[1]) < ENC_MIN_EDGE_US) { ++encoderRejected[1]; return; } encoderLastStepUs[1] = us; }
   const int direction = step * (settings.reverse[1] ? -1 : 1);
   encoderCount[1] += direction; encoderDirection[1] = direction;
   if (encoderMenuActive()) { menuTurn += MENU_ENC_INVERT ? direction : -direction; return; }
@@ -1517,7 +1525,7 @@ static SafePlay::Bounce linkArmRebound(float vx,float vy,float relative,bool lef
   if(fabsf(relative*1.04f)<.22f){c=a.dzCos*1e-4f;s=(vy>=0?1.f:-1.f)*a.dzSin*1e-4f;}   // zone morte : signe de la vitesse Z entrante
   else{const float x=(relative+1.f)*8.f;int i=int(x);if(i>15)i=15;if(i<0)i=0;const float f=x-float(i);
        c=(a.cosQ[i]+(a.cosQ[i+1]-a.cosQ[i])*f)*1e-4f;s=(a.sinQ[i]+(a.sinQ[i+1]-a.sinQ[i])*f)*1e-4f;}
-  const float speed=SafePlay::maxSpeedMm;
+  const float speed=SafePlay::maxSpeedMm*float(a.speedPct>=50&&a.speedPct<=100?a.speedPct:100)*.01f;   // palier de vitesse de l'echange
   return {(left?1.f:-1.f)*speed*c*TABLE_WIDTH/TABLE_WIDTH_MM*.015f,speed*s*TABLE_HEIGHT/TABLE_HEIGHT_MM*.015f,rally>=4&&speed>100&&!(rally&1)};
 }
 
@@ -1653,8 +1661,11 @@ void checkButtons() {
   if(menuEdge||menuJ1||menuJ2){
     linkInputEvent(uint8_t((menuEdge?1:0)|(menuJ1?2:0)|(menuJ2?4:0)),smash_wire::IN_MENU,menuDir<0?0xFFFFu:1u,millis());   // etape 5a/5b
     if(linkMenuMaster){if(gameMenu.stage!=makers::PLAYING)linkMenuWaitSince=millis()|1;   // 5d : pas d'attente en partie
+#ifdef DEBUG_UART_LINK   // trace detaillee du menu (desactivee par defaut)
       Serial.print(F("MENU> entree envoyee a l'ESP32 :"));if(menuEdge)Serial.print(menuDir>0?F(" CRAN+"):F(" CRAN-"));
-      if(menuJ1)Serial.print(F(" J1"));if(menuJ2)Serial.print(F(" J2"));Serial.println();}
+      if(menuJ1)Serial.print(F(" J1"));if(menuJ2)Serial.print(F(" J2"));Serial.println();
+#endif
+    }
   }
   if(linkMenuWaitSince&&uint32_t(millis()-linkMenuWaitSince)>400){linkMenuWaitSince=0;Serial.println(F("MENU> PAS DE REPONSE DE L'ESP32 (400 ms) : verifier que l'ESP32 est en etape 5b"));}
   if(!linkMenuMaster){   // etape 5b : sans ESP32 maitre (demarrage, ancien firmware), menu local comme avant
@@ -1704,12 +1715,14 @@ static void linkStateRequest(const uint8_t*d,uint8_t len,uint16_t seq){
     if(q.stage!=oldStage||q.action!=smash_wire::MA_NONE)gameMenu.since=millis();   // garde de 1,5 s du codeur, comme avant
     selectedGameMode=GameMode(gameMenu.players);
     linkMenuWaitSince=0;   // l'ESP32 a repondu
+#ifdef DEBUG_UART_LINK
     if(q.stage!=oldStage||q.action!=smash_wire::MA_NONE){
       static const char*const ST[]={"CHOIX_JEU","CHOIX_JOUEURS","INTRO","JEU","RESULTATS"};
       Serial.print(F("MENU> ESP32 : etape="));Serial.print(ST[gameMenu.stage<=4?gameMenu.stage:0]);Serial.print(F(" jeu="));Serial.print(gameMenu.selected);
       Serial.print(F(" joueurs="));Serial.print(gameMenu.players);Serial.print(F(" niveau="));Serial.print(gameMenu.level);
       Serial.print(F(" service="));Serial.print(gameMenu.service);Serial.print(F(" action="));Serial.println(q.action);
     }
+#endif
     const makers::Action act=makers::Action(q.action<=smash_wire::MA_ENTER_SERVICE?q.action:0);
     const bool starting=gameMenu.stage==makers::INTRO&&oldStage!=makers::INTRO&&oldStage!=makers::PLAYING;
     if(starting&&act!=makers::START_MATCH){Serial.println(F("MENU> depart de partie sans START_MATCH : depart applique"));menuApplyAction(makers::START_MATCH);}
@@ -2315,6 +2328,8 @@ void loop() {
           // Diagnostic des blocages : interruptions codeurs, duree max de l'interruption moteurs, tours de boucle.
           noInterrupts();const uint32_t i1=encoderIrq[0],i2=encoderIrq[1];encoderIrq[0]=encoderIrq[1]=0;interrupts();
           Serial.print(F(" IRQ_CODEURS="));Serial.print(i1);Serial.print('/');Serial.print(i2);
+          {noInterrupts();const uint32_t r1=encoderRejected[0],r2=encoderRejected[1];encoderRejected[0]=encoderRejected[1]=0;interrupts();
+           Serial.print(F(" CODEURS_REJETS="));Serial.print(r1);Serial.print('/');Serial.print(r2);}
           Serial.print(F(" ISR_MOTEURS_MAX_US="));Serial.print(StepEngine::takeIsrMaxUs());
           Serial.print(F(" ISR_CPU%="));Serial.print(StepEngine::takeIsrLoadPct());
           Serial.print(F(" TOURS="));Serial.print(loopCount);loopCount=0;

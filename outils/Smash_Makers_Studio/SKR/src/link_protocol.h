@@ -194,12 +194,15 @@ constexpr uint8_t TELEMETRY_SIZE = 68, BALL_EVENT_SIZE = 24, INPUT_EVENT_SIZE = 
 constexpr uint8_t ESP_TEXT_MAX = 100;
 struct StateRequest { uint8_t request = 0, action = 0, selected = 0, active = 0, stage = 0, players = 1, level = 2, flags = 0; };   // 8 octets
 constexpr uint8_t STATE_REQUEST_SIZE = 8;
-struct Rules {   // 21 octets (request = REQ_RULES)
+struct Rules {   // 24 octets (request = REQ_RULES)
   uint8_t request = REQ_RULES, result = RR_SYNC, player = 0;   // player : joueur qui marque (RR_POINT/SET/MATCH) ou qui sert (RR_SERVE)
   uint16_t points[2] = {}; uint8_t sets[2] = {}, setIndex = 1, server = 1, flags = 0, winner = 0;
   uint32_t activeMs = 0, worldStart = 0;   // horloge de partie (chrono HOCKEY, failles STRANGE)
+  int16_t serveAngleMrad = 32767;          // RR_SERVE : angle de depart en milliradians (32767 = angle de la SKR)
+  uint8_t speedPct = 100;                  // RR_SERVE : vitesse de la balle au service, % de la vitesse validee
 };
-constexpr uint8_t RULES_SIZE = 21;
+constexpr int16_t SERVE_ANGLE_NONE = 32767;
+constexpr uint8_t RULES_SIZE = 24;
 // Etape 5d : effet LED de frappe / rebond, ESP32 -> SKR (type LED). La SKR place l'effet sur son ruban (ledAt).
 struct LedHit { uint8_t kind = 0, side = 0; uint16_t permille = 500; };   // kind 1 frappe J1, 2 frappe J2, 3 mur/poteau ; side 0 bout J1, 1 mur A, 2 bout J2, 3 mur B
 constexpr uint8_t LED_HIT_SIZE = 4;
@@ -208,27 +211,30 @@ constexpr uint8_t LED_HIT_SIZE = 4;
 // interpolation lineaire sur la SKR), angle = ecart x 1,04 rad ; zone morte : angle 0,22 rad avec le signe de la
 // vitesse Z entrante. exitY : fond de course vise par la sortie si la raquette rate (la SKR garde sa marge).
 constexpr uint8_t ARM_POINTS = 17;
-struct ArmImpact { uint8_t side = 0; int16_t cosQ[ARM_POINTS] = {}, sinQ[ARM_POINTS] = {}; int16_t dzCos = 0, dzSin = 0; int32_t exitY = 0; };   // 77 octets
-constexpr uint8_t ARM_IMPACT_SIZE = 77;
+// speedPct : vitesse du renvoi en % de la vitesse validee (paliers selon l'echange, choisis par l'ESP32).
+struct ArmImpact { uint8_t side = 0; int16_t cosQ[ARM_POINTS] = {}, sinQ[ARM_POINTS] = {}; int16_t dzCos = 0, dzSin = 0; int32_t exitY = 0; uint8_t speedPct = 100; };   // 78 octets
+constexpr uint8_t ARM_IMPACT_SIZE = 78;
 inline uint8_t pack(const ArmImpact &a, uint8_t *o) {
   Writer w(o); w.u8(a.side); for (uint8_t i = 0; i < ARM_POINTS; ++i) w.u16(uint16_t(a.cosQ[i])); for (uint8_t i = 0; i < ARM_POINTS; ++i) w.u16(uint16_t(a.sinQ[i]));
-  w.u16(uint16_t(a.dzCos)); w.u16(uint16_t(a.dzSin)); w.i32(a.exitY); return w.size();
+  w.u16(uint16_t(a.dzCos)); w.u16(uint16_t(a.dzSin)); w.i32(a.exitY); w.u8(a.speedPct); return w.size();
 }
 inline bool unpack(const uint8_t *d, uint8_t len, ArmImpact &a) {
   if (len != ARM_IMPACT_SIZE) return false;
   Reader r(d, len); a.side = r.u8(); for (uint8_t i = 0; i < ARM_POINTS; ++i) a.cosQ[i] = int16_t(r.u16()); for (uint8_t i = 0; i < ARM_POINTS; ++i) a.sinQ[i] = int16_t(r.u16());
-  a.dzCos = int16_t(r.u16()); a.dzSin = int16_t(r.u16()); a.exitY = r.i32(); return true;
+  a.dzCos = int16_t(r.u16()); a.dzSin = int16_t(r.u16()); a.exitY = r.i32(); a.speedPct = r.u8(); return true;
 }
 inline uint8_t pack(const LedHit &l, uint8_t *o) { Writer w(o); w.u8(l.kind); w.u8(l.side); w.u16(l.permille); return w.size(); }
 inline bool unpack(const uint8_t *d, uint8_t len, LedHit &l) { if (len != LED_HIT_SIZE) return false; Reader r(d, len); l.kind = r.u8(); l.side = r.u8(); l.permille = r.u16(); return true; }
 inline uint8_t pack(const Rules &s, uint8_t *o) {
   Writer w(o); w.u8(s.request); w.u8(s.result); w.u8(s.player); w.u16(s.points[0]); w.u16(s.points[1]); w.u8(s.sets[0]); w.u8(s.sets[1]);
-  w.u8(s.setIndex); w.u8(s.server); w.u8(s.flags); w.u8(s.winner); w.u32(s.activeMs); w.u32(s.worldStart); return w.size();
+  w.u8(s.setIndex); w.u8(s.server); w.u8(s.flags); w.u8(s.winner); w.u32(s.activeMs); w.u32(s.worldStart);
+  w.u16(uint16_t(s.serveAngleMrad)); w.u8(s.speedPct); return w.size();
 }
 inline bool unpack(const uint8_t *d, uint8_t len, Rules &s) {
   if (len != RULES_SIZE || d[0] != REQ_RULES) return false;
   Reader r(d, len); s.request = r.u8(); s.result = r.u8(); s.player = r.u8(); s.points[0] = r.u16(); s.points[1] = r.u16(); s.sets[0] = r.u8(); s.sets[1] = r.u8();
-  s.setIndex = r.u8(); s.server = r.u8(); s.flags = r.u8(); s.winner = r.u8(); s.activeMs = r.u32(); s.worldStart = r.u32(); return true;
+  s.setIndex = r.u8(); s.server = r.u8(); s.flags = r.u8(); s.winner = r.u8(); s.activeMs = r.u32(); s.worldStart = r.u32();
+  s.serveAngleMrad = int16_t(r.u16()); s.speedPct = r.u8(); return true;
 }
 inline uint8_t pack(const StateRequest &s, uint8_t *o) {
   Writer w(o); w.u8(s.request); w.u8(s.action); w.u8(s.selected); w.u8(s.active); w.u8(s.stage); w.u8(s.players); w.u8(s.level); w.u8(s.flags); return w.size();

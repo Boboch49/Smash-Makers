@@ -1,0 +1,38 @@
+# Compilation automatique des deux firmwares a chaque push et pull request.
+# Ne publie aucun firmware : verifie seulement que les sources compilent.
+name: Compilation firmwares
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: SKR (jeu)
+            dir: outils/Smash_Makers_Studio/SKR
+            env: skr_smash
+          - name: ESP32-S3 (affichage, son, jeu)
+            dir: outils/Smash_Makers_Studio/ESP32
+            env: waveshare_game
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ matrix.env }}-${{ hashFiles(format('{0}/platformio.ini', matrix.dir)) }}
+      - name: Installer PlatformIO
+        run: pip install platformio
+      - name: Compiler ${{ matrix.env }}
+        working-directory: ${{ matrix.dir }}
+        run: pio run -e ${{ matrix.env }}

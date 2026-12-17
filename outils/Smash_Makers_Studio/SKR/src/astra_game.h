@@ -131,6 +131,11 @@ static void linkRulesApply(const smash_wire::Rules&r){
    case smash_wire::RR_SERVE:
     if(gameMenu.stage==makers::PLAYING&&waitingServe&&!ballRepositioning&&!pointHoldUntil&&!pointRecentering&&!match.betweenSets&&
        referenceValid&&!paused&&!faultLatched&&gamePeerReady()&&servePlacementReady()){
+      if(r.serveAngleMrad!=smash_wire::SERVE_ANGLE_NONE){   // service oriente par la raquette, vitesse du premier palier
+        const float a=fmaxf(-.35f,fminf(.35f,float(r.serveAngleMrad)*.001f)),k=float(r.speedPct>=50&&r.speedPct<=100?r.speedPct:100)*.01f;
+        ballSpeedX=(gameServer()==1?1.f:-1.f)*SafePlay::startSpeedMm*k*cosf(a)*TABLE_WIDTH/TABLE_WIDTH_MM*.015f;
+        ballSpeedY=SafePlay::startSpeedMm*k*sinf(a)*TABLE_HEIGHT/TABLE_HEIGHT_MM*.015f;
+      }
       paddleServeAttached=false;stepEngine.stopServeFollow();
       waitingServe=false;rallyHits=0;lastBallUpdate=millis();astraEvent(Sfx::LAUNCH);
     }
