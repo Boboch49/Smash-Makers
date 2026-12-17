@@ -6,8 +6,8 @@
 #ifndef HOCKEY_SECONDS
 #define HOCKEY_SECONDS 180   // duree d'une partie HOCKEY (Studio, 60 a 900 s)
 #endif
-#ifndef SMASH_GOAL_MM
-#define SMASH_GOAL_MM 150    // SMASH : largeur du but centre en mm (Studio ; 0 = toute la largeur)
+#ifndef HOCKEY_GOAL_MM
+#define HOCKEY_GOAL_MM 150   // HOCKEY : largeur du but centre en mm (Studio ; 0 = 40 % de la largeur, reglage d'origine)
 #endif
 namespace makers {
 enum Game:uint8_t {SMASH=0,HOCKEY=1,STRANGE=2,GAME_COUNT=3};
@@ -76,11 +76,12 @@ struct Session {
   return activeMs>=duration?0:uint16_t((duration-activeMs+999)/1000);
  }
  bool expired()const{return game==HOCKEY&&activeMs>=profile(game).matchMs;}
- // heightMm : largeur reelle du terrain (mm). SMASH : but de SMASH_GOAL_MM centre, 0 = toute la largeur.
+ // heightMm : largeur reelle du terrain (mm). SMASH : point sur toute la largeur.
+ // HOCKEY : but de HOCKEY_GOAL_MM centre (0 = goalPercent du profil) ; hors du but = poteau, la balle repart.
  bool goal(float y,float height,float heightMm=0.f)const{
-  if(game==SMASH){if(SMASH_GOAL_MM<=0||heightMm<=0.f||float(SMASH_GOAL_MM)>=heightMm)return true;
-   const float half=height*float(SMASH_GOAL_MM)/heightMm*.5f;return y>=height*.5f-half&&y<=height*.5f+half;}
   if(game!=HOCKEY)return true;
+  if(HOCKEY_GOAL_MM>0&&heightMm>0.f){if(float(HOCKEY_GOAL_MM)>=heightMm)return true;
+   const float h=height*float(HOCKEY_GOAL_MM)/heightMm*.5f;return y>=height*.5f-h&&y<=height*.5f+h;}
   float half=height*profile(game).goalPercent*.005f;
   return y>=height*.5f-half&&y<=height*.5f+half;
  }

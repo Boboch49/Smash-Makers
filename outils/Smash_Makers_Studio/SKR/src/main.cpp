@@ -899,6 +899,9 @@ static AppMode serviceMenu() {
 // Appelée en permanence pendant un mode : appui long = redémarrage (retour au menu si le bouton reste maintenu).
 // Sert aussi d'arrêt rapide pendant un homing / test moteur (appelée depuis pulseStepPin).
 #include "thermal_runtime.h"
+// Essai LED du Studio : si un essai tourne, il remplace le rendu du jeu sur le ruban (voir synchronized_strip.h).
+static int8_t ledTestSection = -1;   // -1 = pas d'essai, 0 = les 4 bandeaux, 1..4 = un seul
+static void ledTestRun();
 #include "display_link.h"
 static void modeButtonTick() {
   if(aiStopRequested){bool report=!faultLatched;faultLatched=true;paused=true;referenceValid=false;stopAllDrivers();if(report)setFaultText("STOP BOUTON",9);if(report&&serialReady)Serial.println("ARRET STOP PHYSIQUE PC2 - moteurs desactives.");return;}
@@ -1581,8 +1584,6 @@ static bool runoutClear(bool right,float paddleExtraSweep,float travelTime=0.f,b
 #endif
 static bool earlyMissCheck(){
   if(earlyMissChecked||gameMenu.active==makers::HOCKEY||currentMode==MODE_DEMO)return false;
-  // But SMASH reduit : le point se decide sur la ligne (but ou rebond au fond), pas de sortie anticipee.
-  if(gameMenu.active==makers::SMASH&&SMASH_GOAL_MM>0&&float(SMASH_GOAL_MM)<TABLE_HEIGHT_MM)return false;
   const bool right=ballSpeedX>0;
   const int32_t line=ballLineY(right);
   if(stepEngine.ballYTarget()!=line)return false;

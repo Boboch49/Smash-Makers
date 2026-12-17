@@ -1,5 +1,16 @@
 #pragma once
 
+// Essai des bandeaux LED (Studio) : variables declarees ici car utilisees par executeCommand plus bas.
+static uint32_t ledTestColor = 0xFFFFFF;   // ledTestSection est declare dans main.cpp
+static uint8_t ledTestLevel = 0;   // intensite d'essai en % (0 = luminosite du jeu, reglage SB)
+static uint8_t ledTestBrightness() { return ledTestLevel ? uint8_t(uint16_t(ledTestLevel) * 255 / 100) : settings.stripBrightness; }
+static uint8_t ledTestEffect = 0;   // 0 fixe, 1 clignotant, 2 respiration, 3 chenillard (point qui court dans le sens des donnees)
+static int8_t ledGameScene = -1; static uint8_t ledGameGame = 0; static uint32_t ledGameStart = 0, ledGameTrig = 0;
+static void ledTestPaint();
+static void ledGamePaint();
+// Essai autorise dans le menu service LED, ou en jeu en PAUSE (moteurs arretes).
+static bool ledTestAllowed() { return appMode == APP_LIGHTS || (appMode == APP_SMASH && paused); }
+
 // Calibration codeurs (commande ENC 1/0, voir executeCommand).
 static bool encStream = false;
 static uint32_t encStreamLastMs = 0, encStreamKeepMs = 0;
@@ -222,7 +233,7 @@ static void executeCommand(char *line) {
   }
   // Effets reels du jeu sur les bandeaux : LEDGAME <bandeau 0..4> <jeu 0..2> <effet 0..6> (mode service LED).
   if (!strncmp(line, "LEDGAME", 7)) {
-    if (appMode != APP_LIGHTS) { Serial.println(F("LEDTEST REFUSE : mettre la table dans le menu service, entree LED")); return; }
+    if (!ledTestAllowed()) { Serial.println(F("LEDTEST REFUSE : mettre le jeu en PAUSE ou la table dans le menu service, entree LED")); return; }
     unsigned sec = 9, game = 9, scene = 9;
     if (sscanf(line, "LEDGAME %u %u %u", &sec, &game, &scene) == 3 && sec <= 4 && game <= 2 && scene <= 6) {
       ledTestSection = int8_t(sec); ledGameGame = uint8_t(game); ledGameScene = int8_t(scene); ledGameStart = millis(); ledGameTrig = 0; ledGamePaint();
@@ -233,7 +244,7 @@ static void executeCommand(char *line) {
   }
   // Essai des 4 bandeaux LED (Studio, onglet Couleurs LED) : seulement dans le mode service LED.
   if (!strncmp(line, "LEDTEST", 7)) {
-    if (appMode != APP_LIGHTS) { Serial.println(F("LEDTEST REFUSE : mettre la table dans le menu service, entree LED")); return; }
+    if (!ledTestAllowed()) { Serial.println(F("LEDTEST REFUSE : mettre le jeu en PAUSE ou la table dans le menu service, entree LED")); return; }
     if (!strcmp(line, "LEDTEST OFF")) { ledTestSection = -1; ledGameScene = -1; ledTestLevel = 0;
 #if ENABLE_LEDS
       for (uint16_t i = 0; i < NUM_STRIP_LEDS; ++i) strip.setPixelColor(i, 0); strip.setBrightness(settings.stripBrightness); ledShow(strip);
@@ -583,10 +594,6 @@ static void diagnosticsTick() {
 }
 
 // Essai des bandeaux depuis le Studio (commande LEDTEST, mode service LED) : 0 = les 4, 1..4 = un seul.
-static int8_t ledTestSection = -1; static uint32_t ledTestColor = 0xFFFFFF;
-static uint8_t ledTestLevel = 0;   // intensite d'essai en % (0 = luminosite du jeu, reglage SB)
-static uint8_t ledTestBrightness() { return ledTestLevel ? uint8_t(uint16_t(ledTestLevel) * 255 / 100) : settings.stripBrightness; }
-static uint8_t ledTestEffect = 0;   // 0 fixe, 1 clignotant, 2 respiration, 3 chenillard (point qui court dans le sens des donnees)
 static uint32_t ledTestScale(uint32_t c, uint16_t k) { return (((c >> 16 & 255) * k / 255) << 16) | (((c >> 8 & 255) * k / 255) << 8) | ((c & 255) * k / 255); }
 static void ledTestPaint() {
 #if ENABLE_LEDS
@@ -607,7 +614,6 @@ static void ledTestPaint() {
 }
 // Effets reels du jeu rejoues (commande LEDGAME) : meme rendu que pendant une partie, avec les couleurs
 // compilees depuis le Studio. scene : 0 fond, 1 frappe J1, 2 frappe J2, 3 rebond mur, 4 point J1, 5 point J2, 6 victoire.
-static int8_t ledGameScene = -1; static uint8_t ledGameGame = 0; static uint32_t ledGameStart = 0, ledGameTrig = 0;
 static void ledGamePaint() {
 #if ENABLE_LEDS
   const uint32_t now = millis(), age = now - ledGameStart;
@@ -632,12 +638,14 @@ static void ledGamePaint() {
   ledShow(strip);
 #endif
 }
+static void ledTestRun() {   // essai Studio en cours (25 images/s si effet anime)
+  static uint32_t last = 0;
+  if (millis() - last < ((ledTestEffect || ledGameScene >= 0) ? 40u : 500u)) return;
+  last = millis(); if (ledGameScene >= 0) ledGamePaint(); else ledTestPaint();
+}
 static void lightsTestTick() {
   static uint32_t last = 0;
-  if (ledTestSection >= 0) {   // essai Studio en cours (25 images/s si effet anime)
-    if (millis() - last >= ((ledTestEffect || ledGameScene >= 0) ? 40u : 500u)) { last = millis(); if (ledGameScene >= 0) ledGamePaint(); else ledTestPaint(); }
-    return;
-  }
+  if (ledTestSection >= 0) { ledTestRun(); return; }
   if (millis() - last < 700) return;
   last = millis();
   static uint8_t phase = 0;

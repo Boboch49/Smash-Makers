@@ -271,7 +271,7 @@
   "chk_pointrecenter": "Re-centre the paddles after a point (untick to test)",
   "lbl_paddlenote": "For livelier paddles, try 3 m/s² and a responsiveness of 12. Stay below 7.5 m/s² (validated in the speed test). Rebuild the game after changing it.",
   "lbl_paddlemm": "Paddle width (mm, default 60)",
-  "lbl_smashgoal": "SMASH centre goal (mm, default 150, 0 = full width)",
+  "lbl_smashgoal": "HOCKEY centre goal (mm, default 150, 0 = original 40 %)",
   "lbl_hockeymin": "HOCKEY game length (minutes, default 3)",
   "sec_gamevol": "Volume per game (SKR firmware)",
   "lbl_volsmash": "SMASH volume (0 to 100, default 65)",

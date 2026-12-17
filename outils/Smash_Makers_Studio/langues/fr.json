@@ -301,7 +301,7 @@
   "chk_pointrecenter": "Recentrer les raquettes après un point (décocher pour tester)",
   "lbl_paddlenote": "Pour des raquettes plus vives, essayer 3 m/s² et une réactivité de 12. Rester sous 7,5 m/s² (valeur validée au test de vitesse). Recompiler le jeu après changement.",
   "lbl_paddlemm": "Largeur des raquettes (mm, défaut 60)",
-  "lbl_smashgoal": "But SMASH au centre (mm, défaut 150, 0 = toute la largeur)",
+  "lbl_smashgoal": "But HOCKEY au centre (mm, défaut 150, 0 = réglage d'origine 40 %)",
   "lbl_hockeymin": "Durée d'une partie HOCKEY (minutes, défaut 3)",
   "sec_gamevol": "Volume par jeu (firmware SKR)",
   "lbl_volsmash": "Volume SMASH (0 à 100, défaut 65)",
