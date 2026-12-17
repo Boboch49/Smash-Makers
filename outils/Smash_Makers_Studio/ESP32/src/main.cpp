@@ -35,6 +35,39 @@ using namespace smash_assets;
 using namespace smash_display;
 MatrixPanel_I2S_DMA* panel=nullptr;
 HardwareSerial skr(2);Model model;DisplayTransport transport;
+// Liaison SKR (etape 1 de la refonte) : 921 600 bauds, enveloppe link_protocol.h.
+// Une tache epinglee sur le COEUR 1 lit l'UART, verifie l'enveloppe (CRC) et passe le contenu a la boucle
+// d'affichage HUB75 (loop, COEUR 0 via ARDUINO_RUNNING_CORE=0) par un StreamBuffer. Le son reste sur le coeur 0.
+#include "link_protocol.h"
+#include <freertos/stream_buffer.h>
+static StreamBufferHandle_t linkRx=nullptr;
+static smash_wire::Parser linkParser;
+static volatile uint32_t linkFrames=0,linkCrc=0,linkDropped=0;
+static uint16_t linkTxSeq=0;
+struct LinkPort {
+ int available(){return linkRx?int(xStreamBufferBytesAvailable(linkRx)):0;}
+ int read(){uint8_t b=0;return (linkRx&&xStreamBufferReceive(linkRx,&b,1,0)==1)?int(b):-1;}
+ int availableForWrite(){return skr.availableForWrite();}
+ size_t write(const uint8_t*d,size_t n){
+  if(n>smash_wire::MAX_PAYLOAD)return 0;
+  uint8_t f[smash_wire::OVERHEAD+smash_wire::MAX_PAYLOAD];
+  const size_t m=smash_wire::encode(smash_wire::LEGACY_ACK,linkTxSeq++,d,uint8_t(n),f);
+  return skr.write(f,m)==m?n:0;
+ }
+};
+static LinkPort linkPort;
+static void linkTask(void*){
+ static smash_wire::Frame f;
+ for(;;){
+  int budget=1024;
+  while(budget-->0&&skr.available()>0){
+   if(!linkParser.push(uint8_t(skr.read()),f))continue;
+   if(f.type==smash_wire::LEGACY_STATE&&xStreamBufferSend(linkRx,f.data,f.len,0)!=f.len)++linkDropped;
+  }
+  linkFrames=linkParser.stats.frames;linkCrc=linkParser.stats.crcErrors;
+  vTaskDelay(1);
+ }
+}
 static bool audioReady=false;static bool radiosOff=false;static bool panelReady=false;static bool presentationStarted=false;static uint8_t presentedPhase=SYNC;static uint32_t presentedSession=0;
 static const uint16_t WHITE=0xFFFF,RED=0xE061,YELLOW=0xFDA1,BLUE=0x05BF,AMBER=0xFBE0;
 static bool frame(const Animation&a,uint32_t elapsed){
@@ -133,7 +166,8 @@ static void sdProgress(const char*status,unsigned percent){
 void setup(){
  Serial.begin(115200);radiosOff=disableRadios();
  if(!radiosOff)Serial.println("ERROR: radio stop failed");
- if(!SMASH_HOCKEY_TEST&&!SMASH_TEST&&!SMASH_STRANGE_TEST&&!SMASH_STRANGE_CHECK){skr.setRxBufferSize(512);skr.begin(115200,SERIAL_8N1,SKR_RX_PIN,SKR_TX_PIN);transport.begin();}
+ if(!SMASH_HOCKEY_TEST&&!SMASH_TEST&&!SMASH_STRANGE_TEST&&!SMASH_STRANGE_CHECK){skr.setRxBufferSize(2048);skr.begin(smash_wire::LINK_BAUDRATE,SERIAL_8N1,SKR_RX_PIN,SKR_TX_PIN);transport.begin();
+  linkRx=xStreamBufferCreate(2048,1);xTaskCreatePinnedToCore(linkTask,"smash-link",4096,nullptr,5,nullptr,1);}
  Serial.println("ETAPE 1: MATRICE");
  HUB75_I2S_CFG cfg(64,32,2);cfg.gpio={R1_PIN,G1_PIN,B1_PIN,R2_PIN,G2_PIN,B2_PIN,A_PIN,B_PIN,C_PIN,D_PIN,E_PIN,LAT_PIN,OE_PIN,CLK_PIN};
  cfg.double_buff=true;cfg.clkphase=CLOCK_PHASE;cfg.driver=PANEL_DRIVER;cfg.i2sspeed=HUB75_I2S_CFG::HZ_10M;cfg.setPixelColorDepthBits(6);
@@ -181,7 +215,8 @@ void loop(){
 #endif
  gameUsbVolume();
  using namespace smash_link;
- const uint32_t local=millis();transport.poll(skr,model,local);
+ const uint32_t local=millis();transport.poll(linkPort,model,local);
+ {static uint32_t lastLinkLog=0;if(local-lastLinkLog>=2000){lastLinkLog=local;Serial.printf("LIEN ESP32 TRAMES=%lu CRC=%lu PERDUES=%lu COEUR_AFFICHAGE=%d\n",(unsigned long)linkFrames,(unsigned long)linkCrc,(unsigned long)linkDropped,xPortGetCoreID());}}
  const uint32_t now=transport.clock.now(local);
  const State &s=transport.state;
  bool needMedia=s.menu==makers::CHOOSE_PLAYERS?s.selectedGame==makers::STRANGE:s.game==makers::STRANGE&&(s.menu==makers::INTRO||s.menu==makers::PLAYING||s.menu==makers::RESULTS);
@@ -196,7 +231,7 @@ void loop(){
  audioSync.control(s,live&&both,transport.clock.locked,now,audio);
  strangeAudioControl(s,live&&both,transport.clock.locked,now);
  hockeyAudioControl(s,live&&both,transport.clock.locked,now);
- transport.reply(skr,local,resources,both&&presentationStarted&&presentedPhase==s.phase&&presentedSession==s.session&&(welcomed||running));
+ transport.reply(linkPort,local,resources,both&&presentationStarted&&presentedPhase==s.phase&&presentedSession==s.session&&(welcomed||running));
  if(!both){
   if(panelReady){if(needMedia&&!strangeAssets.view().ready)message("SD STRANGE", "ABSENTE/INVALIDE",RED);else if(needHockey&&(!hockeyAssets.view().ready||hockeyPresentationFailed))message("SD HOCKEY",hockeyPresentationFailed?"ANIMATION INVALIDE":hockeyAssets.error(),RED);else message("ERREUR SORTIE",audio.healthy()?"MATRICE":"AUDIO",RED);panel->flipDMABuffer();}
   delay(10);return;

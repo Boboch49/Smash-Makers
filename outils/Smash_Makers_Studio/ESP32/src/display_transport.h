@@ -11,7 +11,7 @@ private:
 public:
  void begin(){nonce=esp_random();if(!nonce)nonce=1;}
  bool online(uint32_t now)const{return seen&&uint32_t(now-lastRx)<smash_link::LINK_TIMEOUT_MS;}
- bool poll(HardwareSerial&port,smash_display::Model&model,uint32_t local){
+ template<class Port> bool poll(Port&port,smash_display::Model&model,uint32_t local){
   using namespace smash_link;bool updated=false;
   if(uint32_t(local-lastByte)>50)parser.reset();
   for(unsigned n=0;n<160&&port.available();++n){
@@ -31,7 +31,7 @@ public:
   }
   return updated;
  }
- void reply(HardwareSerial&port,uint32_t local,uint8_t resources,bool presented){
+ template<class Port> void reply(Port&port,uint32_t local,uint8_t resources,bool presented){
   using namespace smash_link;if(uint32_t(local-lastReply)<100||port.availableForWrite()<int(ACK_SIZE))return;
   Ack a;a.session=nonce;a.seq=++ackSeq;a.resources=resources;a.echoSeq=state.seq;a.sent=state.time;a.received=receivedLocal;a.replied=local;
   a.kind=online(local)&&state.session==nonce?TIME_ACK:HELLO;

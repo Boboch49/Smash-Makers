@@ -6,12 +6,14 @@
 #endif
 #include "peer_sync.h"
 #ifdef DISPLAY_LINK_TFT_UART
-static HardwareSerial displaySerial(PA_3, PA_2);        // RX, TX du connecteur TFT
-static HardwareSerial &displayReturn = displaySerial;   // meme UART pour les accuses de reception
+// Etape 1 de la refonte : USART2 a 921 600 bauds en DMA (link_uart.h), trames dans l'enveloppe link_protocol.h.
+#include "link_uart.h"
 #else
-static HardwareSerial displaySerial(NC, PA_9);
-static HardwareSerial displayReturn(PA_3, PA_2); // TFT RX2; PA2 TX2 reserved, no wire needed.
+#error "Liaison ESP32 : seul le cablage TFT (DISPLAY_LINK_TFT_UART) est gere par la liaison 921600 bauds"
 #endif
+static smash_wire::Parser linkParser;   // enveloppe ESP32 -> SKR (compteurs LIEN_* dans VIVANT)
+static uint16_t linkTxSeq = 0;
+static_assert(smash_link::SIZE <= smash_wire::MAX_PAYLOAD, "trame d'etat trop longue pour l'enveloppe");
 static smash_sync::Peer displayPeer;
 static smash_link::AckParser displayAckParser;
 static uint32_t remoteEventAt=0;
@@ -21,10 +23,7 @@ static bool remoteReady=false,remoteDirty=true;
 static void remoteBegin(){
 // Banc IA seul : pas de liaison ESP32. Firmware film (SMASH_FILM) : liaison ESP32 active (affichage, son, LED).
 #if !defined(SMASH_AI_BENCH) || defined(SMASH_FILM)
- displaySerial.begin(115200);
-#ifndef DISPLAY_LINK_TFT_UART
- displayReturn.begin(115200);
-#endif
+ link_uart::begin(smash_wire::LINK_BAUDRATE);
  remoteReady=true;
 #endif
 }
@@ -70,19 +69,30 @@ static void remoteTick() {
   static uint32_t last = 0;
   const uint32_t now = millis();
   displayPeer.tick(now);
-  for (unsigned n = 0; n < 60 && displayReturn.available(); ++n) {
-    smash_link::Ack ack;
-    if (displayAckParser.push(uint8_t(displayReturn.read()), ack)) displayPeer.receive(ack, now);
+  link_uart::pollErrors();
+  {
+    static smash_wire::Frame frame;
+    for (unsigned n = 0; n < 512 && link_uart::available(); ++n) {
+      if (!linkParser.push(link_uart::read(), frame) || frame.type != smash_wire::LEGACY_ACK) continue;
+      for (uint8_t i = 0; i < frame.len; ++i) {
+        smash_link::Ack ack;
+        if (displayAckParser.push(frame.data[i], ack)) displayPeer.receive(ack, now);
+      }
+    }
   }
   const smash_link::State state = remoteSnapshot(now);
   synchronizedStripTick(state, now);
   if (uint32_t(now - last) < 20 || (!remoteDirty && uint32_t(now - last) < 100)) return;
-  if (displaySerial.availableForWrite() < int(smash_link::SIZE)) return;
+  if (!link_uart::txReady()) return;   // trame precedente pas encore partie (1,3 ms a 921 600 bauds)
   uint8_t packet[smash_link::SIZE];
   smash_link::encode(state, packet);
   displayPeer.sent(state.seq, now);
   ++remoteSeq;
-  displaySerial.write(packet, sizeof(packet));
+  {
+    uint8_t frame[smash_wire::OVERHEAD + smash_link::SIZE];
+    const size_t len = smash_wire::encode(smash_wire::LEGACY_STATE, linkTxSeq++, packet, uint8_t(smash_link::SIZE), frame);
+    link_uart::write(frame, uint16_t(len));
+  }
   last = now;
   remotePriority = 0;
   remoteDirty = false;

@@ -2079,6 +2079,12 @@ void loop() {
           Serial.print(F(" ISR_MOTEURS_MAX_US="));Serial.print(StepEngine::takeIsrMaxUs());
           Serial.print(F(" ISR_CPU%="));Serial.print(StepEngine::takeIsrLoadPct());
           Serial.print(F(" TOURS="));Serial.print(loopCount);loopCount=0;
+          // Liaison ESP32 (921 600 bauds, DMA) : trames valides recues, CRC faux, erreurs de ligne, remplissage max du tampon.
+          Serial.print(F(" LIEN_TRAMES="));Serial.print(linkParser.stats.frames);
+          Serial.print(F(" LIEN_CRC="));Serial.print(linkParser.stats.crcErrors);
+          Serial.print(F(" LIEN_ERR_UART="));Serial.print(link_uart::counters.frameErr+link_uart::counters.noiseErr+link_uart::counters.overrunErr);
+          Serial.print(F(" LIEN_RXMAX="));Serial.print(link_uart::counters.rxMax);
+          linkParser.stats=smash_wire::Stats();link_uart::counters.frameErr=link_uart::counters.noiseErr=link_uart::counters.overrunErr=0;link_uart::counters.rxMax=0;
           Serial.print(F(" ISR_KHZ="));Serial.print(StepEngine::frequency/1000);Serial.print(F(" OPTI="));Serial.print(SMASH_FAST);
 #ifdef __OPTIMIZE_SIZE__
           Serial.print(F(" COMPIL=Os"));
