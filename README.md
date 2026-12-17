@@ -57,7 +57,7 @@ Le classique revisité en version mécanique :
 
 https://github.com/user-attachments/assets/0019db14-9e8d-4878-83f0-d3cd28cd84c9
 
-Une ambiance hockey avec **3 minutes de temps de jeu actif**, engagements, tirs, parades, buts, scores et animations des personnages.
+Une ambiance hockey avec un **chrono de 3 minutes** par défaut (réglable dans le Studio, affiché sur la matrice, qui tourne aussi quand la balle n'est pas lancée), un **but au centre** de largeur réglable, engagements, tirs, parades, scores et animations des personnages.
 
 ### 3. Strange Makers — Ambiance fantastique
 
@@ -167,7 +167,9 @@ Une table basse en MDF de 1320 × 1040 × 480 mm accueille la mécanique, à la 
 - **BTT SKR Mini E3 V3** pour la commande mécanique.
   - Microcontrôleur : **STM32G0B1RET6** (ARM Cortex-M0+, famille STM32G0), selon le fabricant BIGTREETECH. Certains revendeurs indiquent aussi des cartes livrées avec un STM32G0B0RET6 : vérifie la référence inscrite sur ta puce avant de flasher.
   - Driver moteur : TMC2209 intégré (mode UART).
-- **Waveshare ESP32-S3 RGB Matrix** pour les animations et l'audio.
+- **Waveshare ESP32-S3 RGB Matrix** pour les animations, l'audio, le menu, les règles et l'IA.
+- Communication entre les deux cartes par liaison série **UART à 921 600 bauds** (voir [la refonte du 17/12/2026](#-liaison-skr--esp32-s3--refonte-du-17122026)).
+- **Carte fille EXP1** : V12 traversante montée et validée le 04/12/2026, V13 validée le 11/12/2026 (voir plus bas).
 
 ### Bibliothèques et composants logiciels utilisés
 
@@ -179,8 +181,6 @@ Une table basse en MDF de 1320 × 1040 × 480 mm accueille la mécanique, à la 
 - **SKR Mini E3 V3** : cœur **Arduino STM32** (STMicroelectronics), variante `SKR_MINI_E3_V3`, drivers **TMC2209** en UART.
 
 Ces bibliothèques conservent leurs propres licences, indépendantes de celles du projet.
-- Communication entre les deux cartes par liaison série **UART**.
-- **Carte fille EXP1 V12 THT** : version une couche à composants traversants (28 novembre 2026), commandée et pas encore testée.
 
 ## 📚 Documentation et partage
 
@@ -191,7 +191,7 @@ Ces bibliothèques conservent leurs propres licences, indépendantes de celles d
 - [Droits et précautions](documentation/DROITS_ET_PRECAUTIONS.md)
 - [Auteur et crédits](AUTEUR_ET_CREDITS.md)
 
-Les **trois GIF de démonstration**, la vidéo de l'horloge, les aperçus électroniques et les fichiers de fabrication de la carte fille V12 sont accessibles ici. Les plans de la version mécanique actuelle restent à remettre en ligne après vérification des fichiers.
+Les **trois GIF de démonstration**, la vidéo de l'horloge, les aperçus électroniques et les fichiers de fabrication des cartes filles V12 et V13 sont accessibles ici. Les plans de la version mécanique actuelle restent à remettre en ligne après vérification des fichiers.
 
 ## 📐 Carte fille EXP1 V13 (traversante, 1 couche — 11/12/2026)
 
@@ -234,7 +234,7 @@ Les autres médias et les fichiers STEP/STL de la version mécanique actuelle ne
 - [Projet PlatformIO et fichiers source ESP32-S3 (dans le Studio)](outils/Smash_Makers_Studio/ESP32/)
 - [Carte microSD des trois thèmes (partielle : animations, structure et sons HOCKEY ; sans sons ni intro Strange)](ESP32/carte-sd/)
 
-Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). Les ressources de tiers gardent leurs propres droits.
+Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). Les ressources audio et graphiques de tiers gardent leurs propres droits, y compris lorsqu'elles sont intégrées dans un fichier source ESP32.
 
 **Aucun firmware précompilé n'est fourni** : le firmware ESP32-S3 se compile et se téléverse depuis le Studio (premier flash par USB, ensuite mise à jour possible par carte SD).
 
@@ -276,9 +276,6 @@ La SKR devient un contrôleur temps réel (moteurs, codeurs, sécurités) et l'E
 
 *Mesures pendant de vraies parties, ligne `VIVANT` de l'onglet Debug (17/12/2026). English version: [UART_offload_CPU_comparison_EN.png](media/images/UART_offload_CPU_comparison_EN.png).*
 
-
-Les ressources audio et graphiques provenant de tiers restent soumises à leurs propres droits, y compris lorsqu'elles sont intégrées dans un fichier source ESP32.
-
 ## 🧰 Smash Makers Studio — outil de compilation et de mise à jour
 
 Pour éviter d'installer PlatformIO et de taper des commandes, un outil Windows (PowerShell, pas d'installation) réunit réglages, compilation et mise à jour des deux cartes : [outils/Smash_Makers_Studio/](outils/Smash_Makers_Studio/).
@@ -296,7 +293,7 @@ Pour éviter d'installer PlatformIO et de taper des commandes, un outil Windows 
 
 ⚠️ **Premier flash de l'ESP32-S3 obligatoire par USB.** La mise à jour par carte SD ne fait que remplacer le programme : elle suppose que la table de partitions (variante `waveshare_game_sd`) est déjà en place. Sur une carte neuve ou déjà flashée avec la variante USB normale, le premier flash doit passer par USB (bouton *Compiler et uploader* du Studio) ; ensuite seulement la mise à jour par SD peut être utilisée. Le Studio signale cette variante par un bandeau orange tant que la case correspondante est cochée.
 
-L'outil ne fournit aucun firmware precompilé : il compile à partir des sources de ce dépôt, avec les mêmes réserves que les sections ci-dessus (pas de garantie de test sur le matériel réel). Code sous licence PolyForm Noncommercial 1.0.0.
+L'outil ne fournit aucun firmware précompilé : il compile à partir des sources de ce dépôt, avec les mêmes réserves que les sections ci-dessus (pas de garantie de test sur le matériel réel). Code sous licence PolyForm Noncommercial 1.0.0.
 
 ## 📜 Licence
 
