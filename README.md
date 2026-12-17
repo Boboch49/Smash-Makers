@@ -252,6 +252,30 @@ Code sous licence PolyForm Noncommercial 1.0.0 (usage non commercial). Les resso
 
 *Mesures pendant de vraies parties, ligne `VIVANT` de l'onglet Debug (11/12/2026). English version: [SKR_CPU_load_comparison.png](media/images/SKR_CPU_load_comparison.png).*
 
+## 🔗 Liaison SKR ↔ ESP32-S3 — refonte du 17/12/2026
+
+La SKR devient un contrôleur temps réel (moteurs, codeurs, sécurités) et l'ESP32-S3 porte le menu, les règles, les scores, l'IA et la préparation des rebonds. Six étapes, chacune validée sur la table avant la suivante :
+
+| Étape | Contenu |
+|---|---|
+| 1 | Protocole commun `link_protocol.h` (CRC-16, numéro de séquence), **921 600 bauds**, réception DMA circulaire sur la SKR, tâche de liaison sur le cœur 1 de l'ESP32-S3 |
+| 2 | Télémétrie SKR → ESP32 à **100 Hz** et événements (balle, boutons, défauts, HELLO), mesure de charge des deux cœurs |
+| 3 | Battement de cœur toutes les 20 ms et **watchdog 150 ms** sur la SKR (freinage de la balle, raquettes figées, défaut « LIEN ESP32 ») |
+| 4 | **IA des raquettes sur l'ESP32-S3** (consignes `AI_PADDLE`) |
+| 5 | Menu, règles, scores, service, chrono HOCKEY et effets LED décidés par l'ESP32-S3 |
+| 6 | **`ARM_IMPACT`** : loi de renvoi préparée avant l'arrivée de la balle, appliquée par la SKR au choc sans attente |
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Liaison | 115 200 bauds, trame d'état 9,4 ms | 921 600 bauds en DMA, 0,3 ms, **0 erreur CRC** |
+| Renvoi de la balle au choc | ~15 ms si l'ESP32 décidait sans anticipation | **0 ms** (`ARM_IMPACT` pré-chargé, table de 17 points) |
+| Cœur 0 de l'ESP32-S3 (matrice HUB75 + son) | — | 37 % |
+| Cœur 1 de l'ESP32-S3 (jeu + IA + liaison) | — | **1 %** (99 % de marge) |
+
+![Refonte de la liaison SKR / ESP32-S3 : latences et charge des cœurs](media/images/UART_offload_CPU_comparison.png)
+
+*Mesures pendant de vraies parties, ligne `VIVANT` de l'onglet Debug (17/12/2026). English version: [UART_offload_CPU_comparison_EN.png](media/images/UART_offload_CPU_comparison_EN.png).*
+
 
 Les ressources audio et graphiques provenant de tiers restent soumises à leurs propres droits, y compris lorsqu'elles sont intégrées dans un fichier source ESP32.
 
