@@ -1569,7 +1569,8 @@ $tP.Add_Enter({ Update-Plan })
 
 # ---------------- onglet Jeu final ----------------
 $tF = New-Tab (T 'tab_final') $subDiag
-$subDiag.TabPages.Remove($tF); $subDiag.TabPages.Insert(0, $tF); $subDiag.SelectedIndex = 0
+# Jeu final en premier : on retire puis rajoute Mode debug (Insert ne marche pas avant l'affichage de la fenetre)
+$subDiag.TabPages.Remove($tD); $subDiag.TabPages.Add($tD)
 $btnJeu = New-Btn $tF (T 'btn_jeu') 10 10 320 40 { Start-Build $script:SkrDir 'skr_smash' 'JEU_SKR' 'SKR' '' }
 New-Label $tF (T 'lbl_jeu') 340 22 600 | Out-Null
 function Get-EspEnv { if ($cEspSd.Checked) { 'waveshare_game_sd' } else { 'waveshare_game' } }
