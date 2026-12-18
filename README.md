@@ -124,7 +124,7 @@ Intérêt : la force d'attraction vient surtout du gros aimant du dessous, ce qu
 
 ➡️ [Fichiers STEP/STL, images et détails](mecanique/aimants-neodyme/)
 
-**Meuble :** la table basse en MDF est usinée à la CNC. Fiche de fabrication, macro FreeCAD, fichiers DXF, plan de coupe et STL du boîtier de l'écran sont dans [`meuble-table-basse/`](meuble-table-basse/) (pas encore fabriquée ; points à confirmer listés dans le dossier).
+**Meuble :** la table basse en MDF est usinée à la CNC. Schémas cotés, liste de coupe, notice de montage, plans de perçage, macro FreeCAD, fichiers DXF et STL du boîtier de l'écran sont dans [`meuble-table-basse/`](meuble-table-basse/) (pas encore fabriquée ; points à confirmer listés dans le dossier).
 
 **Moteurs :** les moteurs pas à pas sont des NEMA de référence **42SHD0801-25B**. Caractéristiques indiquées par le fabricant (Casun, moteur pas à pas hybride 42SHD0801-25B) :
 
@@ -149,13 +149,17 @@ https://github.com/user-attachments/assets/851dd8ce-2bb9-41d3-9e59-05efdbf1923e
 
 ## 🪑 Meuble table basse
 
-Une table basse en MDF noir de 1320 × 842 × 480 mm accueille la mécanique, à la manière des tables de jeu de salon. Une caisse intérieure tient debout toute seule et les deux grands côtés se boulonnent dessus avec 8 vis chacun. L'écran LED est logé à fleur dans un grand côté et se relève à 45° pour jouer, sur des rosaces à crans imprimées en 3D. Un néon entoure le terrain et des caches articulés ferment les commandes aux deux bouts.
+Une table basse en MDF noir de 1320 × 842 × 540 mm accueille la mécanique, à la manière des tables de jeu de salon. Une caisse intérieure tient debout toute seule et les deux grands côtés se boulonnent dessus avec 8 vis chacun. L'écran LED est logé à fleur dans un grand côté et se relève à 45° pour jouer, sur des rosaces à crans imprimées en 3D. Un ruban LED derrière un diffuseur dépoli entoure le terrain, et des caches articulés ferment les commandes aux deux bouts.
 
 ![La table dans un salon, écran relevé pour jouer](meuble-table-basse/images/table_dans_le_salon.jpg)
 
 ![Table avec l'écran rangé, puis relevé à 45°](meuble-table-basse/images/table_matrice_rangee_et_relevee.jpg)
 
 *Images de synthèse générées avec l'aide de l'IA à partir des plans : la table n'est pas encore fabriquée.*
+
+| Vue de dessus cotée | Coupe transversale |
+|---|---|
+| ![Vue de dessus cotée](meuble-table-basse/plans/01_vue_de_dessus.png) | ![Coupe transversale](meuble-table-basse/plans/02_coupe_transversale.png) |
 
 | Vue éclatée du meuble | Boîtier de l'écran |
 |---|---|

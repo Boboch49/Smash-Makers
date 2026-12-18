@@ -1,17 +1,23 @@
-TABLE SMASH MAKERS 842 mm - FICHIERS CNC (DXF R12, unites : mm) - VERSION SIMPLIFIEE DU 17/12/2026
+TABLE SMASH MAKERS 1320 x 842 x 540 mm - FICHIERS CNC (DXF R12, unites : mm) - VERSION SIMPLIFIEE DU 17/12/2026
 Un fichier par piece ; _x2 ou _x4 = quantite a couper. Cotes et montage : fabrication/Fiche_fabrication.pdf
 
 CALQUES
   DECOUPE_EXT / DECOUPE_INT            contour / ouvertures et trous traversants
-  POCHE_P16                            poche profondeur 16 (rainure du neon) : il reste 2 mm
+  POCHE_P14                            gorge LED 15 de large, profondeur 14 (il reste 4 mm)
+  POCHE_P17_TRAIT_DIFFUSEUR            trait de 1,5 pour le diffuseur, profondeur 17 depuis le dessus (fraise 1,5)
   PERCAGE_D4-5_TRAV_FRAISE             trou 4,5 fraise sur la face dessinee
   PERCAGE_D4-5_TRAV_FRAISE_DESSOUS     trou 4,5 fraise sur l'autre face (fond C)
   PERCAGE_D6-5_TRAV                    passage des vis M6 (grands cotes A)
   PERCAGE_D8-5_P13                     avant-trou d'insert M6, profondeur 13
-  GRAVURE_P05 / TEXTE                  repere du chassis / texte, ne pas decouper
+  GRAVURE_P05                          gravure 0,5 mm : emplacement de la mecanique et des tasseaux (K, Y, O, U, W, M, lattes I)
+  TEXTE                                texte, ne pas decouper
 
 PLAQUES (ecart 10 mm entre pieces, fraise 6 mm maxi)
-  PLAQUE_1_MDF18 : C, E, 2 B, 1 V, 2 S de 206
-  PLAQUE_2_MDF18 : A1, A2, 2 D, 1 V, 2 Q1, 2 Q2, et dans les arches 2 S de 600 + 4 J
+  PLAQUE_1_MDF18 : C, E, 1 V, 2 Q2, 1 S, 4 J
+  PLAQUE_2_MDF18 : A1, A2, 2 B, 1 V, D B ; dans les arches : D A et 1 S (a couper apres les arches)
   PLAQUE_3_MDF6  : F, 2 platines P identiques
   Coupe les pieces des arches AVANT les contours des grands cotes.
+
+COTES DE PERCAGE : Plans_de_percage_842.pdf (dans ce dossier), une page par piece, tasseaux compris.
+CLOISON D B : ventilateur 80 (D76 + 4 x D4,5) et embase IEC + interrupteur (48 x 28, a confirmer).
+VOLETS AVANT Q1 : en pin rabote 18 x 94, 2 x 804 (hors plaque).
