@@ -31,6 +31,8 @@ Une table basse en MDF noir qui accueille la mécanique Smash-Makers, sur le pri
 
 ![Détail de la gorge LED et du diffuseur](plans/03_detail_gorge_LED.png)
 
+**Verre trempé 800 × 742 × 6** : bande noire peinte dessous, 18 mm aux bouts et 55 mm sur les grands côtés ; zone claire centrée de 764 × 632 mm ([plan coté](plans/08_verre_masquage_noir.png)).
+
 ## 🧩 Vue éclatée
 
 ![Vue éclatée du meuble](fabrication/vue_eclatee.png)

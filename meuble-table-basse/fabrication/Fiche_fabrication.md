@@ -140,6 +140,17 @@ Au milieu du côté droit, les quatre pièces ont une encoche de **430 de long s
 - Aucune autre découpe : la plaque reste entière sous le terrain.
 - 16 trous Ø3,8 fraisés pour les vis 3,5 × 16 dans les lattes I : 4 par latte (voir `Plans_de_percage_842.pdf`).
 
+### H : verre trempé 800 × 742 × 6, masquage noir
+
+Peins une bande noire mate sur la **face inférieure** du verre, côté terrain :
+
+| Bord | Largeur de la bande |
+| --- | --- |
+| Petits côtés (côtés joueurs, longueur 742) | **18 mm** |
+| Grands côtés (longueur 800) | **55 mm** |
+
+La **zone claire** au centre fait **764 × 632 mm**. Elle déborde de 2 mm la fenêtre de jeu (760 × 628) : le haut du diffuseur reste visible et dessine le trait lumineux, alors que la gorge, le ruban et le plateau E sont cachés. Masque la zone claire au ruban, puis passe 2 à 3 couches fines de peinture noire mate pour verre ; un vinyle noir opaque découpé aux mêmes cotes convient aussi. Voir `plans/08_verre_masquage_noir.png`.
+
 ### P : platines (2 pièces identiques, vues du joueur, dessus)
 
 | Élément | Trou | Depuis la gauche | Depuis le bord joueur |
