@@ -6,6 +6,8 @@
 
 **Créateur, concepteur et développeur : Cédric Boboch**
 
+> ⬇️ **Installer Smash Makers Studio en 1 clic (Windows)** : téléchargez `SmashMakersStudio_Setup_2026.12.21.exe` dans la section [**Releases**](https://github.com/Boboch49/Smash-Makers/releases) de ce dépôt, puis lancez-le. L'installateur propose **10 langues** (français, anglais, espagnol, allemand, italien, portugais, néerlandais, polonais, turc, russe) et installe tout le Studio avec les sources SKR et ESP32 prêtes à compiler.
+
 **Communauté Facebook :** [Rejoindre le groupe Arcade Makers](https://www.facebook.com/groups/1484894498495619)
 
 Smash-Makers mêle la passion du jeu d'arcade, la mécanique motorisée, l'impression 3D, l'électronique et les animations LED. Deux raquettes mobiles, une balle guidée, des moteurs pas à pas et deux matrices RGB transforment une idée de gamin en machine bien réelle.

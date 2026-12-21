@@ -157,11 +157,13 @@ static bool settingValue(const char *name, long value) {
     calibrationLoaded=true;referenceValid=false;awaitingArm=true; // Fixed profile stays configured; find MIN again.
   }
 #if ENABLE_LEDS
-  // Flashs d'impact (Studio, onglet LED et son) : fond 0..50 %, puissance 10..100 %, portee de la vague 1..150 LED.
-  else if (!strcmp(name, "LBG") && value >= 0 && value <= 50) smash_lights::liveFx().bgPct = uint8_t(value);
+  // Flashs d'impact (Studio, onglet LED et son) : fond 0..100 %, vitesse du fond 25..400 %, puissance 10..100 %, portee de la vague 1..150 LED.
+  else if (!strcmp(name, "LBG") && value >= 0 && value <= 100) smash_lights::liveFx().bgPct = uint8_t(value);
+  else if (!strcmp(name, "LBS") && value >= 25 && value <= 400) smash_lights::liveFx().bgSpeed = uint16_t(value);   // vitesse des fonds animes
   else if (!strcmp(name, "LFL") && value >= 10 && value <= 100) smash_lights::liveFx().flashPct = uint8_t(value);
   else if (!strcmp(name, "LFW") && value >= 1 && value <= 150) smash_lights::liveFx().width = uint8_t(value);
   else if (!strcmp(name, "LHM") && ((value >= 0 && value <= 3) || value == 255)) smash_lights::liveFx().hitMode = uint8_t(value);   // effet d'impact en direct (255 = celui du jeu)
+  else if (!strcmp(name, "LBM") && ((value >= 0 && value <= 5) || value == 255)) smash_lights::liveFx().bgMode = uint8_t(value);   // fond en direct pour les essais LED (255 = celui du jeu)
 #endif
   else return false;
 #if (ENABLE_DISPLAY || ENABLE_LEDS) && SMASH_LED_DMA

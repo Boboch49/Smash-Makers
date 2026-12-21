@@ -78,21 +78,22 @@ inline void render(const smash_link::State&s,smash_display::Scene scene,uint32_t
   // Reglages du Studio (onglet Couleurs LED) : fond, points et effet de frappe / rebond pour chaque jeu.
   const bool playScene=themed&&game<3;
   if(playScene){
-    const Theme&t=THEMES[game];
+    Theme t=THEMES[game]; if(liveFx().bgMode<=5) t.bgMode=liveFx().bgMode;   // fond force par l'essai LED du Studio (SET LBM)
+    const uint32_t tb=uint32_t(uint64_t(now)*liveFx().bgSpeed/100u);   // horloge des fonds animes, vitesse 25..400 % (SET LBS)
     const bool bgScene=(t.pointMode==2||(scene!=POINT1&&scene!=POINT2))&&scene!=CHAMPION1&&scene!=CHAMPION2&&scene!=JACKPOT1&&scene!=JACKPOT2&&scene!=GO&&scene!=BONUS&&!(game==makers::STRANGE&&s.gameEvent);
     const bool victory=scene==CHAMPION1||scene==CHAMPION2||scene==JACKPOT1||scene==JACKPOT2;
     if(t.bgMode==5&&(bgScene||victory)){
       // Nano Banana : 1 tour en 3,5 s (menu, demo, jeu), 1,8 s en victoire / resultats
-      const RGB c=nanoBanana(perimeter()[i],now,victory?1800u:3500u);r=c.r;g=c.g;b=c.b;
+      const RGB c=nanoBanana(perimeter()[i],tb,victory?1800u:3500u);r=c.r;g=c.g;b=c.b;
     }else if(t.bgMode==4&&bgScene){
       // Arc-en-ciel qui fait le tour du contour en 4 s (comme la table de la video)
-      const uint32_t h=(uint32_t(i)*1536u/COUNT+1536u-(now%4000u)*1536u/4000u)%1536u;const int f=int(h&255);
+      const uint32_t h=(uint32_t(i)*1536u/COUNT+1536u-(tb%4000u)*1536u/4000u)%1536u;const int f=int(h&255);
       switch(h>>8){case 0:r=255;g=f;b=0;break;case 1:r=255-f;g=255;b=0;break;case 2:r=0;g=255;b=f;break;
                    case 3:r=0;g=255-f;b=255;break;case 4:r=f;g=0;b=255;break;default:r=255;g=0;b=255-f;break;}
     }else if(t.bgMode&&bgScene){
       int k=255;
-      if(t.bgMode==2){int p=int(now%3200);k=64+(p<1600?p:3200-p)*191/1600;}
-      else if(t.bgMode==3){k=high(50,pulse(i,int((now/30)%(COUNT+12))-6,8));}
+      if(t.bgMode==2){int p=int(tb%3200);k=64+(p<1600?p:3200-p)*191/1600;}
+      else if(t.bgMode==3){k=high(50,pulse(i,int((tb/30)%(COUNT+12))-6,8));}
       r=int((t.bg>>16)&255)*k/255;g=int((t.bg>>8)&255)*k/255;b=int(t.bg&255)*k/255;
     }
     // Luminosite du fond (0..50 %) : la valeur la plus forte du fond vaut ce pourcentage de l'eclat maximal.
