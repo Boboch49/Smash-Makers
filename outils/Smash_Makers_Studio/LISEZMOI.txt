@@ -1,0 +1,55 @@
+SMASH MAKERS STUDIO  (Arcade Makers)
+====================================
+INSTALLER : telecharger SmashMakersStudio_Setup_2026.12.21.exe dans les Releases GitHub
+(https://github.com/Boboch49/Smash-Makers/releases), le lancer et choisir la langue (10 langues).
+Raccourci "Smash Makers Studio" cree dans le menu Demarrer (et sur le Bureau si coche).
+
+Depuis les sources : double-clic sur Lancer_SmashMakersStudio.vbs (sans fenetre noire) ou Lancer_Studio.bat.
+(Si rien ne s'ouvre : regarde studio_erreur.txt dans ce dossier.)
+Premier lancement : PlatformIO (outil de compilation) est installe automatiquement si besoin (Internet requis, une seule fois).
+
+LANGUES : 10 langues (FR, EN, ES, DE, IT, PT, NL, PL, TR, RU), choix en haut a droite. Les textes sont dans le dossier langues\ (un fichier .json par langue).
+PORT COM : un seul selecteur en haut de la fenetre pour tout le Studio (la SKR est detectee automatiquement, bouton Actualiser).
+
+ONGLETS
+- Tableau de bord : etat en direct de la SKR et de l'ESP32, reference HOME, pause / reprise, defauts.
+- Mecanique et moteurs :
+    Reglages SKR (codeurs, courses, regles, vitesses, moteurs TMC / StallGuard, difficulte IA),
+    Calibration codeurs, Test course (butee MIN -> MAX, placement balle / raquette en direct),
+    Plan du terrain (cotes, contour LED, bandes vinyle).
+- LED et son :
+    Themes et effets (par jeu), Bandeaux LED (position, nombre de LED, sens des 4 bandeaux),
+    Banc de test (effets du jeu simules en direct par USB, table en PAUSE), Son / ESP32 (volumes).
+- Diagnostic et compilation :
+    Jeu final (jeu SKR, firmware ESP32, firmware FILM IA contre IA, copie sur la SD, erreurs de compilation),
+    Mode debug (console serie en direct pendant le jeu, envoi de commandes, export du journal).
+
+FLUX SKR : regler -> compiler le jeu final -> "Copier le dernier .bin sur la SD" -> flasher la machine.
+Les .bin sont ranges dans Sorties\ (horodates). Copier sur la SD ecrit <lecteur>:\firmware.bin (carte SD de la SKR).
+
+ESP32 (affichage + son)
+- Case "variante avec mise a jour par carte SD" cochee (par defaut) :
+  1) PREMIER FLASH PAR USB OBLIGATOIRE, depuis le Studio : brancher la carte Waveshare, bouton "Televerser l'ESP32".
+     (la table de partitions change : ce premier passage USB est obligatoire)
+  2) Ensuite, pour mettre a jour : "Compiler le firmware ESP32", puis "Copier le dernier .bin ESP32 sur la SD (dossier MAJ)".
+     Mettre la SD dans l'ESP32 et redemarrer : il installe le fichier, l'efface de la SD, puis redemarre.
+  - Sans fichier MAJ\firmware.bin (ou sans SD), rien ne change : le jeu demarre normalement.
+  - Un fichier invalide (mauvaise carte, tronque, fichier de la SKR) est refuse, l'ancien firmware est conserve.
+- Case decochee : firmware classique, televersement USB uniquement.
+
+ERREURS : si une compilation echoue, la liste dit quoi et ou corriger (double-clic = ouvre le fichier a la bonne ligne). Le bouton "Copier le rapport d'erreurs" copie tout pour demander de l'aide.
+
+INSTALLATEUR : SmashMakersStudio.iss (Inno Setup). Double-clic sur Compiler_Installateur.bat -> Sorties\Installateur\.
+
+Licence : PolyForm Noncommercial 1.0.0 (usage non commercial). (c) 2026 Cedric Boboch.
+
+-------------------------------------------------
+ENGLISH
+INSTALL: download SmashMakersStudio_Setup_2026.12.21.exe from the GitHub Releases, run it and pick your language (10 available).
+From sources: double-click Lancer_SmashMakersStudio.vbs (no console window) or Lancer_Studio.bat.
+One COM port selector at the top of the window for the whole Studio (SKR auto-detected).
+Tabs: Live dashboard; Mechanics and motors (SKR settings, encoder calibration, travel test, field plan);
+LED and sound (themes and effects, LED strips, test bench, ESP32 sound); Diagnostics and build (final game, debug mode).
+ESP32: FIRST FLASH OVER USB IS MANDATORY (partition table changes), then updates by SD card: copy the .bin to <SD>\MAJ\firmware.bin,
+the ESP32 installs it at boot and deletes it. No file = normal start. SD media keep working.
+License: PolyForm Noncommercial 1.0.0 (non-commercial use only).

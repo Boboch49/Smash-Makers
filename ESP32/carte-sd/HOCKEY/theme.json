@@ -1,0 +1,774 @@
+{
+  "version": 13,
+  "title_validated": "V2 exact",
+  "scenes": [
+    {
+      "id": "TITLE",
+      "frames": 263,
+      "duration_seconds": 10.52,
+      "loop": false,
+      "path": "INTRO/titre.smd"
+    },
+    {
+      "id": "SOLO_J1",
+      "frames": 50,
+      "fps": 25,
+      "duration_seconds": 2,
+      "loop": true,
+      "description": "choix joueur humain J1, IA J2",
+      "compressed_bytes": 16168,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "SOLO J1",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/SOLO_J1.smd"
+    },
+    {
+      "id": "SOLO_J2",
+      "frames": 50,
+      "fps": 25,
+      "duration_seconds": 2,
+      "loop": true,
+      "description": "choix joueur humain J2, IA J1",
+      "compressed_bytes": 16168,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "SOLO J2",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/SOLO_J2.smd"
+    },
+    {
+      "id": "DUEL",
+      "frames": 50,
+      "fps": 25,
+      "duration_seconds": 2,
+      "loop": true,
+      "description": "deux joueurs",
+      "compressed_bytes": 16168,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/DUEL.smd"
+    },
+    {
+      "id": "ATTENTE_J1",
+      "frames": 50,
+      "fps": 25,
+      "duration_seconds": 2,
+      "loop": true,
+      "description": "attente appui J1",
+      "compressed_bytes": 6288,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 0,
+        "two": 0,
+        "seconds": 180,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/ATTENTE_J1.smd"
+    },
+    {
+      "id": "ATTENTE_J2",
+      "frames": 50,
+      "fps": 25,
+      "duration_seconds": 2,
+      "loop": true,
+      "description": "attente appui J2",
+      "compressed_bytes": 6176,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/ATTENTE_J2.smd"
+    },
+    {
+      "id": "ENGAGEMENT",
+      "frames": 30,
+      "fps": 25,
+      "duration_seconds": 1.2,
+      "loop": false,
+      "description": "depart de l echange",
+      "compressed_bytes": 8924,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 0,
+        "two": 0,
+        "seconds": 180,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/ENGAGEMENT.smd"
+    },
+    {
+      "id": "JEU",
+      "frames": 100,
+      "fps": 25,
+      "duration_seconds": 4,
+      "loop": true,
+      "description": "score et chrono en jeu",
+      "compressed_bytes": 31800,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/JEU.smd"
+    },
+    {
+      "id": "TIR_J1",
+      "frames": 16,
+      "fps": 25,
+      "duration_seconds": 0.64,
+      "loop": false,
+      "description": "frappe J1",
+      "compressed_bytes": 6128,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/TIR_J1.smd"
+    },
+    {
+      "id": "TIR_J2",
+      "frames": 16,
+      "fps": 25,
+      "duration_seconds": 0.64,
+      "loop": false,
+      "description": "frappe J2",
+      "compressed_bytes": 6224,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/TIR_J2.smd"
+    },
+    {
+      "id": "PARADE_J1",
+      "frames": 20,
+      "fps": 25,
+      "duration_seconds": 0.8,
+      "loop": false,
+      "description": "variante defensive J1",
+      "compressed_bytes": 4896,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/PARADE_J1.smd"
+    },
+    {
+      "id": "PARADE_J2",
+      "frames": 20,
+      "fps": 25,
+      "duration_seconds": 0.8,
+      "loop": false,
+      "description": "variante defensive J2",
+      "compressed_bytes": 4936,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/PARADE_J2.smd"
+    },
+    {
+      "id": "POTEAU",
+      "frames": 16,
+      "fps": 25,
+      "duration_seconds": 0.64,
+      "loop": false,
+      "description": "rebond hors ouverture du but",
+      "compressed_bytes": 10800,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/POTEAU.smd"
+    },
+    {
+      "id": "BUT_J1",
+      "frames": 24,
+      "fps": 25,
+      "duration_seconds": 0.96,
+      "loop": false,
+      "description": "but J1 puis retour au score",
+      "compressed_bytes": 13016,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 3,
+        "two": 2,
+        "seconds": 114,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/BUT_J1.smd"
+    },
+    {
+      "id": "BUT_J2",
+      "frames": 24,
+      "fps": 25,
+      "duration_seconds": 0.96,
+      "loop": false,
+      "description": "but J2 puis retour au score",
+      "compressed_bytes": 12828,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 3,
+        "two": 3,
+        "seconds": 100,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/BUT_J2.smd"
+    },
+    {
+      "id": "DIX_SECONDES",
+      "frames": 75,
+      "fps": 25,
+      "duration_seconds": 3,
+      "loop": false,
+      "description": "avertissement dix dernieres secondes",
+      "compressed_bytes": 23984,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/DIX_SECONDES.smd"
+    },
+    {
+      "id": "FIN_CHRONO",
+      "frames": 100,
+      "fps": 25,
+      "duration_seconds": 4,
+      "loop": false,
+      "description": "fin de partie au chrono",
+      "compressed_bytes": 4980,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/FIN_CHRONO.smd"
+    },
+    {
+      "id": "VICTOIRE_J1",
+      "frames": 175,
+      "fps": 25,
+      "duration_seconds": 7,
+      "loop": true,
+      "description": "resultat alternatif J1 gagne",
+      "compressed_bytes": 28456,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 5,
+        "two": 4,
+        "seconds": 0,
+        "mode": "DUEL",
+        "winner": 1
+      },
+      "path": "ANIMATIONS/VICTOIRE_J1.smd"
+    },
+    {
+      "id": "VICTOIRE_J2",
+      "frames": 175,
+      "fps": 25,
+      "duration_seconds": 7,
+      "loop": true,
+      "description": "resultat alternatif J2 gagne",
+      "compressed_bytes": 28752,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 4,
+        "two": 5,
+        "seconds": 0,
+        "mode": "DUEL",
+        "winner": 2
+      },
+      "path": "ANIMATIONS/VICTOIRE_J2.smd"
+    },
+    {
+      "id": "DEFAITE_SOLO_J1",
+      "frames": 75,
+      "fps": 25,
+      "duration_seconds": 3,
+      "loop": true,
+      "description": "resultat alternatif J1 perd contre IA J2",
+      "compressed_bytes": 12584,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 3,
+        "two": 5,
+        "seconds": 0,
+        "mode": "SOLO J1",
+        "winner": 2
+      },
+      "path": "ANIMATIONS/DEFAITE_SOLO_J1.smd"
+    },
+    {
+      "id": "DEFAITE_SOLO_J2",
+      "frames": 75,
+      "fps": 25,
+      "duration_seconds": 3,
+      "loop": true,
+      "description": "resultat alternatif J2 perd contre IA J1",
+      "compressed_bytes": 12600,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 5,
+        "two": 3,
+        "seconds": 0,
+        "mode": "SOLO J2",
+        "winner": 1
+      },
+      "path": "ANIMATIONS/DEFAITE_SOLO_J2.smd"
+    },
+    {
+      "id": "EGALITE",
+      "frames": 75,
+      "fps": 25,
+      "duration_seconds": 3,
+      "loop": true,
+      "description": "resultat alternatif egalite sans prolongation ajoutee",
+      "compressed_bytes": 4796,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 4,
+        "two": 4,
+        "seconds": 0,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/EGALITE.smd"
+    },
+    {
+      "id": "PAUSE",
+      "frames": 75,
+      "fps": 25,
+      "duration_seconds": 3,
+      "loop": true,
+      "description": "pause stable et sans son",
+      "compressed_bytes": 2556,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/PAUSE.smd"
+    },
+    {
+      "id": "RETOUR_MENU",
+      "frames": 75,
+      "fps": 25,
+      "duration_seconds": 3,
+      "loop": true,
+      "description": "choisir un nouveau jeu",
+      "compressed_bytes": 23984,
+      "live_hud_required": true,
+      "hud_region": [
+        32,
+        0,
+        96,
+        32
+      ],
+      "preview_values": {
+        "one": 2,
+        "two": 2,
+        "seconds": 137,
+        "mode": "DUEL",
+        "winner": 0
+      },
+      "path": "ANIMATIONS/RETOUR_MENU.smd"
+    }
+  ],
+  "files": [
+    {
+      "slot": "TITLE",
+      "path": "INTRO/titre.smd",
+      "bytes": 227548,
+      "crc32": "d177ff21",
+      "duration_ms": 10520
+    },
+    {
+      "slot": "SOLO_J1",
+      "path": "ANIMATIONS/SOLO_J1.smd",
+      "bytes": 16168,
+      "crc32": "a494a1e0",
+      "duration_ms": 2000
+    },
+    {
+      "slot": "SOLO_J2",
+      "path": "ANIMATIONS/SOLO_J2.smd",
+      "bytes": 16168,
+      "crc32": "a494a1e0",
+      "duration_ms": 2000
+    },
+    {
+      "slot": "DUEL",
+      "path": "ANIMATIONS/DUEL.smd",
+      "bytes": 16168,
+      "crc32": "a494a1e0",
+      "duration_ms": 2000
+    },
+    {
+      "slot": "ATTENTE_J1",
+      "path": "ANIMATIONS/ATTENTE_J1.smd",
+      "bytes": 6288,
+      "crc32": "3ecc26bd",
+      "duration_ms": 2000
+    },
+    {
+      "slot": "ATTENTE_J2",
+      "path": "ANIMATIONS/ATTENTE_J2.smd",
+      "bytes": 6176,
+      "crc32": "d765b3e7",
+      "duration_ms": 2000
+    },
+    {
+      "slot": "ENGAGEMENT",
+      "path": "ANIMATIONS/ENGAGEMENT.smd",
+      "bytes": 8924,
+      "crc32": "04093e4d",
+      "duration_ms": 1200
+    },
+    {
+      "slot": "JEU",
+      "path": "ANIMATIONS/JEU.smd",
+      "bytes": 31800,
+      "crc32": "0256fafa",
+      "duration_ms": 4000
+    },
+    {
+      "slot": "TIR_J1",
+      "path": "ANIMATIONS/TIR_J1.smd",
+      "bytes": 6128,
+      "crc32": "31680b46",
+      "duration_ms": 640
+    },
+    {
+      "slot": "TIR_J2",
+      "path": "ANIMATIONS/TIR_J2.smd",
+      "bytes": 6224,
+      "crc32": "c45f4dbb",
+      "duration_ms": 640
+    },
+    {
+      "slot": "PARADE_J1",
+      "path": "ANIMATIONS/PARADE_J1.smd",
+      "bytes": 4896,
+      "crc32": "d4d9e47b",
+      "duration_ms": 800
+    },
+    {
+      "slot": "PARADE_J2",
+      "path": "ANIMATIONS/PARADE_J2.smd",
+      "bytes": 4936,
+      "crc32": "b8497395",
+      "duration_ms": 800
+    },
+    {
+      "slot": "POTEAU",
+      "path": "ANIMATIONS/POTEAU.smd",
+      "bytes": 10800,
+      "crc32": "661fa5a9",
+      "duration_ms": 640
+    },
+    {
+      "slot": "BUT_J1",
+      "path": "ANIMATIONS/BUT_J1.smd",
+      "bytes": 13016,
+      "crc32": "e24126c0",
+      "duration_ms": 960
+    },
+    {
+      "slot": "BUT_J2",
+      "path": "ANIMATIONS/BUT_J2.smd",
+      "bytes": 12828,
+      "crc32": "e94b34fc",
+      "duration_ms": 960
+    },
+    {
+      "slot": "DIX_SECONDES",
+      "path": "ANIMATIONS/DIX_SECONDES.smd",
+      "bytes": 23984,
+      "crc32": "d6d03c04",
+      "duration_ms": 3000
+    },
+    {
+      "slot": "FIN_CHRONO",
+      "path": "ANIMATIONS/FIN_CHRONO.smd",
+      "bytes": 4980,
+      "crc32": "bb60c0da",
+      "duration_ms": 4000
+    },
+    {
+      "slot": "VICTOIRE_J1",
+      "path": "ANIMATIONS/VICTOIRE_J1.smd",
+      "bytes": 28456,
+      "crc32": "a5c7c8fc",
+      "duration_ms": 7000
+    },
+    {
+      "slot": "VICTOIRE_J2",
+      "path": "ANIMATIONS/VICTOIRE_J2.smd",
+      "bytes": 28752,
+      "crc32": "7e787666",
+      "duration_ms": 7000
+    },
+    {
+      "slot": "DEFAITE_SOLO_J1",
+      "path": "ANIMATIONS/DEFAITE_SOLO_J1.smd",
+      "bytes": 12584,
+      "crc32": "1fe5c5eb",
+      "duration_ms": 3000
+    },
+    {
+      "slot": "DEFAITE_SOLO_J2",
+      "path": "ANIMATIONS/DEFAITE_SOLO_J2.smd",
+      "bytes": 12600,
+      "crc32": "038d0ffd",
+      "duration_ms": 3000
+    },
+    {
+      "slot": "EGALITE",
+      "path": "ANIMATIONS/EGALITE.smd",
+      "bytes": 4796,
+      "crc32": "9575fb76",
+      "duration_ms": 3000
+    },
+    {
+      "slot": "PAUSE",
+      "path": "ANIMATIONS/PAUSE.smd",
+      "bytes": 2556,
+      "crc32": "b17f1b4b",
+      "duration_ms": 3000
+    },
+    {
+      "slot": "RETOUR_MENU",
+      "path": "ANIMATIONS/RETOUR_MENU.smd",
+      "bytes": 23984,
+      "crc32": "d6d03c04",
+      "duration_ms": 3000
+    },
+    {
+      "slot": "INTRO_AUDIO",
+      "path": "AUDIO/intro.pcm",
+      "bytes": 336640,
+      "crc32": "109cb238",
+      "duration_ms": 10520
+    },
+    {
+      "slot": "SHOT_AUDIO",
+      "path": "AUDIO/engagement.pcm",
+      "bytes": 71890,
+      "crc32": "760d4e12",
+      "duration_ms": 2246
+    },
+    {
+      "slot": "GOAL_AUDIO",
+      "path": "AUDIO/but.pcm",
+      "bytes": 55170,
+      "crc32": "b487e5af",
+      "duration_ms": 1724
+    },
+    {
+      "slot": "WIN_AUDIO",
+      "path": "AUDIO/victoire.pcm",
+      "bytes": 220682,
+      "crc32": "80df867e",
+      "duration_ms": 6896
+    },
+    {
+      "slot": "BOUNCE_AUDIO",
+      "path": "AUDIO/rebond.pcm",
+      "bytes": 6402,
+      "crc32": "bb65050a",
+      "duration_ms": 200
+    }
+  ],
+  "preload_bytes": 1221544,
+  "live_hud": true,
+  "score_source": "SKR",
+  "bounce_source": "Kenney CC0"
+}

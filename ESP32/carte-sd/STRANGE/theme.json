@@ -1,0 +1,102 @@
+{
+  "version": "11.2",
+  "clock": "V7 validee",
+  "runtime_format": "RGB565_LE and PCM_S16LE_MONO_16000",
+  "preload": true,
+  "files": [
+    {
+      "slot": "CLOCK",
+      "path": "ANIMATIONS/horloge.smd",
+      "bytes": 832596,
+      "crc32": "bd68ae99",
+      "decoded_path": "ANIMATIONS/horloge.rgb565",
+      "decoded_bytes": 4562944,
+      "decoded_crc32": "0c8755d1"
+    },
+    {
+      "slot": "NORMAL",
+      "path": "AUDIO/ambiance_normale.pcm",
+      "bytes": 904464,
+      "crc32": "a9bcf9bb"
+    },
+    {
+      "slot": "INVERSE",
+      "path": "AUDIO/ambiance_inversee.pcm",
+      "bytes": 984712,
+      "crc32": "5992a779"
+    },
+    {
+      "slot": "DEFEAT",
+      "path": "AUDIO/defaite_ia.pcm",
+      "bytes": 192030,
+      "crc32": "c2e354a5"
+    },
+    {
+      "slot": "POINT",
+      "path": "AUDIO/point_marque.pcm",
+      "bytes": 186920,
+      "crc32": "9927d394"
+    },
+    {
+      "slot": "CLOCK_AUDIO",
+      "path": "AUDIO/horloge.pcm",
+      "bytes": 712574,
+      "crc32": "2ed96026"
+    },
+    {
+      "slot": "CHILD1",
+      "path": "ANIMATIONS/J1_ENFANT.rgb565",
+      "bytes": 16384,
+      "crc32": "af31649c"
+    },
+    {
+      "slot": "CHILD2",
+      "path": "ANIMATIONS/J2_FILLE.rgb565",
+      "bytes": 16384,
+      "crc32": "aadd06a1"
+    },
+    {
+      "slot": "VECNA",
+      "path": "ANIMATIONS/J1_VECNA.rgb565",
+      "bytes": 16384,
+      "crc32": "3f903fce"
+    },
+    {
+      "slot": "DEMO",
+      "path": "ANIMATIONS/J2_DEMOGORGON.rgb565",
+      "bytes": 16384,
+      "crc32": "03532ca8"
+    },
+    {
+      "slot": "INTRO_VIDEO",
+      "path": "INTRO/intro_complete.smd",
+      "bytes": 3244112,
+      "crc32": "2c8159ec"
+    },
+    {
+      "slot": "INTRO_AUDIO",
+      "path": "INTRO/intro_complete.pcm",
+      "bytes": 1711218,
+      "crc32": "262e741a"
+    }
+  ],
+  "total_ram_bytes": 12572702,
+  "clock_storage": {
+    "file": "ANIMATIONS/horloge.smd",
+    "format": "SMD1 lossless delta-RLE",
+    "encoded_bytes": 832596,
+    "decoded_bytes": 4562944,
+    "decoded_crc32": "0c8755d1"
+  },
+  "runtime_sd_bytes": 8834162,
+  "intro": {
+    "duration_ms": 53480,
+    "frames": 1337,
+    "fps": 25,
+    "once_at_boot": true,
+    "video": "INTRO/intro_complete.smd",
+    "audio": "INTRO/intro_complete.pcm",
+    "audio_duration_seconds": 53.4755625,
+    "original_video_sha256": "ae38896ab2b81197fa108727d40473979b428699d49619ea1a2d4414b2e9e38a"
+  }
+}

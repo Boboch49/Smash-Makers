@@ -1,0 +1,436 @@
+# -*- coding: utf-8 -*-
+# =====================================================================
+#  Table_Smash_Makers.FCMacro  --  FreeCAD 0.21 / 1.0
+#  Construit la table basse "Smash Makers" autour de la mecanique
+#  RD17_Assemblage_mecanique.step, importe le STEP a sa place,
+#  controle les collisions et enregistre Table_Smash_Makers.FCStd.
+#
+#  Utilisation :
+#   1. Mets cette macro dans le meme dossier que
+#      RD17_Assemblage_mecanique.step (sinon une fenetre te le demandera).
+#   2. FreeCAD > Macro > Macros... > Executer (ou ouvre-la et Ctrl+F6).
+#   3. Resultat dans la vue rapport + fichier .FCStd dans le meme dossier.
+#
+#  Repere : celui du STEP. X = largeur de la table, Y = longueur,
+#  Z = hauteur (Z = hauteur depuis le sol - 370). Toutes cotes en mm.
+# =====================================================================
+import os
+import FreeCAD as App
+import Part
+
+# ------------------------- PARAMETRES ---------------------------------
+STEP_NAME = "RD17_Assemblage_mecanique.step"
+IMPORT_STEP = True          # False : meuble seul (plus rapide)
+CHECK_COLLISIONS = True     # controle statique (position du STEP)
+FCSTD_NAME = "Table_Smash_Makers.FCStd"
+
+E = 18.0                    # MDF
+IW, IL = 806.0, 1284.0      # interieur largeur (X) x longueur (Y) : version 842 mm, matrice relevable dans le grand cote droit
+CX = 403.0                  # axe du terrain / de la mecanique (760 de large, de 23 a 783)
+WX0, WX1 = 89.0, 717.0      # fenetre de jeu 628 (raquettes : 550 de course + 60 = 610)
+OX, OY, OZ = 53.0, 397.0, 430.0   # interieur -> repere STEP (Z = hauteur - 430) ; axe mecanique a CX
+# HAUTEUR 540 : toutes les cotes de hauteur >= 100 ci-dessous sont celles de la version 480, relevees de LIFT par LZ()
+LIFT = 60.0
+
+
+def LZ(z):
+    return z + LIFT if z >= 100 else z
+
+# matrice relevable : boitier 365 x 100 x 35 sur 2 rosaces crantees, dans une encoche du flanc droit
+EN_Y0, EN_Y1, EN_H = 437.0, 847.0, 375.0   # encoche 410 x 105
+BX0, PIV_X, PIV_H = 789.0, 813.0, 469.0    # dos du boitier rentre ; axe de rotation
+H = 480.0                   # (+60 par LZ = 540) dessus : flancs, joues, plateau, verre et caches A FLEUR
+ARCH_H, LEG = 254.0, 240.0
+PUP_H = 380.0               # dessus des pupitres : 100 mm sous le dessus (comme l'origine)
+Z_BLOC = 184.0              # facade du bloc vitre (Y interieur) ; bout A : pupitre de 0 a 184
+
+# couleurs (R, G, B) 0..1
+C_MDF = (0.13, 0.13, 0.14)
+C_TAS = (0.85, 0.72, 0.52)
+C_PLQ = (0.05, 0.05, 0.05)
+C_VER = (0.65, 0.85, 0.95)
+C_CMD = (0.85, 0.30, 0.10)
+C_COL = (1.00, 0.00, 0.00)
+# ----------------------------------------------------------------------
+
+
+def box(x0, x1, y0, y1, h0, h1):
+    """Boite en coordonnees interieur (X largeur, Y longueur, h depuis le sol)."""
+    h0, h1 = LZ(h0), LZ(h1)
+    return Part.makeBox(x1 - x0, y1 - y0, h1 - h0,
+                        App.Vector(x0 - OX, y0 - OY, h0 - OZ))
+
+
+def cyl(r, x, y, h0, h1):
+    h0, h1 = LZ(h0), LZ(h1)
+    return Part.makeCylinder(r, h1 - h0, App.Vector(x - OX, y - OY, h0 - OZ))
+
+
+def cut(shape, *tools):
+    for t in tools:
+        shape = shape.cut(t)
+    return shape.removeSplitter()
+
+
+doc = App.newDocument("Table_Smash_Makers")
+groups = {}
+
+
+def grp(name, label):
+    if name not in groups:
+        g = doc.addObject("App::DocumentObjectGroup", name)
+        g.Label = label
+        groups[name] = g
+    return groups[name]
+
+
+FURN = []
+
+
+def add(name, label, shape, color, group, transp=0):
+    o = doc.addObject("Part::Feature", "M_" + name)
+    o.Label = label
+    o.Shape = shape
+    grp(*group).addObject(o)
+    if App.GuiUp:
+        o.ViewObject.ShapeColor = color
+        o.ViewObject.Transparency = transp
+    FURN.append(o)
+    return o
+
+
+CAISSE = ("Caisse", "Caisse MDF 18")
+TASS = ("Tasseaux", "Tasseaux pin")
+PLAT = ("Plateau", "Plateau, plaque et verre")
+CMD = ("Commandes", "Codeurs et boutons")
+
+# ---------------------------- CAISSE ---------------------------------
+# VERSION SIMPLIFIEE (principe de la table UNIS) : une caisse interieure qui tient
+# debout seule (C, 2 B, 2 D, 2 V, S), assemblee sur l'etabli. Les deux flancs se
+# boulonnent dessus : 8 vis M6 chacun, aucun autre percage.
+BOLTS = [(13.5, 350.0), (440.0, 299.0), (IL - 440.0, 299.0), (IL - 13.5, 350.0),
+         (50.0, 51.5), (154.0, 51.5), (IL - 154.0, 51.5), (IL - 50.0, 51.5)]   # (Y, hauteur)
+
+
+def cylx(r, x0, x1, y, h):
+    return Part.makeCylinder(r, x1 - x0, App.Vector(x0 - OX, y - OY, LZ(h) - OZ), App.Vector(1, 0, 0))
+
+
+# A - flancs longs 1320 x 480, arche 840 x 254 (pieds 240), 8 trous D6,5
+for nm, x0 in (("A_flanc_gauche", -E), ("A_flanc_droit", IW)):
+    s = box(x0, x0 + E, -E, IL + E, 0, H)
+    s = cut(s, box(x0 - 1, x0 + E + 1, LEG - E, IL + E - LEG, -1, ARCH_H),
+            *[cylx(3.25, x0 - 1, x0 + E + 1, y, h) for y, h in BOLTS])
+    if nm == "A_flanc_droit":
+        s = cut(s, box(x0 - 1, x0 + E + 1, EN_Y0, EN_Y1, EN_H, H + 1), box(x0 - 1, x0 + E + 1, 602, 682, EN_H - 12, EN_H + 1))   # encoche + prise pour les doigts
+    add(nm, "A " + nm[2:].replace("_", " "), s, C_MDF, CAISSE)
+
+# B - joues 864 x 374 pleines jusqu'au sol ; la platine P pose directement dessus
+JOUE_H = PUP_H - 6
+for nm, y0 in (("B_joue_A", -E), ("B_joue_B", IL)):
+    add(nm, nm.replace("_", " "), box(0, IW, y0, y0 + E, 0, JOUE_H), C_MDF, CAISSE)
+
+# C - fond (dessus a 279 : 20 mm de marge sous la mecanique, a caler)
+add("C_fond", "C fond", cut(box(0, IW, 0, IL, 261, 279), box(343, 463, 70, 130, 260, 280),
+                            box(343, 463, IL - 130, IL - 70, 260, 280)), C_MDF, CAISSE)
+
+# D - cloisons de pied 806 x 261 : elles portent le fond. Degagement bas 784 x 15 (entree d'air)
+for nm, y0 in (("D_cloison_A", LEG - 2 * E), ("D_cloison_B", IL - LEG + E)):
+    s = cut(box(0, IW, y0, y0 + E, 0, 261), box(40, IW - 40, y0 - 1, y0 + E + 1, -1, 15))
+    if nm == "D_cloison_B":   # ventilateur 80 et embase IEC + inter (vus cote arche : u depuis la gauche)
+        cy_ = lambda r, u, h: Part.makeCylinder(r, E + 2, App.Vector(u - OX, y0 - 1 - OY, LZ(h) - OZ), App.Vector(0, 1, 0))
+        s = cut(s, cy_(38, 120, 131), box(520, 568, y0 - 1, y0 + E + 1, 127, 155),
+                *[cy_(2.25, u, h) for u in (84.2, 155.8) for h in (95.2, 166.8)])
+    add(nm, nm.replace("_", " "), s, C_MDF, CAISSE)
+
+# S - fonds de caisson a 20 mm du sol, d'un seul morceau 806 x 204, pris dans les chutes des arches
+for nm, y0 in (("S_fond_caisson_A", 0.0), ("S_fond_caisson_B", IL - 204.0)):
+    vent = [cyl(5.0, 253 + 25 * i, y0 + 62 + 40 * j, 19, 39) for i in range(13) for j in range(3)]
+    vm = [cyl(2.25, x, y0 + v, 19, 39) for x in (13.5, IW - 13.5) for v in (24, 180)]   # vis des blocs de pied M
+    add(nm, nm.replace("_", " "), cut(box(0, IW, y0, y0 + 204, 20, 38), *(vent + vm)), C_MDF, CAISSE)
+
+# V - montants 864 x 157 poses sur le fond : ils portent le bloc vitre. Passage de cables 200 x 40 en bas
+for nm, y0 in (("V_montant_A", Z_BLOC), ("V_montant_B", IL - Z_BLOC - E)):
+    add(nm, nm.replace("_", " "), cut(box(0, IW, y0, y0 + E, 279, 456), box(303, 503, y0 - 1, y0 + E + 1, 278, 319), box(732, 746, y0 - 1, y0 + E + 1, 446, 457)), C_MDF, CAISSE)
+
+# --------------------------- TASSEAUX --------------------------------
+T = [   # K sur les flancs ; U et W sur les montants V
+    ("K_plaque_g", 0, 18, 220, 1064, 425, 443), ("K_plaque_d1", IW - 18, IW, 220, 419, 425, 443), ("K_plaque_d2", IW - 18, IW, 865, 1064, 425, 443),
+    ("Y_tasseau_encoche_1", IW - 18, IW, 419, 437, 345, 441), ("Y_tasseau_encoche_2", IW - 18, IW, 847, 865, 345, 441),
+    ("U_appui_platine_A", 0, IW, 166, 184, 356, 374), ("U_appui_platine_B", 0, IW, 1100, 1118, 356, 374),
+    ("W_appui_cache_A", 0, IW, 166, 184, 440, 458), ("W_appui_cache_B", 0, IW, 1100, 1118, 440, 458),
+]
+# blocs qui recoivent les inserts M6 des flancs
+for sx, xa, xb, xc, xd in (("g", 0, 27, 0, 18), ("d", IW - 27, IW, IW - 18, IW)):
+    T += [("O_coin_%sA" % sx, xa, xb, 0, 27, 279, 374), ("O_coin_%sB" % sx, xa, xb, IL - 27, IL, 279, 374),
+          ("M_pied_%sA" % sx, xa, xb, 12, 192, 38, 65), ("M_pied_%sB" % sx, xa, xb, IL - 192, IL - 12, 38, 65),
+          ("J_bloc_%sA" % sx, xc, xd, 390, 490, 279, 319), ("J_bloc_%sB" % sx, xc, xd, IL - 490, IL - 390, 279, 319)]
+for nm, x0, x1, y0, y1, h0, h1 in T:
+    s = box(x0, x1, y0, y1, h0, h1)
+    if nm[0] == "W":
+        s = cut(s, box(732, 746, y0 - 1, y1 + 1, 444, 459))     # passage du cable du neon
+    for y, h in BOLTS:
+        if nm[0] in "OMJ" and y0 < y < y1 and h0 < h < h1:
+            s = cut(s, cylx(4.25, -1, 14, y, h) if x0 < 100 else cylx(4.25, IW - 14, IW + 1, y, h))
+    add(nm, nm.replace("_", " "), s, C_TAS, TASS)
+
+# ---------------------- PLAQUE, BLOC VITRE, PUPITRES -------------------
+# Comme la table UNIS : au centre un bloc vitre dont le dessus (verre compris)
+# est a fleur des flancs (480) ; aux deux bouts, le pupitre occupe toute la
+# largeur, 100 mm plus bas (380). Un cache en deux volets a charnieres le recouvre
+# (molette et boutons dessous) : caches poses, la table est plate.
+CMDS = [   # cote joueur A (bout Y=0) ; cote B : symetrique par rapport a l'axe CX.
+    (CX, 122.0, 5.0, 19.0, "molette_codeur"),   # LPD3806 sur palier, axe -> percage 10
+    (CX - 165, 122.0, 14.0, 16.0, "bouton_orange_g"),  # arcade 28 -> percage 28
+    (CX + 165, 122.0, 14.0, 16.0, "bouton_orange_d"),
+    (CX + 288, 150.0, 12.0, 14.0, "bouton_blanc_1P"),  # 24 -> percage 24 (cote verre)
+    (CX + 288, 90.0, 12.0, 14.0, "bouton_blanc_2P"),   # cote joueur
+]
+
+
+def side(x, y, s):
+    return (x, y) if s == "A" else (2 * CX - x, IL - y)   # commandes alignees sur l'axe du terrain
+
+
+def ybox(y0, y1, s):
+    return (y0, y1) if s == "A" else (IL - y1, IL - y0)
+
+
+def xbox(x0, x1, s):
+    return (x0, x1) if s == "A" else (IW - x1, IW - x0)
+
+
+# plaque de jeu entiere (aucune decoupe sous l'ecran), degagee derriere la matrice
+DEG = (785.0, IW + 1, EN_Y0 - 10, EN_Y1 + 10)     # degagement de G, I, E et F
+g = cut(box(1, IW - 1, 202, 1082, 443, 447), box(DEG[0], DEG[1], DEG[2], DEG[3], 442, 448))
+add("G_plaque_jeu", "G plaque de jeu 880x804x4", g, C_PLQ, PLAT)
+# I - cadre de lattes 9 mm sur la plaque : porte le bloc vitre et ferme le dessous de sa paroi
+I_ = [("I_latte_g", 1, 41, 202, 1082), ("I_latte_d", IW - 61, IW - 1, 202, 1082),
+      ("I_latte_A", 41, 732, 202, 240), ("I_latte_B", 41, 732, 1044, 1082)]
+for nm, x0, x1, y0, y1 in I_:
+    s = box(x0, x1, y0, y1, 447, 456)
+    if nm == "I_latte_d":
+        s = cut(s, box(DEG[0], DEG[1], DEG[2], DEG[3], 446, 457))
+    add(nm, nm.replace("_", " ") + " 9 mm", s, C_TAS, PLAT)
+
+# E - plateau inferieur du bloc vitre 916 x 804 x 18, fenetre 760 x 628 centree
+e = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 456, 474)
+e = cut(e, box(WX0, WX1, 262, 1022, 455, 475), box(DEG[0], DEG[1], DEG[2], DEG[3], 455, 475))
+# gorge LED autour de la fenetre : 15 mm de large, 14 de profondeur (fond de 4 mm).
+# Ruban WS2812B colle debout contre la paroi exterieure, LED vers le terrain ; diffuseur
+# 0,8 mm debout a 10 mm devant les LED, pince entre un trait de 1,5 x 3 (a 1 mm du bord de
+# la fenetre) et le verre.
+LED_W, LED_Z, KZ = 15.0, 460.0, 457.0
+e = cut(e, box(WX0 - LED_W, WX1 + LED_W, 262 - LED_W, 262, LED_Z, 475), box(WX0 - LED_W, WX1 + LED_W, 1022, 1022 + LED_W, LED_Z, 475),
+        box(WX0 - LED_W, WX0, 262, 1022, LED_Z, 475), box(WX1, WX1 + LED_W, 262, 1022, LED_Z, 475),
+        box(WX0 - 2.5, WX1 + 2.5, 262 - 2.5, 261, KZ, 461), box(WX0 - 2.5, WX1 + 2.5, 1023, 1024.5, KZ, 461),
+        box(WX0 - 2.5, WX0 - 1, 262 - 2.5, 1024.5, KZ, 461), box(WX1 + 1, WX1 + 2.5, 262 - 2.5, 1024.5, KZ, 461),
+        cyl(4.0, WX1 + 10, 252, 455, 475))    # D8 traversant au coin : depart du cable sous E
+add("E_plateau_inf", "E plateau inferieur MDF 18", e, C_MDF, PLAT)
+# F - plateau superieur 916 x 804 x 6, ouverture du verre 746 x 804
+f = box(1, IW - 1, Z_BLOC, IL - Z_BLOC, 474, 480)
+f = cut(f, box(30, IW - 30, 240, 1044, 473, 481), box(DEG[0], DEG[1], DEG[2], DEG[3], 473, 481))
+add("F_plateau_sup", "F plateau superieur MDF 6", f, C_MDF, PLAT)
+add("H_verre", "H verre trempe 742x800x6", box(32, IW - 32, 242, 1042, 474, 480), C_VER, PLAT, 70)
+C_LED = (0.95, 0.95, 0.95)
+for nm, bx in (("R_ruban_A", (WX0 - 15, WX1 + 15, 247, 250)), ("R_ruban_B", (WX0 - 15, WX1 + 15, 1034, 1037)),
+               ("R_ruban_g", (WX0 - 15, WX0 - 12, 250, 1034)), ("R_ruban_d", (WX1 + 12, WX1 + 15, 250, 1034))):
+    add(nm, "Ruban WS2812B (debout, LED vers le terrain)", box(bx[0], bx[1], bx[2], bx[3], 462, 472), (0.1, 0.1, 0.1), PLAT)
+for nm, bx in (("R_diffuseur_A", (WX0 - 2, WX1 + 2, 260, 260.8)), ("R_diffuseur_B", (WX0 - 2, WX1 + 2, 1023.2, 1024)),
+               ("R_diffuseur_g", (WX0 - 2, WX0 - 1.2, 260.8, 1023.2)), ("R_diffuseur_d", (WX1 + 1.2, WX1 + 2, 260.8, 1023.2))):
+    add(nm, "Diffuseur depoli 0,8 mm", box(bx[0], bx[1], bx[2], bx[3], 457.2, 473.9), C_LED, PLAT, 40)
+add("R_fond_encoche", "Fond d'encoche PVC 2 mm", box(786, 788, 419, 865, 345, 441), C_PLQ, PLAT)
+# X - matrice relevable : boitier, ecran 320 x 80 en facade, rosaces crantees (pieces imprimees)
+MATRICE_ANGLE = 0.0          # 0 = rangee ; 135 = en jeu, a 45 degres vers le terrain
+AX = App.Vector(PIV_X - OX, 0, LZ(PIV_H) - OZ)
+
+
+def tourne(s):
+    if MATRICE_ANGLE:
+        s = s.copy()
+        s.rotate(AX, App.Vector(0, 1, 0), -MATRICE_ANGLE)
+    return s
+
+
+add("X_boitier_matrice", "X boitier de matrice", tourne(box(BX0, IW + E - 2, 458.5, 823.5, 380, H)), C_PLQ, PLAT)
+add("X_ecran_P25", "Ecran 2 x P2.5 64x32 (320 x 80)", tourne(box(IW + E - 2, IW + E, 482, 802, 384, 464)), (0.8, 0.1, 0.1), PLAT)
+for nm, a, b, c, d in (("A", EN_Y0, 449, 450, 458), ("B", 835, EN_Y1, 825, 832.5)):
+    fx = box(PIV_X - 11, PIV_X + 11, a, b, PIV_H - 62, H)
+    if b - a > 0:
+        add("Z1_rosace_fixe_" + nm, "Rosace fixe " + nm, fx, (0.1, 0.4, 0.75), PLAT)
+    add("Z2_rosace_mobile_" + nm, "Rosace mobile " + nm, tourne(box(PIV_X - 10, PIV_X + 10, c, d, PIV_H - 78, H)), (0.2, 0.5, 0.2), PLAT)
+
+
+for s in ("A", "B"):
+    # P - platine 862 x 201 x 6, posee sur la joue B et sur le tasseau U ; dessus a 380
+    y0, y1 = ybox(-E, Z_BLOC - 1, s)
+    p = box(1, IW - 1, y0, y1, PUP_H - 6, PUP_H)
+    p = cut(p, *[cyl(r_, *side(x, y, s), PUP_H - 7, PUP_H + 1) for x, y, r_, _, _ in CMDS])
+    add("P_platine_" + s, "P platine de pupitre " + s, p, C_PLQ, PLAT)
+    # Q - cache en 2 volets MDF 18 : Q1 (avant, 862 x 96) articule sur la joue,
+    # Q2 (dessus, 862 x 182) articule sur Q1 et pose sur W. Ouvert, tout pend devant la joue.
+    a0, a1 = ybox(-E, 0, s)
+    b0, b1 = ybox(1, Z_BLOC - 1, s)
+    f0 = 40 if s == "A" else IL - 40
+    add("Q1_volet_avant_" + s, "Q1 volet avant du cache " + s, box(1, IW - 1, a0, a1, PUP_H + 2, 476), C_MDF, PLAT)
+    add("Q2_volet_dessus_" + s, "Q2 volet de dessus du cache " + s,
+        cut(box(1, IW - 1, b0, b1, 458, 476), cyl(12.5, IW / 2, Z_BLOC - 41 if s == "A" else IL - Z_BLOC + 41, 457, 477)), C_MDF, PLAT)
+    # T - 2 charnieres piano de 32 : noeuds (D4) devant le joint joue/Q1 et au-dessus du joint Q1/Q2 (a 480)
+    ky = -E - 2 if s == "A" else IL + E + 2
+    add("T1_piano_bas_" + s, "T1 charniere piano joue / volet avant " + s, cylx(2, 2, IW - 2, ky, PUP_H - 3), (0.3, 0.3, 0.3), PLAT)
+    add("T2_piano_haut_" + s, "T2 charniere piano volet avant / dessus " + s,
+        cylx(2, 2, IW - 2, 0.5 if s == "A" else IL - 0.5, 478), (0.3, 0.3, 0.3), PLAT)
+    for x, y, r_, rr, nm in CMDS:
+        cx, cy = side(x, y, s)
+        if nm == "molette_codeur":
+            add("codeur_" + s, "codeur LPD3806 + palier " + s, cyl(19.0, cx, cy, PUP_H - 48, PUP_H - 6), C_CMD, CMD)
+            add("molette_" + s, "molette 80 x 22 " + s, cyl(40.0, cx, cy, PUP_H, PUP_H + 22), C_CMD, CMD)
+        else:
+            add(nm + "_" + s, nm.replace("_", " ") + " " + s, cyl(rr, cx, cy, PUP_H - 51, PUP_H - 6), C_CMD, CMD)
+            add(nm + "_chap_" + s, nm.replace("_", " ") + " (chapeau) " + s, cyl(rr, cx, cy, PUP_H, PUP_H + 12), C_CMD, CMD)
+
+doc.recompute()
+App.Console.PrintMessage("Meuble cree : %d pieces\n" % len(FURN))
+
+
+def show():
+    if not App.GuiUp:
+        return
+    import FreeCADGui as Gui
+    try:
+        App.setActiveDocument(doc.Name)
+        gd = Gui.getDocument(doc.Name)
+        Gui.ActiveDocument = gd
+        v = gd.activeView()
+        v.viewIsometric()
+        v.fitAll()
+        Gui.updateGui()
+    except Exception as ex:
+        App.Console.PrintWarning("Vue : %s\n" % ex)
+
+
+show()
+report = ["Meuble cree : %d pieces." % len(FURN)]
+
+# ------------------------- IMPORT DU STEP -----------------------------
+def macro_dir():
+    try:
+        return os.path.dirname(os.path.abspath(__file__))
+    except NameError:
+        return App.getUserMacroDir(True)
+
+
+folder = macro_dir()
+mech = []
+
+
+def import_step():
+    global folder
+    if not IMPORT_STEP:
+        return
+    step = os.path.join(folder, STEP_NAME)
+    if not os.path.isfile(step) and App.GuiUp:
+        from PySide import QtGui
+        step = QtGui.QFileDialog.getOpenFileName(None, "Choisir le STEP de la mecanique",
+                                                 folder, "STEP (*.step *.stp)")[0]
+    if step and os.path.isfile(step):
+        folder = os.path.dirname(step)
+        import Import
+        before = set(o.Name for o in doc.Objects)
+        App.Console.PrintMessage("Import de %s (peut prendre une minute)...\n" % step)
+        Import.insert(step, doc.Name)
+        doc.recompute()
+        new = [o for o in doc.Objects if o.Name not in before]
+        g = grp("Mecanique", "Mecanique STEP RD17")
+        for o in new:
+            if not o.InList:
+                try:
+                    g.addObject(o)
+                except Exception:
+                    pass
+        for o in new:
+            if o.TypeId.startswith("App::Link"):
+                src = o.getLinkedObject(True)
+                if src is None or not hasattr(src, "Shape"):
+                    continue
+                shp = src.Shape.copy()
+            elif hasattr(o, "Shape") and o.TypeId not in ("App::Part",) and o.Shape.Solids:
+                shp = o.Shape.copy()
+            else:
+                continue
+            if not shp.Solids:
+                continue
+            shp.Placement = o.getGlobalPlacement()
+            mech.append((o.Label, shp))
+        App.Console.PrintMessage("STEP importe : %d solides\n" % len(mech))
+    else:
+        App.Console.PrintWarning("STEP introuvable : meuble seul.\n")
+
+
+
+try:
+    import_step()
+    report.append("Mecanique importee : %d solides." % len(mech) if mech else "Mecanique non importee (STEP introuvable ou vide).")
+except Exception as ex:
+    App.Console.PrintError("Import STEP impossible : %s\n" % ex)
+    report.append("Import STEP impossible : %s" % ex)
+show()
+
+# --------------------------- COLLISIONS -------------------------------
+hits = []
+if CHECK_COLLISIONS and mech:
+    for fo in FURN:
+        fs = fo.Shape
+        fb = fs.BoundBox
+        for lab, ms in mech:
+            if not fb.intersect(ms.BoundBox):
+                continue
+            try:
+                c = fs.common(ms)
+            except Exception:
+                continue
+            if c.Volume > 0.01:
+                hits.append((fo.Label, lab, c))
+    if hits:
+        comp = Part.makeCompound([c for _, _, c in hits])
+        o = doc.addObject("Part::Feature", "Collisions")
+        o.Shape = comp
+        if App.GuiUp:
+            o.ViewObject.ShapeColor = C_COL
+        for a, b, c in hits:
+            App.Console.PrintWarning("COLLISION  %-28s <-> %-40s  %.2f mm3\n" % (a, b, c.Volume))
+        App.Console.PrintWarning("%d collision(s) : volumes en rouge dans l'objet 'Collisions'.\n" % len(hits))
+    else:
+        App.Console.PrintMessage("Aucune collision entre le meuble et la mecanique (position du STEP).\n")
+    report.append("Collisions : %d." % len(hits))
+
+# ------------------------- ENREGISTREMENT -----------------------------
+doc.recompute()
+# STEP du meuble seul (sans la mecanique), geometrie exacte avec tous les percages
+step_out = os.path.join(folder, FCSTD_NAME.replace(".FCStd", "_meuble.step"))
+try:
+    if App.GuiUp:
+        import ImportGui
+        ImportGui.export(FURN, step_out)
+    else:
+        import Import
+        Import.export(FURN, step_out)
+    App.Console.PrintMessage("STEP du meuble exporte : %s\n" % step_out)
+    report.append("STEP du meuble : " + step_out)
+except Exception as ex:
+    App.Console.PrintError("Export STEP du meuble impossible : %s\n" % ex)
+out = os.path.join(folder, FCSTD_NAME)
+try:
+    doc.saveAs(out)
+    App.Console.PrintMessage("Enregistre : %s\n" % out)
+    report.append("Fichier enregistre : " + out)
+except Exception as ex:
+    App.Console.PrintError("Enregistrement impossible (%s) : Fichier > Enregistrer sous.\n" % ex)
+
+show()
+if App.GuiUp:
+    try:
+        from PySide import QtGui
+        QtGui.QMessageBox.information(None, "Table Smash Makers", "\n".join(report))
+    except Exception:
+        pass

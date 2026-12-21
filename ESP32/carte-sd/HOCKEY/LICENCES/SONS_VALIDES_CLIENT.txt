@@ -1,0 +1,3 @@
+Sons de jeu fournis et valides par le client : But air hocket.wav, Rebond.wav, Remise en jeu.wav. Conversion uniquement en mono 16000 Hz PCM signe 16 bits little endian ; aucune decoupe ni modification du volume. Ils remplacent les anciens sons but/engagement/rebond, dont le rebond Kenney. Intro et victoire conservees.
+
+Intro et victoire : enregistres et crees par Cedric Boboch (auteur du projet).
