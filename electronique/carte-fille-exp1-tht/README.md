@@ -32,7 +32,9 @@ Carte fille qui se branche sur le connecteur **EXP1** de la SKR Mini E3 V3. **95
 | `02_Typon_B_Cu.png` | Aperçu du cuivre |
 | `Nomenclature.csv` | Liste des composants |
 
-Contrôles faits par script : isolation minimale 0,45 mm entre réseaux et avec les trous M3, freins thermiques sur les pastilles GND, sérigraphie hors des pastilles et des cadres. À vérifier avant commande : l'empreinte de F1 avec la fiche technique du porte-fusible choisi.
+Masse : **aucune piste GND tracée**, uniquement le plan de masse rempli, relié aux pastilles par des freins thermiques (0,6 mm, renforcés à 1,2 mm sur les borniers LED et C7).
+
+Contrôles faits par script : isolation minimale 0,45 mm entre réseaux et avec les trous M3, plan de masse d'un seul tenant reliant toutes les pastilles GND, sérigraphie hors des pastilles et des cadres. À vérifier avant commande : l'empreinte de F1 avec la fiche technique du porte-fusible choisi.
 
 Logiciel : la sortie DIN sur PA9 sera prise en charge par une prochaine mise à jour du firmware SKR (2ᵉ sortie du pilote LED, TIM1 CH2).
 
